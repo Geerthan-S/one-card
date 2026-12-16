@@ -22,15 +22,15 @@
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
 
 <h2>Meaning map</h2>
-<p>Each dot is a stored report, placed by meaning: reports about the same problem sit close together, whether they were written in Hindi, Tamil or English. Colour shows the script. {% if results %}Gold rings are the reports found for your question, and the star is the question itself.{% endif %} Hover or tap a dot to read it.</p>
-{% if picture.points %}<div id="meaning" role="img" aria-label="Meaning map of {{ picture.points|length }} reports" style="border:1px solid var(--line);border-radius:14px;background:rgba(2,24,32,.45);position:relative"></div>
+<p>Each dot is a stored report, placed by meaning: reports about the same problem sit close together, whether they were written in Hindi, Tamil or English. Colour shows the script. {% if results %}Amber rings are the reports found for your question, and the star is the question itself.{% endif %} Hover or tap a dot to read it.</p>
+{% if picture.points %}<div id="meaning" role="img" aria-label="Meaning map of {{ picture.points|length }} reports" style="border:1px solid var(--line);border-radius:14px;background:#fff;position:relative"></div>
 <p id="legend"></p>
 <p id="reading" class="note" aria-live="polite">Hover or tap a dot.</p>
 <p><small>Drawn from the saved vectors with a fixed two-direction projection (PCA in numpy). It makes no model call. Distances on a flat picture are approximate; the search above uses the full vectors.</small></p>
 <script>
 (() => {
   const data = {{ picture|tojson }}, found = new Set({{ neighbours|tojson }});
-  const colours = ["#7ee6d8", "#f2c14e", "#ff8fa3", "#a5b4fc", "#86efac", "#fdba74", "#c4b5fd", "#67e8f9", "#fca5a5", "#d9f99d"];
+  const colours = ["#0f766e", "#0369a1", "#be185d", "#7c3aed", "#15803d", "#c2410c", "#0891b2", "#4338ca", "#a21caf", "#475569"];
   const scripts = [...new Set(data.points.map(p => p.script))].sort();
   const colour = s => colours[scripts.indexOf(s) % colours.length];
   const W = 1000, H = 560, pad = 24, ns = "http://www.w3.org/2000/svg";
@@ -45,7 +45,7 @@
     const [cx, cy] = at(p.x, p.y), dot = document.createElementNS(ns, "circle");
     dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("r", found.has(p.id) ? 7 : 4.5);
     dot.setAttribute("fill", colour(p.script)); dot.setAttribute("fill-opacity", found.size && !found.has(p.id) ? .35 : .85);
-    if (found.has(p.id)) { dot.setAttribute("stroke", "#f2c14e"); dot.setAttribute("stroke-width", 3); }
+    if (found.has(p.id)) { dot.setAttribute("stroke", "#d97706"); dot.setAttribute("stroke-width", 3); }
     dot.setAttribute("tabindex", "0");
     const tip = document.createElementNS(ns, "title"); tip.textContent = `${p.script}: ${p.text}`; dot.append(tip);
     for (const e of ["mouseenter", "focus", "click"]) dot.addEventListener(e, () => show(p));
@@ -55,7 +55,7 @@
   if (data.question) {
     const [qx, qy] = at(...data.question), star = document.createElementNS(ns, "text");
     star.setAttribute("x", qx); star.setAttribute("y", qy + 8); star.setAttribute("text-anchor", "middle");
-    star.setAttribute("font-size", "26"); star.setAttribute("fill", "#f2c14e"); star.textContent = "★";
+    star.setAttribute("font-size", "26"); star.setAttribute("fill", "#d97706"); star.textContent = "★";
     const tip = document.createElementNS(ns, "title"); tip.textContent = "Your question"; star.append(tip);
     svg.append(star);
   }

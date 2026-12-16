@@ -3,12 +3,12 @@
 <div class="kpi lead"><span class="num">{{ stats.open_reports }}</span><span class="what">{{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'card' if stats.open_cards == 1 else 'cards' }}</span>
 <small>{% if stats.folded %}{{ stats.folded }} {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded into one card each.{% else %}Reports of the same problem in one area share a card.{% endif %}</small></div>
 <a class="kpi{% if stats.emergencies %} hot{% endif %}" href="/?urgency=emergency"><span class="num">{{ stats.emergencies }}</span><span class="what">{{ 'emergency' if stats.emergencies == 1 else 'emergencies' }} open</span><small>Cards with a danger word or rated as an emergency.</small></a>
-<a class="kpi" href="/?department=waiting"><span class="num">{{ stats.routed }}<span class="of"> of {{ stats.open_cards }}</span></span><span class="what">sent to a department</span><small>{% if stats.waiting %}{{ stats.waiting }} {{ 'waits' if stats.waiting == 1 else 'wait' }} for an officer: no department was close enough.{% else %}None waiting for an officer.{% endif %}</small></a>
-<div class="kpi"><span class="what">{{ 'Scripts today' if stats.scripts_today else 'Scripts on open cards' }}</span>
+<a class="kpi sky" href="/?department=waiting"><span class="num">{{ stats.routed }}<span class="of"> of {{ stats.open_cards }}</span></span><span class="what">sent to a department</span><small>{% if stats.waiting %}{{ stats.waiting }} {{ 'waits' if stats.waiting == 1 else 'wait' }} for an officer: no department was close enough.{% else %}None waiting for an officer.{% endif %}</small></a>
+<div class="kpi mint"><span class="what">{{ 'Scripts today' if stats.scripts_today else 'Scripts on open cards' }}</span>
 <p class="chips">{% for s in (stats.scripts_today or stats.scripts_open)[:6] %}<span class="chip">{{ s }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
 <small>How reports are written, not a language check. {{ stats.reports_today }} {{ 'report' if stats.reports_today == 1 else 'reports' }} today.</small></div>
-<div class="kpi"><span class="num">{{ stats.fixed_today }}</span><span class="what">fixed today</span><small>Cards an officer marked fixed since midnight, India time.</small></div>
-<a class="kpi" href="/ledger"><span class="num">{{ stats.calls_today }}{% if cap is not none %}<span class="of"> of {{ cap }}</span>{% endif %}</span><span class="what">Param 2 calls today</span><small>The only model. Every call is listed.</small></a>
+<div class="kpi mint fixed"><span class="num">{{ stats.fixed_today }}</span><span class="what">fixed today</span><small>Cards an officer marked fixed since midnight, India time.</small></div>
+<a class="kpi sky" href="/ledger"><span class="num">{{ stats.calls_today }}{% if cap is not none %}<span class="of"> of {{ cap }}</span>{% endif %}</span><span class="what">Param 2 calls today</span><small>The only model. Every call is listed.</small></a>
 </section>
 <div class="cc">
 <section class="panel queue" aria-labelledby="queue-title"><h2 id="queue-title">Queue</h2>
