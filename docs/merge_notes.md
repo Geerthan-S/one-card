@@ -13,6 +13,7 @@ Branch `cloud-night` was built in the cloud on the night of 16 Dec 2026 while th
 | Drain routing | `scripts/sample_data.py`, `scripts/check_drains.py` (new), `tests/test_drain_routing.py` (new) | Demo gets a Drains department; water wording for the live step |
 | Generated test complaints | `data/generated/realistic_complaints.csv`, `scripts/evaluate_generated.py`, `tests/test_generated.py` | 50 rows, `source=generated`, kept out of real scores |
 | Hosting | `Dockerfile`, `.dockerignore`, `railway.json`, `docs/deploy.md` | Not deployed; the Docker image was never built |
+| Vercel | `pyproject.toml`, `vercel.json` (new), `onecard/db.py`, `tests/test_vercel.py` (new) | Entrypoint for Vercel; database in `/tmp` there, tables made on first use, optional `DB_SEED` |
 | Docs | `README.md`, `docs/demo_script.md`, `docs/merge_notes.md`, `.env.example` | |
 
 No change to the grouping rule or its limit (`SAME_INCIDENT` is still 0.80), to `results.json` or to `results_grouping.json`.

@@ -1,4 +1,5 @@
 import os
+import shutil
 import sqlite3
 from contextlib import contextmanager
 
@@ -15,10 +16,43 @@ CREATE TABLE IF NOT EXISTS model_calls(id INTEGER PRIMARY KEY, created TEXT NOT 
 """
 
 
+def path():
+    """Where the database lives. On Vercel only /tmp can be written, so the default moves there."""
+    return os.environ.get("DB_PATH") or ("/tmp/onecard.sqlite3" if os.environ.get("VERCEL") else "onecard.sqlite3")
+
+
+def temporary():
+    """True when reports are lost on a restart: on Vercel with the database in /tmp."""
+    return bool(os.environ.get("VERCEL")) and path().startswith("/tmp/")
+
+
+_ready = set()  # databases whose tables exist in this process
+
+
+def _prepare(where):
+    """Creates the tables once per process, starting from DB_SEED if it is set and the database is new.
+
+    On Vercel a new server instance starts with an empty /tmp, and lifespan startup is not
+    guaranteed to have run first, so every first connection checks.
+    """
+    seed = os.environ.get("DB_SEED")
+    if seed and not os.path.exists(where):
+        shutil.copyfile(seed, where)
+    con = sqlite3.connect(where, timeout=10)
+    try:
+        con.executescript(SCHEMA)
+    finally:
+        con.close()
+    _ready.add(where)
+
+
 @contextmanager
 def connect(write=False):
     """One connection per use. write=True takes the write lock first, so read-then-write steps cannot interleave."""
-    con = sqlite3.connect(os.environ.get("DB_PATH", "onecard.sqlite3"), timeout=10, isolation_level=None)
+    where = path()
+    if where not in _ready:
+        _prepare(where)
+    con = sqlite3.connect(where, timeout=10, isolation_level=None)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     try:
@@ -32,5 +66,6 @@ def connect(write=False):
 
 
 def init():
+    _ready.discard(path())  # tests reuse a path after deleting the file
     with connect() as con:
         con.executescript(SCHEMA)

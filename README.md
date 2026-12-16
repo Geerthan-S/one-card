@@ -62,7 +62,7 @@ Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in and the office
 
 **Who sees what.** Anyone can open Report a problem, Results and Model calls. Cards, Map, Departments and every card action need the officer login. The login lasts 12 hours, changing the password logs everyone out, and after 10 wrong tries in 15 minutes a computer must wait.
 
-Hosting: see [docs/deploy.md](docs/deploy.md) (Railway, with the `Dockerfile` and `railway.json` in this repo).
+Hosting: see [docs/deploy.md](docs/deploy.md): Railway (with the `Dockerfile` and `railway.json`, keeps data) or Vercel's free plan (with `vercel.json`; reports there are temporary).
 
 Demo data (needs the source files in `data/raw`, see `scripts/build_corpus.py`):
 

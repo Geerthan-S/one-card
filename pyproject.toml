@@ -9,3 +9,6 @@ dev = ["pytest"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.vercel]
+entrypoint = "onecard.app:app"

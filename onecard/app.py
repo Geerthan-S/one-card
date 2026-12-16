@@ -27,6 +27,7 @@ app = FastAPI(title="One Card", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
+templates.env.globals["temporary_storage"] = db.temporary()
 page = templates.TemplateResponse
 
 
@@ -88,7 +89,7 @@ def login(request: Request, username: Annotated[str, Form(max_length=100)], pass
     elif auth.check_password(username, password):
         response = RedirectResponse(target, 303)
         response.set_cookie(auth.COOKIE, auth.make_cookie(), max_age=auth.LIFETIME, httponly=True, samesite="lax",
-                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1", path="/")
+                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1" or bool(os.environ.get("VERCEL")), path="/")
         return response
     else:
         auth.note_failure(client)
