@@ -181,7 +181,8 @@ def test_big_vague_card_does_not_attract_more():
 
 
 def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
-    close = {"no water": [1, 0], "dry taps": [.35, .937]}  # alike, but under the limit
+    alike = (core.MAYBE_SAME + core.SAME_INCIDENT) / 2  # a possible match under the rule in use, but under its joining limit
+    close = {"no water": [1, 0], "dry taps": [alike, (1 - alike**2) ** 0.5]}
     monkeypatch.setattr(embed, "request_vectors", lambda texts, key: [close.get(t, [0, -1]) for t in texts])
     a, b = core.add_complaint("no water", "Domlur"), core.add_complaint("dry taps", "Domlur")
     far = core.add_complaint("no water", "Hebbal")

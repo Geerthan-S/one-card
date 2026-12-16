@@ -9,7 +9,7 @@ Ten people report the same water cut in six languages. The office sees ten probl
 | | One Card (Param 2) | Word matching, no AI |
 |---|---|---|
 | One real complaint in 8 versions: matching pairs found / joined pairs that belong together | **99% / 90%** | 4% / 8% |
-| One problem in 6 very different wordings: same two measures (small test: 3 problems, 18 texts, see [Scores](#scores)) | **91% / 100%** | 2% / 15% |
+| One problem in 6 very different wordings: same two measures (small test: 3 problems, 18 texts in the test half, see [Scores](#scores)) | **91% / 100%** | 2% / 15% |
 | Right department for a real complaint | **91%** | 74% |
 
 The two grouping rows were scored with the `new` grouping rule. The app runs the `old` rule unless `GROUPING_RULE=new` is set; see [Grouping rule](#grouping-rule).
@@ -547,7 +547,7 @@ The default is `old` because in front of an officer a wrong join hides a problem
 | Test half | Joined pairs that belong together | Matching pairs found |
 |---|---|---|
 | 20 real complaints, each in 8 versions (`eval/grouping.txt`) | 90% | 99% |
-| 3 problems, each in 6 very different wordings (`eval/loose.txt`) | 100% | 91% |
+| 3 problems, each in 6 very different wordings (`eval/loose.txt`, test half: 18 texts) | 100% | 91% |
 | Stress test: all 20 complaints in one area | 65% | 94% |
 
 The limit is the one that finds most while at least 90% of joined pairs belong together on both tuning halves. A missed match is still offered to the officer: in the second set, the top three suggestions always included one.
@@ -556,7 +556,7 @@ Be careful with these numbers:
 
 - Taking away the average complaint finds more differently worded matches but joins more wrongly when many similar problems share one area: in the stress test 65% of joined pairs belong together. Officers can split cards.
 - **An AI tool (Claude) wrote the translations, the different wordings and the Tamil word list.** No native speaker has checked them. Because the same tool wrote the test and the word list, the typed-Tamil score is flattering: before the word list, on an earlier setup, 76% of typed-Tamil matches were found.
-- The second set is small: 3 problems, 18 texts, 9 of them in the test half. On its tuning half only 61% of matches were found, so 91% is partly luck.
+- The second set is small: 6 problems, 36 texts, and the 91% comes from its test half of 3 problems, 18 texts. On its tuning half only 61% of matches were found, so 91% is partly luck.
 - **We improved the method after seeing scores, so the test halves were not fully unseen.** What we changed and why: (1) on sample data a card collected 16 unrelated complaints, so we added unrelated complaints to the test and compare with the average report, not the card's centre; (2) very differently worded reports often did not join, so we wrote the second set and subtract the average complaint; (3) the automatic choice of limit then joined too much, so we require 90%.
 
 The `citizen_nlu` rows do not line up between languages, so they are not used as matching pairs.
