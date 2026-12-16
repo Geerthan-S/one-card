@@ -1,0 +1,33 @@
+{
+  "_note": "Maps each source's own category label (lower case, trimmed) onto the app's departments. A label that is not listed goes to other and is printed by the loader, so it can be added here by hand. Nothing is guessed.",
+  "departments": ["roads", "garbage", "streetlights", "water_supply", "drains_flooding", "animals", "pest_control", "electricity", "health", "transport", "railways", "police", "other"],
+  "labels": {
+    "fixing/reparing potholes": "roads",
+    "roads": "roads",
+    "road": "roads",
+    "road and transport": "transport",
+    "clearance of garbage dump or black spot": "garbage",
+    "solid_waste": "garbage",
+    "waste": "garbage",
+    "garbage": "garbage",
+    "maintenance/repair of streetlights": "streetlights",
+    "street lights": "streetlights",
+    "streetlights": "streetlights",
+    "water": "water_supply",
+    "water supply": "water_supply",
+    "drainage": "drains_flooding",
+    "flooding": "drains_flooding",
+    "stray dog sterilisation/animal birth control (abc)": "animals",
+    "fogging (mosquito menace) or pest control": "pest_control",
+    "electricity": "electricity",
+    "healthcare": "health",
+    "transport": "transport",
+    "railways": "railways",
+    "police": "police",
+    "traffic_police": "police",
+    "public safety": "police",
+    "trees_parks": "other",
+    "food": "other",
+    "unknown": "other"
+  }
+}
