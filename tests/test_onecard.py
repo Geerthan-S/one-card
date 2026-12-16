@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from onecard import auth, core, db, embed
+from onecard import auth, core, db, embed, urgency
 from onecard.app import app
 
 KEY = "test-key-not-real"
@@ -51,8 +51,9 @@ def test_private_details_never_reach_the_model_or_the_database(client, monkeypat
     sent = []
     monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
     core.add_complaint("water leak, call +91 98765 43210 or ९८७६५४३२१० or a.b@mail.in @ravi, since 2019", "Guindy")
-    assert sent == ["water leak, call [number] or [number] or [email] [handle], since 2019"]
-    assert core.cards()[0]["reports"][0]["text"] == sent[0]
+    # the first report's call also carries the fixed urgency example sentences, and nothing else
+    assert sent == [*urgency.EXAMPLE_TEXTS, "water leak, call [number] or [number] or [email] [handle], since 2019"]
+    assert core.cards()[0]["reports"][0]["text"] == sent[-1]
 
 
 def test_repeated_text_costs_no_second_call(client):
@@ -110,7 +111,7 @@ def test_typed_tamil_is_read_in_tamil_script(client, monkeypatch):
     sent = []
     monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
     core.add_complaint("Moonu naala thanni varala", "Domlur")
-    assert sent == ["மூனு நால தன்னி வரல"]
+    assert sent == [*urgency.EXAMPLE_TEXTS, "மூனு நால தன்னி வரல"]  # first report: the urgency examples ride along
     assert core.cards()[0]["reports"][0]["text"] == "Moonu naala thanni varala"
     assert not core.looks_tamil("There is no water in our street for three days")
     assert not core.looks_tamil("Hamari gali mein teen din se paani nahi aa raha")
