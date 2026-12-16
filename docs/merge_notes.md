@@ -41,7 +41,9 @@ No change to the grouping rule or its limit (`SAME_INCIDENT` is still 0.80), to 
 
 ## Other branches
 
-`cloud-data` (real data, worked on by another session) is separate. Merge it on its own after this one; it should not touch the files above except `README.md`.
+`cloud-data` (real data: `scripts/load_real_data.py`, `embed_corpus.py`, `score_by_language.py`, `docs/data_sources.md`, `docs/data_runbook.md`, their tests) was merged into `cloud-night` on the night of 16 Dec (plan step 17). It touched no file above, so there were no conflicts. Merging `cloud-night` into main now brings both.
+
+In the cloud, 41 tests passed (build corpus, drain routing, embed corpus, generated, real-data loader, Vercel) with a stand-in for `httpx`. `tests/test_onecard.py` and `tests/test_login_and_cap.py` need `fastapi`, which could not be installed there, so run the full `uv run pytest` on the Mac.
 
 ## Decisions for 17 Dec
 
