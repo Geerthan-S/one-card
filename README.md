@@ -22,6 +22,13 @@ The numbers in Indian languages come from AI translations of real complaints, no
 
 ## Why it's useful for India
 
+The volume is real. On CPGRAMS, the national grievance portal run by the Department of Administrative Reforms and Public Grievances (DARPG), every month brings:
+
+- **States and UTs:** 1,01,047 grievances received and 83,324 redressed in July 2026, with 2,33,714 pending at the end of the month ([DARPG report for States/UTs, July 2026](https://pib.gov.in/PressReleasePage.aspx?PRID=2304972)).
+- **Central ministries and departments:** 2,51,147 received and 2,42,391 redressed in August 2026, with 93,864 pending ([DARPG monthly report, August 2026](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2314963)).
+
+These are the newest monthly figures we could open in DARPG's official releases. Each of those grievances first has to reach the right office.
+
 India's complaints come in many languages, but a city office works one queue per department. One Card connects the two, using only what the code does today:
 
 - **Citizens write in their own language.** The form asks "What is wrong?" in India's ten most spoken languages first (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam), and Hindi or Tamil typed in English letters is accepted too (typed Tamil matches worst; see Limitations).
@@ -336,6 +343,14 @@ Notes:
 **How it works.** It compares the new card's saved vectors with those of fixed cards, the same comparison Ask in any language makes, so it needs no other model and no new Param 2 call.
 
 **How we will implement it.** It needs a city's record of which department closed each complaint and when; the real data we have has no fix history yet. With that record loaded, the card page lists the closest fixed cards.
+
+### 9. A routing layer inside CPGRAMS
+
+**What is the feature.** One Card's routing could sit inside CPGRAMS, the national grievance portal run by DARPG, so a grievance in any Indian language goes to the right ministry, department or state office and repeats about the same problem are joined. One Card is not connected to CPGRAMS today and has no partnership with DARPG; this is a proposal.
+
+**How it works.** Each new CPGRAMS grievance gets the same single Param 2 call a One Card report gets. Its vector picks the office from each office's short description, joins it with earlier grievances about the same problem in the same area, and rates its urgency, before an officer opens it.
+
+**How we will implement it.** We found no public API for CPGRAMS, so this needs DARPG to adopt it. The plan is to show DARPG the routing scores on its own past grievances (with its permission), then run One Card's routing as a service that CPGRAMS calls on each new grievance, with officers still able to change any office it picks.
 
 ## Run it
 
