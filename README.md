@@ -15,7 +15,7 @@ The two similarity limits in `onecard/core.py` are placeholders until they are t
 
 ## Model calls (complete list)
 
-The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no reranker. Every call goes through `onecard/embed.py` and is logged on the Model calls page. Repeated texts are reused from a cache.
+The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no reranker. Every call goes through `onecard/embed.py` and is logged on the Model calls page. Repeated texts are reused from a cache. If the API answers "too many requests", the call is tried at most twice more, and each try is logged.
 
 | When | Text sent | Calls |
 |---|---|---|
@@ -35,7 +35,7 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 - No login yet, so run it on your own machine only.
 - Names and street addresses inside a report are not masked.
 - Cards show the script a report is written in, not its language.
-- The request and reply format in `onecard/embed.py` is a guess until checked against the BharatGen API docs.
+- The request format in `onecard/embed.py` follows the organisers' Param Embeddings Lab notebook. Sending several texts in one request is not confirmed yet.
 
 ## How it was made
 
