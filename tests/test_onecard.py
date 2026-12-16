@@ -1,9 +1,11 @@
+import os
+
 import httpx
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from onecard import core, db, embed
+from onecard import core, db, embed, guard
 from onecard.app import app
 
 KEY = "test-key-not-real"
@@ -19,6 +21,13 @@ def fake_vectors(texts, key):
 def client(tmp_path, monkeypatch):
     for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY}.items():
         monkeypatch.setenv(k, v)
+    monkeypatch.delenv("OFFICER_PASSWORD", raising=False)
+    monkeypatch.setattr(core, "COMMON", np.float32(0))  # the fake vectors share nothing
+    if os.environ.get("TEST_DATABASE_URL"):  # run the same tests on Postgres; wipes that database
+        monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+        monkeypatch.setattr(guard, "hosted", lambda: False)
+        with db.connect() as con:
+            con.execute("DROP TABLE IF EXISTS attempts, model_calls, vector_cache, complaints, cards, departments")
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     with TestClient(app) as c:
@@ -106,7 +115,7 @@ def test_typed_tamil_is_read_in_tamil_script(client, monkeypatch):
     sent = []
     monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
     core.add_complaint("Moonu naala thanni varala", "Domlur")
-    assert sent == ["மூனு நால தன்னி வரல"]
+    assert sent == ["மூணு நாளா தண்ணி வரல"]
     assert core.cards()[0]["reports"][0]["text"] == "Moonu naala thanni varala"
     assert not core.looks_tamil("There is no water in our street for three days")
     assert not core.looks_tamil("Hamari gali mein teen din se paani nahi aa raha")
@@ -139,7 +148,7 @@ def test_alert_needs_many_new_reports_in_two_scripts(client):
         for day in range(2, 8):
             for _ in range(6):
                 con.execute("""INSERT INTO complaints(card_id, text, script, vector, created)
-                    SELECT card_id, text, script, vector, datetime('now', ?) FROM complaints WHERE id=1""", (f"-{day} days",))
+                    SELECT card_id, text, script, vector, ? FROM complaints WHERE id=1""", (db.ago(days=day),))
     assert core.alerts() == []
 
 
@@ -170,7 +179,7 @@ def test_big_vague_card_does_not_attract_more():
 
 
 def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
-    close = {"no water": [1, 0], "dry taps": [.7, .714]}  # alike, but under the limit
+    close = {"no water": [1, 0], "dry taps": [.35, .937]}  # alike, but under the limit
     monkeypatch.setattr(embed, "request_vectors", lambda texts, key: [close.get(t, [0, -1]) for t in texts])
     a, b = core.add_complaint("no water", "Domlur"), core.add_complaint("dry taps", "Domlur")
     far = core.add_complaint("no water", "Hebbal")
@@ -183,3 +192,31 @@ def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
     assert client.post(f"/cards/{a}/department", data={"department": 1}).status_code == 200
     assert core.cards("cards.id=?", (a,))[0]["department"] == "Water"
     assert client.post(f"/cards/{a}/department", data={"department": 99}).status_code == 404
+
+
+def test_officer_pages_need_the_password(client, monkeypatch):
+    card = core.add_complaint("no water at my house", "Domlur")
+    monkeypatch.setattr(guard, "hosted", lambda: True)
+    for path in ("/", "/map", "/departments", f"/cards/{card}"):  # no password set online: locked, not open
+        assert "my house" not in client.get(path).text
+    monkeypatch.setenv("OFFICER_PASSWORD", "a long test password")
+    assert client.get("/map", follow_redirects=False).headers["location"] == "/login"
+    assert client.post(f"/cards/{card}/fixed", data={"fixed": "true"}).status_code == 403
+    assert client.get("/report").status_code == client.get("/results").status_code == client.get("/ledger").status_code == 200
+    assert client.post("/login", data={"password": "wrong"}).status_code == 403
+    until = "99999999999"
+    for forged in ("", "x", f"{until}.", f"{until}.{'0' * 64}", f"1.{guard.sign('1')}"):
+        assert not guard.is_officer(forged)
+    assert guard.is_officer(guard.new_cookie())
+    r = client.post("/login", data={"password": "a long test password"}, follow_redirects=False)
+    assert all(x in r.headers["set-cookie"].lower() for x in ("httponly", "secure", "samesite=lax"))
+    client.cookies.set(guard.COOKIE, guard.new_cookie())
+    assert "my house" in client.get("/").text
+    assert [client.post("/login", data={"password": "wrong"}).status_code for _ in range(9)][-1] == 429
+
+
+def test_one_sender_cannot_flood(client):
+    codes = [client.post("/report", data={"text": f"no water {i}", "area": "Domlur"}).status_code for i in range(31)]
+    assert codes == [200] * 30 + [429]
+    with db.connect() as con:
+        assert "testclient" not in con.execute("SELECT sender FROM attempts").fetchone()[0]

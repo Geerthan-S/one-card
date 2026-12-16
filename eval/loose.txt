@@ -1,0 +1,49 @@
+# Six made-up problems, each reported in six very different ways, as different people might. Written by an AI tool (Claude), not checked by native speakers.
+
+== water cut
+en: No water supply since Monday, please send a tanker
+hi: सोमवार से नल में पानी नहीं है, बच्चे परेशान हैं
+ta: தண்ணி சப்ளை நின்னு போச்சு, மூணு நாள் ஆச்சு
+kn: ನಲ್ಲಿಯಲ್ಲಿ ನೀರಿಲ್ಲ, ಟ್ಯಾಂಕರ್ ಕಳಿಸಿ
+hi-Latn: Paani nahi aa raha hai bhai, kab aayega
+ta-Latn: Kuzhaila thanniye varala, eppo varum sir
+
+== fallen wire
+en: Live wire lying on the footpath near the school gate, very dangerous
+hi: स्कूल के सामने बिजली का तार टूटकर गिरा है, कोई मर जाएगा
+ta: கரண்ட் கம்பி அறுந்து கீழ கிடக்கு, பசங்க போற வழி
+kn: ವಿದ್ಯುತ್ ತಂತಿ ತುಂಡಾಗಿ ರಸ್ತೆಗೆ ಬಿದ್ದಿದೆ, ಬೇಗ ಬನ್ನಿ
+hi-Latn: Bijli ka taar sadak pe pada hai school ke paas, jaldi aao
+ta-Latn: Current kambi arundhu roadla kidakku, romba aabathu
+
+== sewage overflow
+en: Manhole is overflowing and the whole lane stinks
+hi: गटर का गंदा पानी सड़क पर बह रहा है, बदबू से रहना मुश्किल है
+ta: சாக்கடை நிரம்பி தெருவுல ஓடுது, நாத்தம் தாங்க முடியல
+kn: ಚರಂಡಿ ತುಂಬಿ ಮನೆ ಮುಂದೆ ಹರಿಯುತ್ತಿದೆ, ವಾಸನೆ ತಡೆಯಲಾಗುತ್ತಿಲ್ಲ
+hi-Latn: Naali ka paani ghar ke andar aa raha hai, bahut badbu hai
+ta-Latn: Saakadai thanni veetu munnadi nikkudhu, naatham thaangala
+
+== fallen tree
+en: A big tree fell in the rain last night and the road is blocked
+hi: रात की बारिश में पेड़ गिर गया, गाड़ी नहीं निकल रही
+ta: மரம் விழுந்து ரோடு பிளாக் ஆயிடுச்சு, வந்து வெட்டி எடுங்க
+kn: ಮರ ಬಿದ್ದು ರಸ್ತೆ ಬಂದ್ ಆಗಿದೆ, ಯಾರೂ ಬಂದಿಲ್ಲ
+hi-Latn: Ped gir gaya hai road pe, koi hatane nahi aaya
+ta-Latn: Maram vizhundhu vandi poga mudiyala, seekiram edunga
+
+== night noise
+en: Loudspeakers from the marriage hall till 2 am every night, we cannot sleep
+hi: शादी हॉल में देर रात तक डीजे बजता है, बुजुर्ग बीमार हैं
+ta: கல்யாண மண்டபத்துல ராத்திரி முழுக்க ஸ்பீக்கர் சத்தம், தூங்கவே முடியல
+kn: ಮದುವೆ ಮಂಟಪದ ಧ್ವನಿವರ್ಧಕ ಮಧ್ಯರಾತ್ರಿವರೆಗೆ, ಮಕ್ಕಳು ಓದಲು ಆಗುತ್ತಿಲ್ಲ
+hi-Latn: Raat bhar DJ chalta hai shaadi hall me, neend nahi aati
+ta-Latn: Kalyana mandapam speaker sattham raathiri full ah, thoonga mudiyala
+
+== dead streetlight
+en: Our lane has been pitch dark for a week, the lamp post is dead
+hi: खंभे की बत्ती खराब है, औरतें रात में निकलने से डरती हैं
+ta: லைட் கம்பம் எரியல, ராத்திரி ஒரே இருட்டு
+kn: ಬೀದಿ ದೀಪ ಕೆಟ್ಟು ವಾರವಾಯಿತು, ಕತ್ತಲಲ್ಲಿ ಓಡಾಡಲು ಭಯ
+hi-Latn: Gali ki light band padi hai, ek hafta ho gaya
+ta-Latn: Theru light eriyala, pombalainga nadakka bayama irukku

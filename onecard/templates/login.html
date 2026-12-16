@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Officer login{% endblock %}
+{% block main %}<p>Officers see the cards, the map and the departments. Citizens can <a href="/report">report a problem</a> without logging in.</p>
+<form method="post" action="/login"><label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required><button>Log in</button></form>{% endblock %}

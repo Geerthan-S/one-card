@@ -1,14 +1,18 @@
 {% extends "base.html" %}{% block title %}Results{% endblock %}
 {% macro pc(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
-{% block main %}<h2>Grouping across languages</h2>
-<p>{{ grouping.complaints }} real Bengaluru complaints in 8 versions each. Each test area also holds {{ grouping.real_per_area }} other real complaints. The limit was chosen on half and scored on the other half.</p>
-<div class="scroll"><table><tr><th>Test</th><th>Pairs on one card that belong together</th><th>Pairs that belong together and share a card</th></tr>
-<tr><td>Like the app: only reports from one area can join</td><td>{{ pc(grouping.test.precision) }}</td><td>{{ pc(grouping.test.recall) }}</td></tr>
-<tr><td>Stress test: many similar complaints in one area</td><td>{{ pc(grouping.test_all_in_one_area.precision) }}</td><td>{{ pc(grouping.test_all_in_one_area.recall) }}</td></tr></table></div>
-<p>Matching reports found, by version (like the app):</p>
-<p>{% for k, v in grouping.test.recall_by_language.items() %}<span class="chip">{{ {'en':'English','ta':'Tamil','hi':'Hindi','te':'Telugu','bn':'Bengali','kn':'Kannada','hi-Latn':'Hindi in English letters','ta-Latn':'Tamil in English letters'}[k] }}: {{ pc(v) }}</span>{% endfor %}</p>
-<p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Officers can join cards or move a report to its own.</p>
-<p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; the README says how.</p>
-<h2>Sending to the right department</h2>
-<p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
-<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>{% endblock %}
+{% block main %}<h2>Same problem, different languages: one card?</h2>
+<div class="scroll"><table><tr><th>Test</th><th></th><th>Joined pairs that belong together</th><th>Matching pairs found</th></tr>
+<tr><td rowspan="2">One real Bengaluru complaint in 8 versions</td><td><strong>One Card (Param 2)</strong></td><td><strong>{{ pc(grouping.test.precision) }}</strong></td><td><strong>{{ pc(grouping.test.recall) }}</strong></td></tr>
+<tr><td>Word matching, no AI</td><td>{{ pc(grouping.word_matching_test.precision) }}</td><td>{{ pc(grouping.word_matching_test.recall) }}</td></tr>
+<tr><td rowspan="2">One problem in 6 very different wordings</td><td><strong>One Card (Param 2)</strong></td><td><strong>{{ pc(grouping.loose_test.precision) }}</strong></td><td><strong>{{ pc(grouping.loose_test.recall) }}</strong></td></tr>
+<tr><td>Word matching, no AI</td><td>{{ pc(grouping.word_matching_loose_test.precision) }}</td><td>{{ pc(grouping.word_matching_loose_test.recall) }}</td></tr></table></div>
+<p>Each test area also holds {{ grouping.real_per_area }} unrelated real complaints. The versions cover English, Tamil, Hindi, Telugu, Bengali, Kannada, and Hindi and Tamil typed in English letters.</p>
+<h2>The right department</h2>
+<div class="scroll"><table><tr><th>On real Bengaluru complaints</th><th>One Card (Param 2)</th><th>Word matching, no AI</th></tr>
+<tr><td>Closest department is the right one ({{ routing.test }} complaints, 5 departments)</td><td><strong>{{ pc(routing.routing_current.accuracy_no_limit) }}</strong></td><td>{{ pc(routing.word_matching_accuracy) }}</td></tr>
+<tr><td>Right, when the app sends a complaint (it sends {{ pc(routing.routing_current.sent) }})</td><td><strong>{{ pc(routing.routing_current.right_when_sent) }}</strong></td><td></td></tr>
+<tr><td>Held back for an officer when no department fits ({{ routing.no_department_test }} complaints)</td><td><strong>{{ pc(routing.held_back_current) }}</strong></td><td></td></tr></table></div>
+<h2>What to know about these numbers</h2>
+<ul><li>An AI tool wrote the translations and the different wordings. No native speaker has checked them. The wording test is small: {{ grouping.loose_texts }} reports, half used for tuning.</li>
+<li>Limits were chosen on half of each set and scored on the other half. We improved the method after seeing earlier scores, so expect real use to score lower.</li>
+<li>When many similar problems share one area, only {{ pc(grouping.test_all_in_one_area.precision) }} of joined pairs belong together. Officers can split and join cards.</li></ul>{% endblock %}

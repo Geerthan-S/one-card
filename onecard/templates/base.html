@@ -20,7 +20,7 @@
   #map { height: 60vh; border-radius: 10px; z-index: 0 }
   .scroll { overflow-x: auto } table { border-collapse: collapse; width: 100% } td, th { text-align: left; padding: .4rem; border-bottom: 1px solid var(--line) }
 </style>
-<nav><strong>One Card</strong><a href="/report">Report a problem</a><a href="/">Cards</a><a href="/map">Map</a><a href="/departments">Departments</a><a href="/results">Results</a><a href="/ledger">Model calls</a></nav>
+<nav><strong>One Card</strong><a href="/report">Report a problem</a>{% if request.state.officer %}<a href="/">Cards</a><a href="/map">Map</a><a href="/departments">Departments</a>{% else %}<a href="/login">Officer login</a>{% endif %}<a href="/results">Results</a><a href="/ledger">Model calls</a></nav>
 {% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}
 <main><h1>{{ self.title() }}</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

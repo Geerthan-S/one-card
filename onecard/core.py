@@ -6,13 +6,13 @@ from pathlib import Path
 
 import numpy as np
 
-from onecard.db import connect
+from onecard.db import ago, connect, now
 from onecard.embed import embed, unit
 from onecard.tamil import looks_tamil, to_script
 
-SAME_INCIDENT = 0.80  # chosen by scripts/evaluate_grouping.py on its dev half
-MAYBE_SAME = 0.65  # shown to the officer as a possible match, never joined automatically
-DEPARTMENT_FIT = 0.60  # first guess; scripts/evaluate.py scores it
+SAME_INCIDENT = 0.42  # chosen by scripts/evaluate_grouping.py on its dev halves
+MAYBE_SAME = 0.25  # shown to the officer as a possible match, never joined automatically
+DEPARTMENT_FIT = 0.62  # chosen by scripts/evaluate.py on its dev half
 
 # An alert: at least this many reports in a day, in at least two scripts, and three times the usual day.
 ALERT_REPORTS = 5
@@ -20,6 +20,9 @@ ALERT_GROWTH = 3
 
 # Bengaluru wards and the middle of the complaints seen in each.
 AREAS = json.loads((Path(__file__).parent / "areas.json").read_text())
+
+# The average complaint (scripts/build_common.py). See specific().
+COMMON = np.load(Path(__file__).parent / "common.npy")
 
 PRIVATE = [
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
@@ -57,6 +60,14 @@ def best_department(vector, depts, dept_vectors):
     return depts[i]["id"] if scores[i] >= DEPARTMENT_FIT else None
 
 
+def specific(vectors):
+    """What makes each text different: its vector without what all complaints share.
+
+    Without this, two unrelated complaints already look 60% alike, and the same problem in other words barely stands out.
+    """
+    return unit(vectors - COMMON)
+
+
 def closest(groups, vector):
     """(key, score) of the group whose reports are on average most similar to the vector.
 
@@ -67,7 +78,7 @@ def closest(groups, vector):
     return best, scores.get(best, 0.0)
 
 
-def card_vectors(con, where="1", args=()):
+def card_vectors(con, where="1=1", args=()):
     """{card id: vectors of its complaints}"""
     groups = {}
     for r in con.execute(f"SELECT card_id, vector FROM complaints JOIN cards ON cards.id=card_id WHERE {where}", args):
@@ -86,12 +97,13 @@ def add_complaint(text, area):
         dept_vectors = None
     vector = embed([model_text(text)], "complaint")[0]
     with connect(write=True) as con:
-        card, score = closest(card_vectors(con, "area=? AND closed IS NULL", (area,)), vector)
+        others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
+        card, score = closest(others, specific(vector))
         if card is None or score < SAME_INCIDENT:
-            card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?)",
-                               (area, best_department(vector, depts, dept_vectors))).lastrowid
-        con.execute("INSERT INTO complaints(card_id, text, script, vector) VALUES(?,?,?,?)",
-                    (card, text, script_of(text), vector.tobytes()))
+            card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id",
+                               (area, best_department(vector, depts, dept_vectors))).fetchone()[0]
+        con.execute("INSERT INTO complaints(card_id, text, script, vector, created) VALUES(?,?,?,?,?)",
+                    (card, text, script_of(text), vector.tobytes(), now()))
     return card
 
 
@@ -99,13 +111,13 @@ def add_department(name, text):
     """Adds a department and moves only the waiting cards that fit it. Returns how many moved."""
     vector = embed([text], "department")[0]
     with connect(write=True) as con:
-        dept = con.execute("INSERT INTO departments(name, text) VALUES(?,?)", (name, text)).lastrowid
+        dept = con.execute("INSERT INTO departments(name, text) VALUES(?,?) RETURNING id", (name, text)).fetchone()[0]
         moved = [c for c, vs in card_vectors(con, "department_id IS NULL AND closed IS NULL").items() if unit(np.mean(vs, axis=0)) @ vector >= DEPARTMENT_FIT]
         con.executemany("UPDATE cards SET department_id=? WHERE id=?", [(dept, c) for c in moved])
     return len(moved)
 
 
-def cards(where="1", args=()):
+def cards(where="1=1", args=()):
     with connect() as con:
         rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created
             FROM cards JOIN complaints ON card_id=cards.id LEFT JOIN departments ON departments.id=department_id
@@ -126,7 +138,7 @@ def split_report(report):
             AND (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) > 1""", (report,)).fetchone()
         if not card:
             return None
-        new = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?)", (card["area"], card["department_id"])).lastrowid
+        new = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id", (card["area"], card["department_id"])).fetchone()[0]
         con.execute("UPDATE complaints SET card_id=? WHERE id=?", (new, report))
     return new
 
@@ -134,7 +146,7 @@ def split_report(report):
 def maybe_same(card, area):
     """Up to three other open cards in the area that may be about the same problem: [(card id, first report)]."""
     with connect() as con:
-        groups = card_vectors(con, "area=? AND (closed IS NULL OR cards.id=?)", (area, card))
+        groups = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND (closed IS NULL OR cards.id=?)", (area, card)).items()}
         mine = np.mean(groups.pop(card), axis=0)
         scores = {c: float(np.mean(vs, axis=0) @ mine) for c, vs in groups.items()}
         best = sorted((c for c in scores if scores[c] >= MAYBE_SAME), key=scores.get, reverse=True)[:3]
@@ -161,21 +173,21 @@ def set_department(card, department):
 def set_fixed(card, fixed):
     """New reports never join a fixed card, so a problem that comes back gets a new one."""
     with connect(write=True) as con:
-        con.execute("UPDATE cards SET closed=CASE WHEN ? THEN CURRENT_TIMESTAMP END WHERE id=?", (fixed, card))
+        con.execute("UPDATE cards SET closed=? WHERE id=?", (now() if fixed else None, card))
 
 
 def alerts():
     """Problems rising fast across scripts, in one area or several. Compares the last day with the seven days before."""
     with connect() as con:
-        rows = con.execute("""SELECT card_id, area, script, text, vector, created >= datetime('now', '-1 day') AS new
+        rows = con.execute("""SELECT card_id, area, script, text, vector, created >= ? AS new
             FROM complaints JOIN cards ON cards.id=card_id
-            WHERE closed IS NULL AND created >= datetime('now', '-8 days') ORDER BY complaints.id""").fetchall()
+            WHERE closed IS NULL AND created >= ? ORDER BY complaints.id""", (ago(days=1), ago(days=8))).fetchall()
     by_card = {}
     for r in rows:
         by_card.setdefault(r["card_id"], []).append(r)
     groups, vectors = {}, {}
     for reports in sorted(by_card.values(), key=len, reverse=True):
-        mine = [np.frombuffer(r["vector"], np.float32) for r in reports]
+        mine = specific(np.stack([np.frombuffer(r["vector"], np.float32) for r in reports]))
         key, score = closest(vectors, np.mean(mine, axis=0))
         if key is None or score < SAME_INCIDENT:
             key = len(groups)

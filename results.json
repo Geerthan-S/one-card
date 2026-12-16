@@ -1,12 +1,15 @@
 {
   "dev": 306,
   "test": 306,
+  "no_department_test": 276,
+  "held_back_current": 0.9492753623188406,
+  "held_back_tuned": 0.9492753623188406,
   "word_matching_accuracy": 0.7352941176470589,
   "routing_current": {
-    "limit": 0.6,
+    "limit": 0.62,
     "accuracy_no_limit": 0.9117647058823529,
-    "sent": 0.9411764705882353,
-    "right_when_sent": 0.9375,
+    "sent": 0.9019607843137255,
+    "right_when_sent": 0.9492753623188406,
     "by_department": {
       "Clearance Of Garbage Dump Or Black Spot": 0.8805970149253731,
       "Fixing/Reparing Potholes": 0.9,
@@ -16,10 +19,10 @@
     }
   },
   "routing_tuned": {
-    "limit": 0.57,
+    "limit": 0.62,
     "accuracy_no_limit": 0.9117647058823529,
-    "sent": 0.9673202614379085,
-    "right_when_sent": 0.9358108108108109,
+    "sent": 0.9019607843137255,
+    "right_when_sent": 0.9492753623188406,
     "by_department": {
       "Clearance Of Garbage Dump Or Black Spot": 0.8805970149253731,
       "Fixing/Reparing Potholes": 0.9,

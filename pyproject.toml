@@ -1,11 +1,22 @@
 [project]
 name = "one-card"
 version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = ["fastapi", "uvicorn", "jinja2", "python-multipart", "httpx", "numpy"]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "python-multipart",
+    "httpx",
+    "numpy",
+    "psycopg[binary]>=3.3.10",
+]
 
 [dependency-groups]
 dev = ["pytest"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.vercel]
+entrypoint = "onecard.app:app"

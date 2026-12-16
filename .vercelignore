@@ -1,0 +1,9 @@
+.env*
+.git
+.venv
+data
+eval
+scripts
+tests
+*.sqlite3*
+.DS_Store

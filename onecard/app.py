@@ -1,7 +1,5 @@
-# shortcut: no login, so run it on your own machine only; add one before hosting the officer pages
 import json
 import os
-import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -12,7 +10,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import core, db
+from onecard import core, db, guard
 from onecard.embed import ModelUnavailable
 
 HERE = Path(__file__).parent
@@ -24,7 +22,7 @@ async def lifespan(_):
     yield
 
 
-app = FastAPI(title="One Card", lifespan=lifespan)
+app = FastAPI(title="One Card", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
@@ -32,12 +30,41 @@ page = templates.TemplateResponse
 
 
 @app.middleware("http")
-async def same_site_posts(request: Request, call_next):
-    """Another website open in the officer's browser must not be able to press our buttons."""
+async def check_access(request: Request, call_next):
+    """Officer pages need a login. Another website open in the officer's browser must not be able to press our buttons."""
     origin = request.headers.get("origin")
     if request.method == "POST" and origin and urlsplit(origin).netloc != request.headers.get("host"):
         return PlainTextResponse("Request from another site refused", 403)
+    request.state.officer = guard.is_officer(request.cookies.get(guard.COOKIE))
+    path = request.url.path
+    if not request.state.officer and not path.startswith(guard.PUBLIC):
+        if request.method != "GET":
+            return PlainTextResponse("Please log in first", 403)
+        return RedirectResponse("/report" if path == "/" else "/login", 303)
     return await call_next(request)
+
+
+@app.get("/login")
+def login_form(request: Request):
+    return page(request, "login.html")
+
+
+@app.post("/login")
+def login(request: Request, password: Annotated[str, Form(max_length=200)]):
+    if guard.too_many(request, "login", 10):
+        return page(request, "login.html", {"error": "Too many tries. Please wait 10 minutes."}, 429)
+    if not guard.right_password(password):
+        return page(request, "login.html", {"error": "That password is not right."}, 403)
+    reply = RedirectResponse("/", 303)
+    reply.set_cookie(guard.COOKIE, guard.new_cookie(), max_age=guard.STAY, httponly=True, samesite="lax", secure=guard.hosted())
+    return reply
+
+
+@app.post("/logout")
+def logout():
+    reply = RedirectResponse("/report", 303)
+    reply.delete_cookie(guard.COOKIE)
+    return reply
 
 
 @app.get("/")
@@ -83,7 +110,7 @@ def join(card_id: int, other: Annotated[int, Form()]):
 def choose_department(card_id: int, department: Annotated[int, Form()]):
     try:
         core.set_department(card_id, department)
-    except sqlite3.IntegrityError:
+    except db.IntegrityError:
         raise HTTPException(404, "No such department")
     return RedirectResponse(f"/cards/{card_id}", 303)
 
@@ -114,6 +141,8 @@ def report(request: Request, text: Annotated[str, Form(max_length=2000)], area: 
         error = "Please describe the problem."
     elif area not in core.AREAS:
         error = "Please choose an area from the list."
+    elif guard.too_many(request, "report", 30):
+        error, status = "Too many reports from this connection. Please wait 10 minutes.", 429
     else:
         try:
             return RedirectResponse(f"/sent/{core.add_complaint(text, area)}", 303)
@@ -151,7 +180,7 @@ def new_department(request: Request, name: Annotated[str, Form(max_length=80)], 
     else:
         try:
             return RedirectResponse(f"/departments?moved={core.add_department(name, text)}", 303)
-        except sqlite3.IntegrityError:
+        except db.IntegrityError:
             error = "A department with this name already exists."
         except ModelUnavailable as e:
             error, status = str(e), 503

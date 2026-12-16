@@ -6,7 +6,7 @@ import time
 import httpx
 import numpy as np
 
-from onecard.db import connect
+from onecard.db import connect, now
 
 
 URL = "https://api-3cf4b59f.bharatgen.com/v1/embeddings"
@@ -48,8 +48,8 @@ def call_model(texts, purpose, key):
     except (ValueError, KeyError, TypeError):
         result = "unexpected reply"
     with connect(write=True) as con:
-        con.execute("INSERT INTO model_calls(purpose, texts, ms, result) VALUES(?,?,?,?)",
-                    (purpose, len(texts), round((time.monotonic() - start) * 1000), result))
+        con.execute("INSERT INTO model_calls(created, purpose, texts, ms, result) VALUES(?,?,?,?,?)",
+                    (now(), purpose, len(texts), round((time.monotonic() - start) * 1000), result))
     return vectors, result
 
 
@@ -79,6 +79,6 @@ def embed(texts, purpose):
             raise ModelUnavailable(f"Param 2 did not answer ({result}). Nothing was saved. Please try again.")
         vectors = unit(vectors)
         with connect(write=True) as con:
-            con.executemany("INSERT OR IGNORE INTO vector_cache VALUES(?,?)", [(k, v.tobytes()) for k, v in zip(batch, vectors)])
+            con.executemany("INSERT INTO vector_cache VALUES(?,?) ON CONFLICT DO NOTHING", [(k, v.tobytes()) for k, v in zip(batch, vectors)])
         found.update(zip(batch, vectors))
     return np.stack([found[k] for k in keys])
