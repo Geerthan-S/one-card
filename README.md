@@ -2,7 +2,19 @@
 
 Complaints about the same local problem, written in different Indian languages, become one card an officer can act on.
 
-Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: working on one machine, ready to host but not hosted yet ([deploy guide](docs/deploy.md)). Scores for routing and grouping are below.**
+Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding alone**. Ready to host on Railway or Vercel ([deploy guide](docs/deploy.md)). Every number on this page comes from a results file in this repo.
+
+## What One Card and Param 2 can do
+
+- **Send a complaint to the right department with no training.** On 306 real Bengaluru complaints, Param 2 put **91%** closest to the right one of five departments, each described in just two sentences. Plain word matching gets 74%. (`results.json`)
+- **Put the same problem on one card across languages.** On AI translations of real complaints in eight versions, grouping reaches **94% precision and 91% recall**. Plain word matching gets 9% and 4%, because it cannot match across scripts. (`results_grouping.json`)
+- **Hold up in Indian scripts.** Recall is 90% to 94% for English, Hindi, Bengali, Telugu, Tamil and Kannada, and 90% for Hindi typed in English letters.
+- **Find the same complaint in another language.** For seven of the eight versions, the closest text in another language was the same complaint every time (100%).
+- **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
+- **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
+- **Warn early.** A problem that suddenly gets reports in two or more scripts raises an early warning across areas.
+
+The numbers in Indian languages come from AI translations of real complaints, not from complaints people wrote in those languages. "Limitations, what we did, and the fix" below says what that means and how it gets fixed.
 
 ## How it works
 
@@ -33,12 +45,105 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on the 50 generated test complaints | Those complaints and department descriptions | 1 for every 32 texts |
 | `scripts/sample_data.py` is run | purposes `sample data`, `department`, `complaint` | Demo data | Sample complaints, then department descriptions | 1 for every 32 complaints, 1 for each department |
 | `scripts/check_drains.py` is run | purpose `drain check` | Check that drain complaints go to Drains and "no water" reports wait for the water department | Six generated drain complaints, the ten sample "no water" reports and the demo department descriptions | 1 |
+| `scripts/embed_corpus.py` is run (Mac, real data) | purpose `corpus embedding` | Vectors for the real corpus, cached so `score_by_language.py` reuses them | Real complaints from `data/real/sources.json`; it prints the calls needed first and stops at `--max-calls` | 1 for every 32 texts not yet cached |
+| `scripts/score_by_language.py` is run (Mac, real data) | purpose `evaluation` | Routing score per language on real complaints | Real test complaints not yet cached, and the department descriptions | 1 for the departments, 1 for every 32 texts not yet cached |
 
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count.
 
 During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged). We also ran comparison scripts that are not in this repo, through the same logged code, to choose the spelling rules and the joining rule.
 
 Opening the map loads map pictures from OpenStreetMap. No report text is sent there.
+
+## Limitations, what we did, and the fix
+
+Each limitation in three lines. With these fixes done, One Card is ready for a pilot with a city office (see "Path to production").
+
+### Data and scores
+
+**Limitation:** Scores in Indian languages come from AI translations of real English complaints, not from complaints people wrote in those languages.
+**What we did:** We searched open datasets on 16 Dec, labelled every translated and generated row as such, and never counted them as real (`docs/data_sources.md`).
+**Fix:** Get masked complaint text from a state or city grievance portal, or a civic partner, under a data agreement, and score each language on it.
+
+**Limitation:** Marathi, Gujarati, Urdu, Odia and Malayalam are not in the grouping test.
+**What we did:** They are in the 50 generated test complaints, kept apart from the real scores, with a script ready to score them (`scripts/evaluate_generated.py`).
+**Fix:** Have native speakers write test complaints in each, and score them with `scripts/evaluate_grouping.py`.
+
+**Limitation:** The translations and the generated complaints were written by an AI tool (Claude), and no native speaker has checked them.
+**What we did:** Both are labelled everywhere they appear, and translations of one text are expected to be easier than real reports, which we say next to the scores.
+**Fix:** Have one native speaker per language check them, and replace any line that does not read like a real complaint.
+
+**Limitation:** Tamil typed in English letters has the lowest recall, **76%**.
+**What we did:** Fixed spelling rules (`onecard/tamil.py`, no model) turn it into Tamil script first, which raised the closest-match rate from 80% to 92.5%.
+**Fix:** Add spelling rules checked by native speakers, and test them on real typed-Tamil messages.
+
+**Limitation:** We changed the grouping test and rule after seeing scores, so the test half was not fully unseen.
+**What we did:** The rule and the limit (0.80) were chosen on the other half only, and we report the test half.
+**Fix:** Score once on a fresh real set that nobody has looked at, before any more tuning.
+
+**Limitation:** Routing was scored on five clear complaint types only, so a full city list would score lower.
+**What we did:** We used the type recorded in the city's own data as the right answer, and compared with plain word matching.
+**Fix:** Score on the city's full list of complaint types, with one two-sentence description per department.
+
+**Limitation:** The department limit (0.60) is a first guess. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department.
+**What we did:** The demo now has a Drains department whose wording leaves out the word "water", checked in tests with a stand-in for the model.
+**Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit on a dev half of real complaints.
+
+**Limitation:** The early warning numbers (5 reports a day, two scripts, three times the usual day) are our choice and have not been tested on real outbreaks.
+**What we did:** The warning needs all three at once, so one busy area or one language alone does not set it off.
+**Fix:** Replay a past year of a city's complaint log day by day and check which warnings would have fired.
+
+**Limitation:** The generated set is not scored yet.
+**What we did:** It is ready, with its own script and its own section on the Results page.
+**Fix:** Run `scripts/evaluate_generated.py` with the key.
+
+**Limitation:** Two of the data sets cannot be used commercially as they are: `citizen_nlu` is non-commercial, and the I Change My City licence is not shown on its dataset page.
+**What we did:** `citizen_nlu` rows are annotator-written and never counted as real, and the README marks the I Change My City licence as unconfirmed.
+**Fix:** Drop `citizen_nlu` and confirm the I Change My City licence with OpenCity before any commercial use.
+
+### The app
+
+**Limitation:** There is one officer account for everyone, with no separate accounts or roles.
+**What we did:** The officer pages need a password, the login lasts 12 hours, and 10 wrong tries in 15 minutes make a computer wait.
+**Fix:** Separate accounts per officer, with roles per department and ward.
+
+**Limitation:** Names and street addresses inside a report are not masked.
+**What we did:** Phone numbers, email addresses and @handles are removed before the text is sent to Param 2 or saved.
+**Fix:** Mask names and house numbers with fixed rules too, before the model call.
+
+**Limitation:** Cards show the script a report is written in, not its language.
+**What we did:** Cards always show the original text, so an officer sees exactly what was sent.
+**Fix:** Let the citizen pick their language on the form, so no other model is needed.
+
+**Limitation:** Reports that name a place or add other details may start their own card.
+**What we did:** The app shows officers the cards it thinks are the same problem, and they can join them.
+**Fix:** Score the join suggestions on real repeated reports, and lower the limit where precision holds.
+
+**Limitation:** The map covers Bengaluru wards only.
+**What we did:** We kept Bengaluru because the real complaint data is from there, and the ward positions come from it (`onecard/areas.json`).
+**Fix:** Add another city's ward list and its departments.
+
+### Hosting
+
+**Limitation:** On Vercel's free plan, reports are temporary: the database lives in `/tmp` and is lost when the server instance stops.
+**What we did:** Every page shows a "Test site" note there, and a `Dockerfile` and `railway.json` are ready for a host that keeps data (the image has not been built yet).
+**Fix:** Host on Railway, or any server with a lasting disk or a managed database, with daily backups.
+
+**Limitation:** On Vercel, the daily Param 2 cap is counted per server instance.
+**What we did:** The deploy guide sets a lower cap there (300) and asks for a spending limit on the Param 2 side.
+**Fix:** Keep the call count in the lasting database once hosting moves off `/tmp`.
+
+## Path to production
+
+What it would take to put One Card in front of a city, once the fixes above are done. No step needs a model other than Param 2 Embedding.
+
+1. **Real data and a partner.** Agree with one city's grievance cell, or a civic group, to share masked complaint text, and score every language on it.
+2. **Pilot in one zone.** A few wards, a few departments and their officers, for one to two months, measuring how many reports were joined, how many went to the right department first time, and how long a card took to close.
+3. **Lasting hosting.** A managed database, backups, monitoring, and the daily cap kept in that database.
+4. **Accounts and roles.** One login per officer, roles per department and ward, and a record of every change to a card.
+5. **Privacy.** Masking of names and addresses, a consent notice on the form, a retention period, and a review under India's Digital Personal Data Protection Act, 2023.
+6. **Param 2 for production.** Confirm BharatGen's terms and per-call cost for public-sector use, since each report is one call.
+7. **Licences.** Drop `citizen_nlu`, confirm the I Change My City licence, and keep the GPL-3.0 transport data separate from any closed code.
+8. **Fit with existing systems.** Send cards to the city's current grievance system through its own interface, where it has one, so officers keep one inbox.
 
 ## Run it
 
@@ -77,15 +182,6 @@ Scores (`PARAM_DAILY_CAP=off` lifts the daily cap for these runs):
     PARAM_DAILY_CAP=off PYTHONPATH=. uv run --env-file .env python scripts/evaluate.py
     PARAM_DAILY_CAP=off PYTHONPATH=. uv run --env-file .env python scripts/evaluate_grouping.py
 
-## Limits
-
-- One officer account for everyone. There are no separate accounts or roles yet.
-- Names and street addresses inside a report are not masked.
-- Cards show the script a report is written in, not its language.
-- Tamil typed in English letters still matches worst.
-- Reports that name a place or add other details may start their own card. The officer sees them as suggestions.
-- The department limit (0.60) is a first guess. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department. The demo now has a Drains department whose wording leaves out the word "water", so drain complaints go there and "no water" reports keep waiting for the water department. This is checked in tests with a stand-in for the model only; `scripts/check_drains.py` checks it with Param 2 and has not been run yet.
-
 ## Languages
 
 The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia and Malayalam**, plus Hindi and Tamil typed in English letters. The citizen form asks "What is wrong?" in all ten. Other languages that Param 2 reads also work and are listed after them.
@@ -109,7 +205,7 @@ The first column comes from `results_grouping.json`: real Bengaluru complaints w
 
 ## Language coverage
 
-Where each of the ten languages stands today. "Real complaints" means text written by real people in that language. Generated rows (`data/generated/`, `source=generated`) are always labelled generated and never counted as real. Data sources were checked on 16 Dec 2026; the list is in `docs/data_sources.md` on branch `cloud-data`.
+Where each of the ten languages stands today. "Real complaints" means text written by real people in that language. Generated rows (`data/generated/`, `source=generated`) are always labelled generated and never counted as real. Data sources were checked on 16 Dec 2026; the list is in `docs/data_sources.md`.
 
 - **Hindi:** no score on real Hindi complaints yet. Scored on AI translations of real complaints, and in the generated set (score to fill after Mac scoring). Real Hindi tweets may be inside the Mendeley tweet sets on the Mac; counted when the loader runs there.
 - **Bengali:** no score on real Bengali complaints yet. Scored on AI translations, and in the generated set (to fill after Mac scoring). Real data found: BanglaPSG (CC BY 4.0), public-service complaints from **Bangladesh, not India**; to be downloaded and scored on the Mac.
@@ -162,7 +258,7 @@ The `citizen_nlu` rows do not line up between languages, so they are not used as
 - **34,834 real posts**, nearly all in English letters: about 15,000 civic complaints from Bengaluru, with ward and type, and about 19,600 tweets, many of which are not complaints.
 - **283,015 requests written by annotators** in nine Indian languages. These are not real citizens' messages, and some sentences read badly.
 
-More real complaints are being added from the Mac, including 648 cleaned transport complaints that are not in this repo yet. They are not in the counts above until they are.
+648 more real transport complaints (647 in English, 1 in Hindi typed in English letters) are in this repo at `data/real/snam_transport/` and are not in the counts above. `scripts/load_real_data.py` combines the real sources listed in `data/real/sources.json`; generated and translated rows are refused there. More real complaints are being added from the Mac.
 
 | Source | Licence |
 |---|---|
@@ -171,6 +267,7 @@ More real complaints are being added from the Mac, including 648 cleaned transpo
 | Agarwal, Mittal and Sureka, [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) | CC BY 4.0 |
 | Agarwal, Mittal and Sureka, [Killer Road Complaint Tweets](https://doi.org/10.17632/dm6s252524.1) | CC BY 4.0 |
 | faizmubeen, [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) | MIT, as stated by the uploader |
+| Pullanikkat et al. 2024, [Indian transport grievance tweets (SNAM)](https://github.com/sohampoddar26/indian-transport-snam) | GPL-3.0, share-alike; copy in `data/real/snam_transport/LICENSE` |
 | NeuralSpace, [citizen_nlu](https://huggingface.co/datasets/neuralspace/citizen_nlu) | CC BY-NC-SA 4.0, non-commercial |
 
 Map: [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause, in `onecard/static/leaflet`) and OpenStreetMap. Ward positions in `onecard/areas.json` are the middle of the I Change My City complaints in each ward.
