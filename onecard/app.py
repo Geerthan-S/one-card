@@ -237,4 +237,6 @@ def ledger(request: Request):
 @app.get("/results")
 def results(request: Request):
     routing, grouping = (json.loads((HERE.parent / f).read_text()) for f in ("results.json", "results_grouping.json"))
-    return page(request, "results.html", {"routing": routing, "grouping": grouping})
+    generated_file = HERE.parent / "results_generated.json"  # kept apart from the real-data scores; absent until scored
+    generated = json.loads(generated_file.read_text()) if generated_file.exists() else None
+    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated})

@@ -11,4 +11,11 @@
 <p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; the README says how.</p>
 <h2>Sending to the right department</h2>
 <p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
-<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>{% endblock %}
+<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>
+<h2>Generated test complaints (separate from the scores above)</h2>
+<p class="note"><strong>Generated test complaints, written from the perspective of how real citizen complaints read.</strong> 50 short, informal messages in Tamil, Tamil typed in English letters, Hindi, Hindi typed in English letters, Telugu, Bengali and English, written by an AI tool and not checked by native speakers. They are not real reports and are not part of the numbers above.</p>
+{% if generated %}<div class="scroll"><table><tr><th>On the generated set</th><th>Score</th></tr>
+<tr><td>Pairs on one card that belong together</td><td>{{ pc(generated.grouping.precision) }}</td></tr>
+<tr><td>Pairs that belong together and share a card</td><td>{{ pc(generated.grouping.recall) }}</td></tr>
+<tr><td>Closest to the right department</td><td>{{ pc(generated.routing.accuracy_no_limit) }}</td></tr></table></div>
+{% else %}<p>Not scored yet. Scoring needs the Param 2 key: <code>scripts/evaluate_generated.py</code>.</p>{% endif %}{% endblock %}

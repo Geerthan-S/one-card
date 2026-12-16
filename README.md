@@ -30,6 +30,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it | Its description | 1 |
 | `scripts/evaluate.py` is run | purpose `evaluation` | Routing score | Test complaints and department descriptions | 1 for every 32 texts |
 | `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions and other real complaints | 1 for every 32 texts |
+| `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on the 50 generated test complaints | Those complaints and department descriptions | 1 for every 32 texts |
 | `scripts/sample_data.py` is run | purposes `sample data`, `department`, `complaint` | Demo data | Sample complaints, then department descriptions | 1 for every 32 complaints, 1 for each department |
 
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count.
@@ -105,12 +106,22 @@ Precision: of the pairs put on one card, how many belong together. Recall: of th
 
 The `citizen_nlu` rows do not line up between languages, so they are not used as matching pairs.
 
+## Generated test complaints (kept separate)
+
+**Generated test complaints, written from the perspective of how real citizen complaints read.** `data/generated/realistic_complaints.csv` holds 50 short, informal messages with typos and mixed languages: Tamil, Tamil typed in English letters, Hindi, Hindi typed in English letters, Telugu, Bengali and English, in Bengaluru wards from the app, across the five departments. 12 problems are each reported 2 to 4 times in different languages, to test grouping across languages; two of those share a ward with a different problem.
+
+- They were written by an AI tool (Claude) and no native speaker has checked them. They are not real reports.
+- Every row has `source=generated`. They are never added to the real data, its counts or the scores above.
+- Not scored yet, because scoring needs the Param 2 key. `PARAM_DAILY_CAP=off PYTHONPATH=. uv run --env-file .env python scripts/evaluate_generated.py` writes `results_generated.json`, and the Results page then shows it in its own section.
+
 ## Data
 
 `scripts/build_corpus.py` cleans, masks and de-duplicates the files in `data/raw` (not in this repo). It makes no model call. It keeps 317,849 texts:
 
 - **34,834 real posts**, nearly all in English letters: about 15,000 civic complaints from Bengaluru, with ward and type, and about 19,600 tweets, many of which are not complaints.
 - **283,015 requests written by annotators** in nine Indian languages. These are not real citizens' messages, and some sentences read badly.
+
+More real complaints are being added from the Mac, including 648 cleaned transport complaints that are not in this repo yet. They are not in the counts above until they are.
 
 | Source | Licence |
 |---|---|
