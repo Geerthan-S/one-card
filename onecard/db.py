@@ -5,7 +5,7 @@ from contextlib import contextmanager
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS departments(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cards(id INTEGER PRIMARY KEY, area TEXT NOT NULL,
-  department_id INTEGER REFERENCES departments(id));
+  department_id INTEGER REFERENCES departments(id), closed TEXT);
 CREATE TABLE IF NOT EXISTS complaints(id INTEGER PRIMARY KEY, card_id INTEGER NOT NULL REFERENCES cards(id),
   text TEXT NOT NULL, script TEXT NOT NULL, vector BLOB NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE INDEX IF NOT EXISTS complaints_card ON complaints(card_id);

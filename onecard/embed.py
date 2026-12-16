@@ -12,7 +12,8 @@ from onecard.db import connect
 URL = "https://api-3cf4b59f.bharatgen.com/v1/embeddings"
 MODEL = "param2-embedding"
 BATCH = 32  # texts per request
-RATE_LIMIT_WAITS = (3, 6)  # seconds to wait after each HTTP 429 before trying again
+RETRY_WAITS = (3, 6)  # seconds to wait before each new try
+RETRY_ON = {"HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503"}  # busy, or a passing server fault
 
 
 class ModelUnavailable(Exception):
@@ -69,8 +70,8 @@ def embed(texts, purpose):
     for i in range(0, len(todo), BATCH):
         batch = todo[i:i + BATCH]
         vectors, result = call_model([new[k] for k in batch], purpose, key)
-        for wait in RATE_LIMIT_WAITS:
-            if result != "HTTP 429":
+        for wait in RETRY_WAITS:
+            if result not in RETRY_ON:
                 break
             time.sleep(wait)
             vectors, result = call_model([new[k] for k in batch], purpose, key)

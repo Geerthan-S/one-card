@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Map{% endblock %}
+{% block main %}<link rel="stylesheet" href="/static/leaflet/leaflet.css">
+<p>One bubble per area. Bigger means more open reports. Red means an early warning.</p>
+<div id="map" role="region" aria-label="Map of open reports"></div>
+<h2>Areas with most reports</h2>
+{% for a in areas[:10] %}<p><strong>{{ a.name }}</strong>{% if a.rising %} (early warning){% endif %}: {{ a.reports }} {{ 'report' if a.reports == 1 else 'reports' }} on {% for c in a.cards[:5] %}<a href="/cards/{{ c.id }}">card {{ c.id }}</a> {% endfor %}</p>{% else %}<p>No open reports.</p>{% endfor %}
+<script src="/static/leaflet/leaflet.js"></script>
+<script>
+const areas = {{ areas|tojson }};
+const map = L.map("map").setView([12.97, 77.59], 11);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+for (const a of areas.sort((x, y) => x.rising - y.rising)) {
+  const box = document.createElement("div");
+  box.append(Object.assign(document.createElement("strong"), {textContent: `${a.name}: ${a.reports}`}));
+  for (const c of a.cards.slice(0, 5)) {
+    const line = document.createElement("div");
+    line.append(Object.assign(document.createElement("a"), {href: `/cards/${c.id}`, textContent: `Card ${c.id}`}), ` ${c.department} (${c.reports})`);
+    box.append(line);
+  }
+  const color = a.rising ? "#c3261a" : "#0b57a4";
+  L.circleMarker(a.at, {radius: 5 + 3 * Math.sqrt(a.reports), color, fillColor: color, fillOpacity: .45}).bindPopup(box).bindTooltip(`${a.name}: ${a.reports}`).addTo(map);
+}
+</script>{% endblock %}

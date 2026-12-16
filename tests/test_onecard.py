@@ -1,4 +1,5 @@
 import httpx
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -62,7 +63,7 @@ def test_model_failure_keeps_the_text_saves_nothing_and_hides_the_key(client, mo
         request = httpx.Request("POST", embed.URL)
         raise httpx.HTTPStatusError(KEY, request=request, response=httpx.Response(429, text=KEY, request=request))
     monkeypatch.setattr(embed, "request_vectors", fail)
-    r = client.post("/report", data={"text": "no water here", "area": "Guindy"})
+    r = client.post("/report", data={"text": "no water here", "area": "Domlur"})
     assert r.status_code == 503 and "no water here" in r.text and "HTTP 429" in r.text and KEY not in r.text
     assert core.cards() == []
     with db.connect() as con:
@@ -88,7 +89,7 @@ def test_bad_vectors_are_refused(client, monkeypatch, bad):
 
 
 def test_pages(client, monkeypatch):
-    r = client.post("/report", data={"text": "<script>water</script>", "area": "Guindy"})
+    r = client.post("/report", data={"text": "<script>water</script>", "area": "Domlur"})
     assert r.status_code == 200 and "<script>water" not in r.text
     assert client.post("/report", data={"text": "no water", "area": "Nowhere"}).status_code == 422
     water = {"name": "Water", "text": "Handles water supply and pipe leaks."}
@@ -98,4 +99,87 @@ def test_pages(client, monkeypatch):
         assert client.get(path).status_code == 200
     assert client.get("/cards/999").status_code == 404
     monkeypatch.delenv("PARAM_API_KEY")
-    assert client.post("/report", data={"text": "no water", "area": "Guindy"}).status_code == 503
+    assert client.post("/report", data={"text": "no water", "area": "Domlur"}).status_code == 503
+
+
+def test_typed_tamil_is_read_in_tamil_script(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
+    core.add_complaint("Moonu naala thanni varala", "Domlur")
+    assert sent == ["மூனு நால தன்னி வரல"]
+    assert core.cards()[0]["reports"][0]["text"] == "Moonu naala thanni varala"
+    assert not core.looks_tamil("There is no water in our street for three days")
+    assert not core.looks_tamil("Hamari gali mein teen din se paani nahi aa raha")
+
+
+def test_split_and_fixed(client):
+    first = core.add_complaint("no water", "Domlur")
+    core.add_complaint("pipe burst", "Domlur")
+    report = core.cards()[0]["reports"][1]["report"]
+    assert client.post(f"/reports/{report}/split").status_code == 200
+    assert [len(c["reports"]) for c in core.cards()] == [1, 1]
+    assert client.post(f"/reports/{report}/split").status_code == 404
+    client.post(f"/cards/{first}/fixed", data={"fixed": "true"})
+    assert core.add_complaint("no water again", "Domlur") != first
+    assert first not in {c["id"] for c in core.cards("closed IS NULL")}
+    client.post(f"/cards/{first}/fixed", data={"fixed": "false"})
+    assert first in {c["id"] for c in core.cards("closed IS NULL")}
+
+
+def test_alert_needs_many_new_reports_in_two_scripts(client):
+    for i, area in enumerate(["Domlur", "Hebbal", "Domlur", "Hebbal"]):
+        core.add_complaint(f"no water {i}", area)
+    core.add_complaint("no water 5", "Domlur")
+    assert core.alerts() == []  # one script only
+    core.add_complaint("पानी नहीं", "Hebbal")
+    (alert,) = core.alerts()
+    assert alert["reports"] == 6 and dict(alert["areas"]) == {"Domlur": 3, "Hebbal": 3}
+    assert "Early warning" in client.get("/").text
+    with db.connect(write=True) as con:  # the same number every day is not a rise
+        for day in range(2, 8):
+            for _ in range(6):
+                con.execute("""INSERT INTO complaints(card_id, text, script, vector, created)
+                    SELECT card_id, text, script, vector, datetime('now', ?) FROM complaints WHERE id=1""", (f"-{day} days",))
+    assert core.alerts() == []
+
+
+def test_citizen_does_not_see_other_reports(client):
+    core.add_complaint("no water, my neighbour is ill", "Domlur")
+    r = client.post("/report", data={"text": "pipe is broken", "area": "Domlur"})
+    assert "1 other report" in r.text and "neighbour" not in r.text
+
+
+def test_other_sites_cannot_post(client):
+    data = {"text": "no water here", "area": "Domlur"}
+    assert client.post("/report", data=data, headers={"origin": "https://evil.example"}).status_code == 403
+    assert client.post("/report", data=data, headers={"origin": "http://testserver"}).status_code == 200
+
+
+def test_map_and_results(client):
+    core.add_complaint("</script><b>water", "Domlur")
+    assert '"name": "Domlur"' in client.get("/map").text
+    assert client.get("/results").status_code == 200
+    assert "Domlur" in client.get("/?department=waiting").text
+
+
+def test_big_vague_card_does_not_attract_more():
+    """Vectors in all directions have a centre that looks close to everything."""
+    vague = [np.eye(4, dtype=np.float32)[i] for i in range(4)]
+    _, score = core.closest({1: vague}, embed.unit(np.ones(4, np.float32)))
+    assert score == pytest.approx(0.5)
+
+
+def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
+    close = {"no water": [1, 0], "dry taps": [.7, .714]}  # alike, but under the limit
+    monkeypatch.setattr(embed, "request_vectors", lambda texts, key: [close.get(t, [0, -1]) for t in texts])
+    a, b = core.add_complaint("no water", "Domlur"), core.add_complaint("dry taps", "Domlur")
+    far = core.add_complaint("no water", "Hebbal")
+    assert a != b and "dry taps" in client.get(f"/cards/{a}").text
+    assert client.post(f"/cards/{a}/join", data={"other": far}).status_code == 409  # another area
+    assert client.post(f"/cards/{a}/join", data={"other": a}).status_code == 409
+    assert client.post(f"/cards/{a}/join", data={"other": b}).status_code == 200
+    assert len(core.cards("cards.id=?", (a,))[0]["reports"]) == 2 and core.cards("cards.id=?", (b,)) == []
+    core.add_department("Water", "Restores the water supply of homes.")
+    assert client.post(f"/cards/{a}/department", data={"department": 1}).status_code == 200
+    assert core.cards("cards.id=?", (a,))[0]["department"] == "Water"
+    assert client.post(f"/cards/{a}/department", data={"department": 99}).status_code == 404

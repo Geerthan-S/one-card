@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Report received{% endblock %}
+{% block main %}<p role="status">{% if others %}<strong>{{ others }} other {{ 'report' if others == 1 else 'reports' }}</strong> in {{ card.area }} {{ 'describes' if others == 1 else 'describe' }} the same problem. Yours was added to {{ 'it' if others == 1 else 'them' }}.{% else %}You are the first to report this in {{ card.area }}.{% endif %}</p>
+<p>Department: <strong>{{ card.department or 'an officer will choose one' }}</strong>. Your card number is <strong>{{ card.id }}</strong>.</p>
+<p><a href="/report">Report another problem</a></p>{% endblock %}

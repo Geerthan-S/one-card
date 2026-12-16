@@ -1,0 +1,36 @@
+"""Turns Tamil typed in English letters into rough Tamil script with fixed spelling rules. No model."""
+import re
+
+VOWELS = {"aa": "ா", "ai": "ை", "au": "ௌ", "ae": "ே", "ee": "ீ", "ii": "ீ", "oo": "ூ", "uu": "ூ", "oa": "ோ",
+          "a": "", "i": "ி", "u": "ு", "e": "ெ", "o": "ொ"}
+FIRST_VOWELS = {"aa": "ஆ", "ai": "ஐ", "au": "ஔ", "ae": "ஏ", "ee": "ஈ", "ii": "ஈ", "oo": "ஊ", "uu": "ஊ", "oa": "ஓ",
+                "a": "அ", "i": "இ", "u": "உ", "e": "எ", "o": "ஒ"}
+CONSONANTS = {"ng": "ங்க", "nj": "ஞ்ச", "nch": "ஞ்ச", "ndh": "ந்த", "nth": "ந்த", "nd": "ண்ட", "nt": "ண்ட", "tt": "ட்ட", "tr": "ற்ற",
+              "thth": "த்த", "tth": "த்த", "ddh": "த்த", "th": "த", "dh": "த", "zh": "ழ", "sh": "ஷ", "ch": "ச", "cch": "ச்ச", "kk": "க்க",
+              "pp": "ப்ப", "ll": "ல்ல", "nn": "ன்ன", "mm": "ம்ம", "ss": "ச்ச", "rr": "ற்ற", "yy": "ய்ய", "vv": "வ்வ",
+              "k": "க", "g": "க", "c": "க", "q": "க", "s": "ச", "j": "ஜ", "t": "ட", "d": "ட", "n": "ன", "p": "ப", "b": "ப", "m": "ம",
+              "y": "ய", "r": "ர", "l": "ல", "v": "வ", "w": "வ", "h": "ஹ", "f": "ஃப", "x": "க்ஸ", "z": "ஸ"}
+PIECE = re.compile("|".join(sorted([*CONSONANTS, *VOWELS], key=len, reverse=True)))
+# Everyday Tamil words and endings that are not English or Hindi words.
+COMMON = re.compile(r"\b(?:illa|illai|irukk?u|irukku\w*|romba|neraya|enga|inga|indha|andha|idhu|adhu|oru|la|ku|naa?la+|naa?lu|"
+                    r"vaa?ra(?:la|dhu)|mudiya(?:la|adhu)|pannu\w*|panna\w*|podu\w*|kudu\w*|edu(?:nga|kka)|venum|vendum|theru\w*|thanni\w*|kuppai|"
+                    r"pakk?a(?:m|thula)|veetu\w*|varaikkum|udane|seekiram|\w{3,}(?:unga|kku|thula|alai))\b", re.I)
+
+
+def looks_tamil(text):
+    """At least two everyday Tamil words, in text with no other script."""
+    return text.isascii() and len(COMMON.findall(text)) >= 2
+
+
+def to_script(text):
+    def word(match):
+        out, after_consonant = "", False
+        for i, piece in enumerate(PIECE.findall(match[0].lower())):
+            if piece in VOWELS:
+                out += VOWELS[piece] if after_consonant else FIRST_VOWELS[piece]
+                after_consonant = False
+            else:
+                out += ("்" if after_consonant else "") + ("ந" if i == 0 and piece == "n" else CONSONANTS[piece])
+                after_consonant = True
+        return out + ("்" if after_consonant else "")
+    return re.sub(r"[A-Za-z]+", word, text)

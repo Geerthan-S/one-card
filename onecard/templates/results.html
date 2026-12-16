@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Results{% endblock %}
+{% macro pc(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
+{% block main %}<h2>Grouping across languages</h2>
+<p>{{ grouping.complaints }} real Bengaluru complaints in 8 versions each. Each test area also holds {{ grouping.real_per_area }} other real complaints. The limit was chosen on half and scored on the other half.</p>
+<div class="scroll"><table><tr><th>Test</th><th>Pairs on one card that belong together</th><th>Pairs that belong together and share a card</th></tr>
+<tr><td>Like the app: only reports from one area can join</td><td>{{ pc(grouping.test.precision) }}</td><td>{{ pc(grouping.test.recall) }}</td></tr>
+<tr><td>Stress test: many similar complaints in one area</td><td>{{ pc(grouping.test_all_in_one_area.precision) }}</td><td>{{ pc(grouping.test_all_in_one_area.recall) }}</td></tr></table></div>
+<p>Matching reports found, by version (like the app):</p>
+<p>{% for k, v in grouping.test.recall_by_language.items() %}<span class="chip">{{ {'en':'English','ta':'Tamil','hi':'Hindi','te':'Telugu','bn':'Bengali','kn':'Kannada','hi-Latn':'Hindi in English letters','ta-Latn':'Tamil in English letters'}[k] }}: {{ pc(v) }}</span>{% endfor %}</p>
+<p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Officers can join cards or move a report to its own.</p>
+<p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; the README says how.</p>
+<h2>Sending to the right department</h2>
+<p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
+<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>{% endblock %}

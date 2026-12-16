@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% block title %}Report a problem{% endblock %}
 {% block main %}<form method="post" action="/report">
-<label for="text">What is wrong? Write in any language.</label>
-<textarea id="text" name="text" rows="5" minlength="5" maxlength="2000" required dir="auto">{{ text }}</textarea>
+<label for="text">What is wrong? Write or paste in any language.<br><span lang="kn">ಏನು ಸಮಸ್ಯೆ?</span> · <span lang="hi">क्या समस्या है?</span> · <span lang="ta">என்ன பிரச்சனை?</span> · <span lang="te">సమస్య ఏమిటి?</span></label>
+<textarea id="text" name="text" rows="5" minlength="5" maxlength="2000" required dir="auto" aria-describedby="hint">{{ text }}</textarea>
+<p id="hint"><small>Name the street or a landmark, so it is not mixed up with a similar problem nearby. Do not write your name. Phone numbers, email addresses and @handles are removed before anything is saved or sent to the model.</small></p>
 <label for="area">Area</label>
 <select id="area" name="area" required><option value="">Choose an area</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
-<p><small>Phone numbers, email addresses and @handles are removed before anything is saved or sent to the model.</small></p>
 <button>Send report</button></form>{% endblock %}
