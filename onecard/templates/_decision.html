@@ -1,4 +1,4 @@
-{% set d = r.decision|decision %}<details class="why"><summary>How this was decided</summary>
+<details class="why"><summary>How this was decided</summary>
 {% if not d %}<p class="muted">Scores not recorded for this report: it was filed before One Card saved them.</p>{% else %}
 <p>{% if d.joined %}<strong>Joined this card:</strong> its meaning matched the card's reports at {{ '%.2f'|format(d.card_score) }}; reports join at {{ '%.2f'|format(d.card_limit) }} or more.
 {% else %}<strong>Started this card:</strong> {% if d.card_score is not none %}the closest open card in {{ card.area }} matched only {{ '%.2f'|format(d.card_score) }}, below the joining limit of {{ '%.2f'|format(d.card_limit) }}.{% else %}there was no open card in {{ card.area }} yet.{% endif %}{% endif %}</p>

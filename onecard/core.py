@@ -4,6 +4,7 @@ import secrets
 import time
 import unicodedata
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -154,10 +155,10 @@ def file_complaint(text, area):
     with connect(write=True) as con:
         card, score = closest(card_vectors(con, "area=? AND closed IS NULL", (area,)), vector)
         joined = card is not None and score >= SAME_INCIDENT
+        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined)
         if not joined:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?)",
                                (area, best_department(vector, depts, dept_vectors))).lastrowid
-        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined)
         report = con.execute("INSERT INTO complaints(card_id, text, script, vector, urgency, urgency_why, fresh, decision) "
                              "VALUES(?,?,?,?,?,?,?,?)",
                              (card, text, script_of(text), vector.tobytes(), level, why, int(fresh), decision)).lastrowid
@@ -356,6 +357,8 @@ def cards(where="1", args=()):
         card["scripts"] = Counter(r["script"] for r in card["reports"]).most_common()
         card["urgency"] = urgency.highest(r["urgency"] for r in card["reports"])
         card["opened"] = min(r["created"] for r in card["reports"])
+        card["open_for"] = age(card["opened"])
+        card["decisions"] = [decision_of(r["decision"]) for r in card["reports"]]
     return sorted(out.values(), key=lambda c: -len(c["reports"]))
 
 
@@ -385,6 +388,20 @@ def speed(last=200):
                                        "WHERE result='ok' AND texts > 1").fetchone()
     batches = {"calls": calls, "texts": texts, "per_second": round(texts * 1000 / ms, 1)} if calls and ms else None
     return {"reports": rate(1), "cached": rate(0), "batches": batches}
+
+
+def age(created):
+    """How long ago a UTC database time was, in the largest whole unit: "5 min", "3 h", "2 d". Empty if unreadable."""
+    try:
+        then = datetime.strptime(str(created)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return ""
+    minutes = max(0, int((datetime.now(timezone.utc) - then).total_seconds() // 60))
+    if minutes < 60:
+        return f"{minutes} min"
+    if minutes < 48 * 60:
+        return f"{minutes // 60} h"
+    return f"{minutes // (24 * 60)} d"
 
 
 def dashboard_stats():

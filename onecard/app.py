@@ -3,7 +3,6 @@ import os
 import sqlite3
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode, urlsplit
@@ -34,23 +33,6 @@ templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
 
-
-def age(created):
-    """How long ago a UTC database time was, in the largest whole unit: "5 min", "3 h", "2 d"."""
-    try:
-        then = datetime.strptime(str(created)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-    except ValueError:
-        return ""
-    minutes = max(0, int((datetime.now(timezone.utc) - then).total_seconds() // 60))
-    if minutes < 60:
-        return f"{minutes} min"
-    if minutes < 48 * 60:
-        return f"{minutes // 60} h"
-    return f"{minutes // (24 * 60)} d"
-
-
-templates.env.filters["age"] = age
-templates.env.filters["decision"] = core.decision_of
 
 
 # Pages anyone may open. Everything else is for logged-in officers only.

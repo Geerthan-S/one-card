@@ -36,6 +36,7 @@ const HeatLayer = L.Layer.extend({
     const m = this._map, size = m.getSize(), corner = m.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setPosition(this.canvas, corner);
     this.canvas.width = size.x; this.canvas.height = size.y;
+    if (!size.x || !size.y) return;  // the map is not laid out yet (hidden or mid-navigation): nothing to draw
     const ctx = this.canvas.getContext("2d", {willReadFrequently: true}), top = Math.max(1, ...this.points.map(p => p.heat));
     const r = Math.max(28, Math.min(90, 7 * (m.getZoom() - 8)));
     for (const p of this.points) {

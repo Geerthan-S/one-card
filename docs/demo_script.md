@@ -2,7 +2,7 @@
 
 Built around the five judging points: **usefulness, serves India, end to end, result quality, clarity**. It follows the README: what it can do, why it's useful for India, how complaints reach the right department, and what comes next. The organisers had not given a video length when this was written; if theirs is shorter, cut in this order: the Ask in any language line in scene 3, the early warning in scene 4, Each scene says what is on screen and what to say. Numbers come from `results.json` and `results_grouping.json`; if you re-run the scores, update them here.
 
-Before recording: start the app with the sample data (README, "Demo data"), log in once in a second browser window as the officer, and keep one report ready to paste in Hindi, one in Marathi, both about the same problem in the same ward. The generated set (`data/generated/realistic_complaints.csv`, group g04, Jayanagar stray dogs) has a Hindi and a Marathi example; say on camera that they are generated.
+Before recording: record on the Mac, not the Vercel test site (Vercel can keep reports separately on each server copy, so a page can come up empty). Start the app with the sample data (README, "Demo data"), log in once in a second browser window as the officer, and keep one report ready to paste in Hindi, one in Marathi, both about the same problem in the same ward. The generated set (`data/generated/realistic_complaints.csv`, group g04, Jayanagar stray dogs) has a Hindi and a Marathi example; say on camera that they are generated.
 
 ---
 
@@ -22,17 +22,17 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 ## 3. The officer sees one card (0:50 to 1:20) · usefulness, end to end
 
-**Screen:** switch to the officer window. Cards page, then open the card.
+**Screen:** switch to the officer window. The Command centre: point at the top tile ("N messages became M cards"), then open the card.
 
-**Say:** "The officer sees cards, largest first. This one holds the Hindi and Marathi reports together and already went to the right department. If it's wrong, the officer can split, join, or change the department."
+**Say:** "The officer's command centre counts what One Card saved: many messages, far fewer cards, emergencies first. This card holds the Hindi and Marathi reports together and already went to the right department. Open How this was decided on the Marathi report: it joined because its meaning matched the Hindi one above the limit, and these bars are how close each department was. Every number is a Param 2 similarity; there is no other model. If it's wrong, the officer can split, join, or change the department."
 
-**Then:** pick a department in the filter at the top of the Cards page. "Each department sees its own queue. Reports that fit no department wait instead of going to the wrong desk."
+**Then:** pick a department in the queue filter on the Command centre. "Each department sees its own queue. Reports that fit no department wait instead of going to the wrong desk."
 
 **Then:** open Ask in any language, type "kachra nahi utha" and press Search. "An officer asks in their own words, and One Card finds every garbage report, in Hindi, Tamil or English. On the meaning map, reports about the same problem sit together whatever the language." (This replaces the Map page here, so the video keeps the same length.)
 
 ## 4. Early warning and a new department (1:20 to 1:50) · usefulness
 
-**Screen:** the early warning box on the Cards page (from the sample data), then the Departments page.
+**Screen:** the early warning box on the Command centre (from the sample data), then the Departments page.
 
 **Say:** "When one problem suddenly gets reports in more than one script, an early warning appears. A new department needs just two sentences, and waiting cards that fit move to it at once, with no retraining."
 

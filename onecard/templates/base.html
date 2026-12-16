@@ -75,9 +75,9 @@
   .num, .big, td, .score { font-variant-numeric: tabular-nums }
   .panel { background: var(--glass-strong); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; margin-bottom: 1rem }
   .panel h2 { margin: 0 0 .5rem; font-size: 1.1rem } .panel.alert { border: 2px solid var(--bad-line); background: rgba(90, 22, 16, .55) }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: .75rem; margin: 0 0 1.2rem }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: 0 0 1.2rem }
   .kpi { display: flex; flex-direction: column; gap: .15rem; padding: .8rem .9rem; border-radius: 14px; border: 1px solid var(--line);
-         background: var(--glass-strong); color: var(--ink); text-decoration: none; min-height: 7.2rem }
+         background: var(--glass-strong); color: var(--ink); text-decoration: none; min-height: 6.5rem }
   a.kpi:hover { border-color: var(--main) } a.kpi:hover .what { text-decoration: underline; text-underline-offset: .25em }
   .kpi .num { font-size: 2.1rem; font-weight: 750; line-height: 1.1; color: var(--gold) } .kpi .num .of { font-size: 1rem; color: var(--muted); font-weight: 600 }
   .kpi .what { font-weight: 650 } .kpi small { color: var(--muted); font-size: .82rem; line-height: 1.35 } .kpi .chips { margin: .2rem 0 }
@@ -105,14 +105,14 @@
   nav a[aria-current="page"] { color: var(--gold); text-decoration: underline; text-underline-offset: .35em }
   @media (max-width: 60rem) { .cc { grid-template-columns: 1fr } }
   @media (max-width: 40rem) {
-    .kpi.lead { grid-column: auto } .kpis { grid-template-columns: 1fr 1fr } .kpi { min-height: 0 } .kpi .num { font-size: 1.7rem }
+    .kpi.lead { grid-column: 1 / -1 } .kpi.lead .num { font-size: 2.2rem } .kpi.lead .what { font-size: 1.05rem } .kpis { grid-template-columns: 1fr 1fr; gap: .5rem } .kpi small { font-size: .78rem } .kpi { min-height: 0 } .kpi .num { font-size: 1.7rem }
     ol.bars li { grid-template-columns: minmax(0, 1fr) 2.6rem; } ol.bars .bar { grid-column: 1 / -1; grid-row: 2 }
     .page { padding: .6rem } main { padding: .8rem } h1 { font-size: 1.4rem }
     nav { position: static } nav strong { flex-basis: 100% }
   }
 </style>
 <div class="page{% block wide %}{% endblock %}">
-{% macro link(href, label) %}<a href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+{% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
   {{ link('/report', 'Report a problem') }}{{ link('/track', 'Track my complaint') }}
