@@ -11,7 +11,7 @@ Tick each box only when its check is true.
 - [x] README pre-check [25]: every Param 2 call in the code is in the README's model-call list; no other model or network call in `onecard/` or `scripts/`; README numbers match `results.json` and `results_grouping.json`; generated and translated data labelled; licences listed.
 - [x] Secrets check [26] on the full history of `main`, `cloud-night` and `cloud-data`: no key, password, secret or `.env` was ever committed. `.env.example` has empty values; tests use made-up passwords.
 - [x] Demo script matches the README (`docs/demo_script.md`).
-- [x] APK wrapper ready on branch `cloud-apk`, not merged (`docs/apk.md` there).
+- [ ] APK wrapper on branch `cloud-apk`: not made yet. The cloud could not reach the npm registry, so it waits for the Mac.
 
 ## Morning on the Mac (8:00 to 9:50 AM)
 
@@ -59,7 +59,7 @@ Tick each box only when its check is true.
   *Check:* the build is green; `https://<your site>/healthz` says ok; `/report` opens on the phone; `/login` works; the "Test site" note shows.
 - [ ] **[21] APK decision at 1:15 PM.** Build the APK only if step 20 is live.
   *Check:* decision made.
-- [ ] **[22] APK (only if yes).** Follow `docs/apk.md` on branch `cloud-apk` with the live address.
+- [ ] **[22] APK (only if yes).** Wrap the live address with Capacitor on the Mac (no `cloud-apk` branch exists yet).
   *Check:* the APK installs on his phone and opens `/report`.
 - [ ] **[23] Video.** Record from `docs/demo_script.md`: his face and voice, Hindi and Marathi reports first, the typed-Tamil weak spot said plainly. Hide `.env`, the key and the password.
   *Check:* within the organisers' length; uploaded; the link opens when logged out.
