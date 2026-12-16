@@ -89,8 +89,10 @@ with sync_playwright() as p:
         for path in PUBLIC:
             page.goto(f"http://127.0.0.1:8765{path}")
             page.screenshot(
-                path=OUT / f"{label}{path.replace('/', '_') or '_home'}.png",
+                path=OUT / f"{label}{path.replace('/', '_')}.jpg",
                 full_page=True,
+                type="jpeg",
+                quality=70,
             )
         page.goto("http://127.0.0.1:8765/login")
         page.fill("input[name=username]", "officer")
