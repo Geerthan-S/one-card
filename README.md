@@ -232,13 +232,14 @@ What it would take to put One Card in front of a city, once the fixes above are 
 5. **Privacy.** Masking of names and addresses, a consent notice on the form, a retention period, and a review under India's Digital Personal Data Protection Act, 2023.
 6. **Param 2 for production.** Confirm BharatGen's terms and per-call cost for public-sector use, since each report is one call.
 7. **Licences.** Drop `citizen_nlu`, confirm the I Change My City licence, and keep the GPL-3.0 transport data separate from any closed code.
-8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See [Future scope](#future-scope), features 5 and 7.)
+8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See [Future scope](#future-scope), features 7 and 9.)
 
 ## Future scope
 
-Each feature below is planned after the hackathon. Features 1 and 2, complaints from X and WhatsApp, are the highlight. Only feature 1 has a fourth part, its cost in rupees.
+Each feature below is planned after the hackathon. Features 1 to 3 (X, CPGRAMS and Rail Madad) are the main ones, and each has a fourth part, what it costs. The others have three parts.
 
 ### 1. Complaints from X (Twitter)
+
 
 **What is the feature.** A citizen posts about a problem on X (Twitter), for example a post tagging One Card's account ("@OneCardIndia garbage not picked up in Adyar"; the handle is only an example), and it lands in One Card like a report from the web form, with a reply carrying their tracking number. Citizens already complain to officials on X: the IIIT Delhi set [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) (Agarwal, Mittal and Sureka, CC BY 4.0) is made of complaint tweets posted to four Government of India accounts, @RailMinIndia, @IncomeTaxIndia, @DelhiPolice and @dtpTraffic, and two other real sets listed under Data hold 4,535 [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) and 648 [Indian transport grievance tweets](https://github.com/sohampoddar26/indian-transport-snam).
 
@@ -275,7 +276,34 @@ Notes:
 - X does not charge again for the same post read twice in one day (UTC), and the pay-per-use plan is capped at 3 million post reads a month; more needs an Enterprise plan.
 - These are X's charges only. Bank or card fees for paying in dollars, and taxes, are not included.
 
-### 2. Complaints from WhatsApp
+### 2. A routing layer inside CPGRAMS
+
+**What is the feature.** One Card's routing could sit inside CPGRAMS, the national grievance portal run by DARPG, so a grievance in any Indian language goes to the right ministry, department or state office and repeats about the same problem are joined. CPGRAMS handles over 3 lakh grievances a month (see [Why it's useful for India](#why-its-useful-for-india)). One Card is not connected to CPGRAMS today and has no partnership with DARPG; this is a proposal.
+
+**How it works.** Each new CPGRAMS grievance gets the same single Param 2 call a One Card report gets. Its vector picks the office from each office's short description, joins it with earlier grievances about the same problem in the same area, and rates its urgency, before an officer opens it.
+
+**How we will implement it.**
+1. Show DARPG the routing scores on its own past grievances, with its permission.
+2. An agreement with DARPG, since we found no public API for CPGRAMS.
+3. Run One Card's routing as a service that CPGRAMS calls on each new grievance; officers can still change any office it picks.
+
+**What it costs.** No public API or price for it that we could find, so there is no API fee: access needs an agreement (MoU) with DARPG. Our own cost is one Param 2 embedding call per complaint, so 1,000 calls per 1,000 complaints; we found no published price for Param 2 Embedding, so we can't give a rupee figure for it yet. Hosting is the same small server One Card runs on today.
+
+### 3. Rail Madad, the railways' complaint platform
+
+**What is the feature.** Rail Madad is the Ministry of Railways' complaint platform for passengers, freight and parcel, taking complaints by the 139 helpline, its website and app, and X. East Coast Railway alone received 35,507 complaints through it in 2025-26 by early August 2025 ([PIB, 8 August 2025](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2154388)). One Card could route these the same way. One Card is not connected to Rail Madad today; this is a proposal.
+
+**How it works.** Each complaint, in any language, gets one Param 2 call. Its vector sends it to the right railway team (cleanliness, catering, security, medical and so on), joins repeats about the same train or station onto one card, and puts emergencies such as a medical case first.
+
+**How we will implement it.**
+1. Write a two-sentence description per Rail Madad complaint type and test routing on the 4,535 real [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) already listed under Data.
+2. An agreement with the Ministry of Railways (Railway Board), since we found no public API for Rail Madad.
+3. Run One Card's routing as a service that Rail Madad calls on each new complaint; railway staff can still change any team it picks.
+
+**What it costs.** No public API or price for it that we could find, so there is no API fee: access needs an agreement (MoU) with the Ministry of Railways. Our own cost is one Param 2 embedding call per complaint, so 1,000 calls per 1,000 complaints; we found no published price for Param 2 Embedding, so we can't give a rupee figure for it yet. Hosting is the same small server One Card runs on today.
+
+### 4. Complaints from WhatsApp
+
 
 **What is the feature.** A citizen sends a WhatsApp message about a problem to One Card's number, and it lands in One Card like a report from the web form.
 
@@ -292,7 +320,8 @@ Notes:
 3. **Replies.** The WhatsApp Cloud API sends the tracking link back.
 4. **Safeguards.** Rate limits per number, spam and repeats caught by the existing grouping, nothing stored beyond what the form keeps, and WhatsApp's terms followed.
 
-### 3. Outbreak radar
+### 5. Outbreak radar
+
 
 **What is the feature.** An early alert for a public-health risk such as dengue, raised when the same kind of problem appears in different languages across cities, for example stagnant water reported in Tamil in Chennai, mosquitoes in Bengali in Kolkata and overflowing drains in Marathi in Mumbai.
 
@@ -302,9 +331,10 @@ Notes:
 1. Write a few example sentences per health signal (stagnant water, mosquitoes, overflowing drains), embedded once, as the urgency examples are today.
 2. Compare each report's saved vector with them, so it adds no Param 2 call per report.
 3. Extend the early warning, which already compares the last day with the week before across scripts and areas, to compare across cities.
-4. Send the alert to a health department desk, through feature 5.
+4. Send the alert to a health department desk, through feature 7.
 
-### 4. A login per department
+### 6. A login per department
+
 
 **What is the feature.** Each department's officers sign in and see only their own queue, with a city-level view for supervisors. Today one shared officer login sees every department.
 
@@ -312,7 +342,8 @@ Notes:
 
 **How we will implement it.** One login per officer with a role per department and ward, the dashboard filter already built by department applied from the login, and a record of every change to a card.
 
-### 5. An alert to the department's desk
+### 7. An alert to the department's desk
+
 
 **What is the feature.** When a new card reaches a department, or an early warning fires, a mail or SMS goes to that department's desk with the card's link, so the department does not have to open the dashboard to see new cards.
 
@@ -320,7 +351,8 @@ Notes:
 
 **How we will implement it.** A desk address and number per department on the Departments page, and a mail or SMS service called when a card is created or moved or a warning fires. No model call.
 
-### 6. A fix-by deadline per complaint type
+### 8. A fix-by deadline per complaint type
+
 
 **What is the feature.** Each department sets a deadline for each complaint type, for example a few days for a broken streetlight, in line with the state's public-service time limits and the resolution deadlines of the central grievance portal (CPGRAMS).
 
@@ -328,7 +360,8 @@ Notes:
 
 **How we will implement it.** A deadline per complaint type stored with each department, and a daily check of open cards against it. This needs no model call: it is dates and the department's own rules.
 
-### 7. A link to the city's existing grievance system
+### 9. A link to the city's existing grievance system
+
 
 **What is the feature.** Each card is filed in the city's current grievance portal under that department, so officers keep one inbox and the citizen can follow it there.
 
@@ -336,7 +369,8 @@ Notes:
 
 **How we will implement it.** Through the portal's own interface where it has one, agreed with the city that runs it.
 
-### 8. "How was this fixed before?"
+### 10. "How was this fixed before?"
+
 
 **What is the feature.** When an officer opens a new card, One Card shows the closest complaints already marked fixed, which department fixed them and how long it took.
 
@@ -344,13 +378,18 @@ Notes:
 
 **How we will implement it.** It needs a city's record of which department closed each complaint and when; the real data we have has no fix history yet. With that record loaded, the card page lists the closest fixed cards.
 
-### 9. A routing layer inside CPGRAMS
+### State and city grievance apps
 
-**What is the feature.** One Card's routing could sit inside CPGRAMS, the national grievance portal run by DARPG, so a grievance in any Indian language goes to the right ministry, department or state office and repeats about the same problem are joined. One Card is not connected to CPGRAMS today and has no partnership with DARPG; this is a proposal.
+Each big city runs its own complaint app. One Card could route complaints for each, starting with Bengaluru, since our 306 real test complaints are from Bengaluru.
 
-**How it works.** Each new CPGRAMS grievance gets the same single Param 2 call a One Card report gets. Its vector picks the office from each office's short description, joins it with earlier grievances about the same problem in the same area, and rates its urgency, before an officer opens it.
+| City | App | Run by | Source |
+| --- | --- | --- | --- |
+| Bengaluru, Karnataka | Sahaaya 2.0 (a wider Sahaaya Plus is being built) | Greater Bengaluru Authority | [Deccan Herald, July 2026](https://www.deccanherald.com/india/karnataka/bengaluru/single-window-system-to-track-civic-complaints-across-agencies-4069729) |
+| Chennai, Tamil Nadu | Namma Chennai | Greater Chennai Corporation and Chennai Smart City Limited | [Chennai Smart City](https://cscl.co.in/namma-chennai-app/) |
+| Delhi | MCD-311 | Municipal Corporation of Delhi | [App Store](https://apps.apple.com/in/app/mcd-311/id1626991180) |
+| Mumbai, Maharashtra | MyBMC | Brihanmumbai Municipal Corporation | [App Store](https://apps.apple.com/in/app/mybmc/id982888250) |
 
-**How we will implement it.** We found no public API for CPGRAMS, so this needs DARPG to adopt it. The plan is to show DARPG the routing scores on its own past grievances (with its permission), then run One Card's routing as a service that CPGRAMS calls on each new grievance, with officers still able to change any office it picks.
+**Way to connect.** None of these publishes an API or a price that we could find, so each needs an agreement with the city body, then One Card's routing runs as a service its app calls on each complaint (as in feature 9 for a city's grievance portal). **What it costs:** no API fee, and one Param 2 call per complaint, as for CPGRAMS. One Card is not connected to any of them today.
 
 ## Run it
 
