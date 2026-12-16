@@ -25,7 +25,7 @@
       linear-gradient(160deg, #04202e, #062f3f 45%, #05283a);
     background-attachment: fixed;
   }
-  .page { max-width: 62rem; margin: auto; padding: 1rem }
+  .page { max-width: 62rem; margin: auto; padding: 1rem } .page.wide { max-width: 84rem }
   .glass, nav, main, .card {
     background: var(--glass); border: 1px solid var(--line); border-radius: 16px;
     backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
@@ -71,18 +71,54 @@
   #map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: #06303f; color: var(--ink) }
   #map .leaflet-popup-content-wrapper { border: 1px solid var(--line) } #map .leaflet-popup-close-button { color: var(--muted) } #map .leaflet-popup-content a { color: var(--main) }
   #heat-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; margin-bottom: .8rem }
+  /* Command centre */
+  .num, .big, td, .score { font-variant-numeric: tabular-nums }
+  .panel { background: var(--glass-strong); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; margin-bottom: 1rem }
+  .panel h2 { margin: 0 0 .5rem; font-size: 1.1rem } .panel.alert { border: 2px solid var(--bad-line); background: rgba(90, 22, 16, .55) }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: .75rem; margin: 0 0 1.2rem }
+  .kpi { display: flex; flex-direction: column; gap: .15rem; padding: .8rem .9rem; border-radius: 14px; border: 1px solid var(--line);
+         background: var(--glass-strong); color: var(--ink); text-decoration: none; min-height: 7.2rem }
+  a.kpi:hover { border-color: var(--main) } a.kpi:hover .what { text-decoration: underline; text-underline-offset: .25em }
+  .kpi .num { font-size: 2.1rem; font-weight: 750; line-height: 1.1; color: var(--gold) } .kpi .num .of { font-size: 1rem; color: var(--muted); font-weight: 600 }
+  .kpi .what { font-weight: 650 } .kpi small { color: var(--muted); font-size: .82rem; line-height: 1.35 } .kpi .chips { margin: .2rem 0 }
+  .kpi.lead { grid-column: span 2; background: linear-gradient(135deg, rgba(15, 143, 134, .55), rgba(22, 98, 168, .5)) }
+  .kpi.lead .num { font-size: 2.6rem } .kpi.lead .what { font-size: 1.25rem }
+  .kpi.hot { border: 2px solid var(--bad-line); background: rgba(120, 30, 20, .5) } .kpi.hot .num { color: #fff }
+  .cc { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start }
+  .queue .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; margin-bottom: .6rem }
+  .queue .filters label { margin-top: .3rem }
+  .card.row { display: flex; gap: .9rem; align-items: flex-start; padding: .75rem .9rem; margin: .6rem 0; background: rgba(2, 24, 32, .45);
+              backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none }
+  .card.row .count { display: flex; flex-direction: column; align-items: center; min-width: 3.2rem } .card.row .count .big { font-size: 1.7rem; line-height: 1.1 }
+  .card.row .body { min-width: 0; flex: 1 } .card.row h2 { font-size: 1.05rem } .card.row blockquote { margin: .3rem 0 0; font-size: .95rem }
+  .card.row .meta { margin: .25rem 0 0 } .age { color: var(--muted); font-size: .85rem; margin-left: .2rem; white-space: nowrap }
+  .side .note { margin-bottom: 1rem } ul.tight { padding-left: 1.1rem; margin: .3rem 0 } ul.tight li { margin: .25rem 0 }
+  a.button { display: inline-block; background: var(--button); color: #fff; font-weight: 600; padding: .5rem .9rem; border-radius: 10px; text-decoration: none }
+  /* How this was decided */
+  details.why { margin: .5rem 0 .2rem; border: 1px solid var(--line); border-radius: 10px; padding: .35rem .7rem; background: rgba(2, 24, 32, .45) }
+  details.why summary { cursor: pointer; color: var(--main); font-weight: 600; font-size: .92rem } details.why p { margin: .45rem 0 }
+  ol.bars { list-style: none; padding: 0; margin: .4rem 0 } ol.bars li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3rem; gap: .6rem; align-items: center; margin: .3rem 0; font-size: .92rem }
+  ol.bars .name { overflow-wrap: anywhere } ol.bars .score { text-align: right; font-weight: 600 }
+  .bar { position: relative; height: .6rem; background: var(--soft); border-radius: 99px }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0f8f86, var(--main)) }
+  .bar b { position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; background: var(--gold) }
+  nav a[aria-current="page"] { color: var(--gold); text-decoration: underline; text-underline-offset: .35em }
+  @media (max-width: 60rem) { .cc { grid-template-columns: 1fr } }
   @media (max-width: 40rem) {
+    .kpi.lead { grid-column: auto } .kpis { grid-template-columns: 1fr 1fr } .kpi { min-height: 0 } .kpi .num { font-size: 1.7rem }
+    ol.bars li { grid-template-columns: minmax(0, 1fr) 2.6rem; } ol.bars .bar { grid-column: 1 / -1; grid-row: 2 }
     .page { padding: .6rem } main { padding: .8rem } h1 { font-size: 1.4rem }
     nav { position: static } nav strong { flex-basis: 100% }
   }
 </style>
-<div class="page">
+<div class="page{% block wide %}{% endblock %}">
+{% macro link(href, label) %}<a href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  <a href="/report">Report a problem</a><a href="/track">Track my complaint</a>
-  {% if request.state.officer %}<a href="/">Cards</a><a href="/map">Map</a><a href="/departments">Departments</a><a href="/search">Ask in any language</a>{% endif %}
-  <a href="/results">Results</a><a href="/ledger">Model calls</a>
-  {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}<a href="/login">Officer login</a>{% endif %}
+  {{ link('/report', 'Report a problem') }}{{ link('/track', 'Track my complaint') }}
+  {% if request.state.officer %}{{ link('/', 'Command centre') }}{{ link('/map', 'Map') }}{{ link('/departments', 'Departments') }}{{ link('/search', 'Ask in any language') }}{% endif %}
+  {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
+  {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}{{ link('/login', 'Officer login') }}{% endif %}
 </nav>
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
 {% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}

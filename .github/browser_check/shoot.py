@@ -134,6 +134,10 @@ def run(width, height, mobile, prefix):
         page.wait_for_load_state("networkidle")
         # Officer side
         visit(page, "/", f"{prefix}home")
+        shot(page, f"{prefix}home_top", full=False)
+        if not page.locator('section[aria-label="Today at a glance"] .kpi').count():
+            note("problem", where=f"{prefix}home", kpis="no KPI tiles")
+        REPORT.setdefault("kpis", {})[prefix] = page.locator('section[aria-label="Today at a glance"]').inner_text()[:600]
         nav_officer = links_on(page)
         REPORT.setdefault("nav", {})[prefix] = {"public": nav_public, "officer": nav_officer}
         card_links = [h for h in nav_officer if re.fullmatch(r"/cards/\d+", h)]
@@ -143,6 +147,18 @@ def run(width, height, mobile, prefix):
         shot(page, f"{prefix}home_emergency")
         if card_links:
             visit(page, card_links[0], f"{prefix}card")
+            why = page.locator("details.why")
+            REPORT.setdefault("decisions", {})[prefix] = why.count()
+            if not why.count():
+                note("problem", where=f"{prefix}card", decision="no How this was decided panel")
+            else:
+                why.first.locator("summary").click()
+                page.wait_for_timeout(200)
+                REPORT["decisions"][prefix + "text"] = why.first.inner_text()[:700]
+                why.first.scroll_into_view_if_needed()
+                shot(page, f"{prefix}card_decided", full=False)
+                page.evaluate("document.querySelectorAll('details.why').forEach(d => d.open = true)")
+                shot(page, f"{prefix}card_decided_all")
             to_map = page.locator('a[href^="/map?card="]')
             if not to_map.count():
                 note("problem", where=f"{prefix}card", link="no link to this issue on the map")

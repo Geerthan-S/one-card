@@ -3,6 +3,7 @@ import os
 import sqlite3
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode, urlsplit
@@ -32,6 +33,24 @@ templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
+
+
+def age(created):
+    """How long ago a UTC database time was, in the largest whole unit: "5 min", "3 h", "2 d"."""
+    try:
+        then = datetime.strptime(str(created)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return ""
+    minutes = max(0, int((datetime.now(timezone.utc) - then).total_seconds() // 60))
+    if minutes < 60:
+        return f"{minutes} min"
+    if minutes < 48 * 60:
+        return f"{minutes // 60} h"
+    return f"{minutes // (24 * 60)} d"
+
+
+templates.env.filters["age"] = age
+templates.env.filters["decision"] = core.decision_of
 
 
 # Pages anyone may open. Everything else is for logged-in officers only.
@@ -117,9 +136,14 @@ def home(request: Request, department: str = "", urgency: str = ""):
         cards = [c for c in cards if (c["department"] or "waiting") == department]
     if urgency:
         cards = [c for c in cards if (c["urgency"] or "unrated") == urgency]
+    try:
+        cap = embed.daily_cap()
+    except ModelUnavailable:
+        cap = None
     return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department,
                                        "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
-                                       "flags": core.open_flags(), "missing": missing})
+                                       "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
+                                       "cap": cap})
 
 
 def _whole_number(text: str) -> int | None:

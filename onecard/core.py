@@ -10,7 +10,7 @@ import numpy as np
 
 from onecard import urgency
 from onecard.db import connect
-from onecard.embed import embed, is_cached, unit
+from onecard.embed import calls_today, embed, is_cached, unit
 from onecard.tamil import looks_tamil, to_script
 
 SAME_INCIDENT = 0.80  # chosen by scripts/evaluate_grouping.py on its dev half
@@ -108,6 +108,29 @@ def urgency_examples():
     return embed(urgency.EXAMPLE_TEXTS, "urgency examples")
 
 
+def decision_record(vector, depts, dept_vectors, card_score, joined):
+    """What the app saw when it filed a report, saved as JSON so the officer can see why it went where it went.
+
+    Every number is a dot product of vectors already in hand: recording it makes no model call.
+    card_score is the closest open card in the same area (None when there was none).
+    """
+    scores = sorted(((d["name"], round(float(s), 3)) for d, s in zip(depts, dept_vectors @ vector)),
+                    key=lambda x: -x[1]) if depts else []
+    return json.dumps({"departments": scores, "department_limit": DEPARTMENT_FIT,
+                       "card_score": None if card_score is None else round(float(card_score), 3),
+                       "card_limit": SAME_INCIDENT, "joined": bool(joined)})
+
+
+def decision_of(raw):
+    """The saved decision as a dict, or None for reports filed before decisions were saved."""
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return None
+
+
 def file_complaint(text, area):
     """Masks, embeds and files one complaint. Returns (card id, tracking number).
 
@@ -130,11 +153,14 @@ def file_complaint(text, area):
     level, why = urgency.judge([text, read], vector, examples)
     with connect(write=True) as con:
         card, score = closest(card_vectors(con, "area=? AND closed IS NULL", (area,)), vector)
-        if card is None or score < SAME_INCIDENT:
+        joined = card is not None and score >= SAME_INCIDENT
+        if not joined:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?)",
                                (area, best_department(vector, depts, dept_vectors))).lastrowid
-        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, urgency, urgency_why, fresh) VALUES(?,?,?,?,?,?,?)",
-                             (card, text, script_of(text), vector.tobytes(), level, why, int(fresh))).lastrowid
+        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined)
+        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, urgency, urgency_why, fresh, decision) "
+                             "VALUES(?,?,?,?,?,?,?,?)",
+                             (card, text, script_of(text), vector.tobytes(), level, why, int(fresh), decision)).lastrowid
         while True:
             number = new_number()
             if not con.execute("SELECT 1 FROM tracking WHERE number=?", (number,)).fetchone():
@@ -318,7 +344,8 @@ def add_department(name, text):
 def cards(where="1", args=()):
     with connect() as con:
         rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created,
-              complaints.urgency, complaints.urgency_why
+              complaints.urgency, complaints.urgency_why,
+              complaints.decision, complaints.handle_ms
             FROM cards JOIN complaints ON card_id=cards.id LEFT JOIN departments ON departments.id=department_id
             WHERE {where} ORDER BY complaints.id""", args).fetchall()
     out = {}
@@ -328,6 +355,7 @@ def cards(where="1", args=()):
     for card in out.values():
         card["scripts"] = Counter(r["script"] for r in card["reports"]).most_common()
         card["urgency"] = urgency.highest(r["urgency"] for r in card["reports"])
+        card["opened"] = min(r["created"] for r in card["reports"])
     return sorted(out.values(), key=lambda c: -len(c["reports"]))
 
 
@@ -357,6 +385,34 @@ def speed(last=200):
                                        "WHERE result='ok' AND texts > 1").fetchone()
     batches = {"calls": calls, "texts": texts, "per_second": round(texts * 1000 / ms, 1)} if calls and ms else None
     return {"reports": rate(1), "cached": rate(0), "batches": batches}
+
+
+def dashboard_stats():
+    """The numbers on top of the officer page, counted from the database. No model call, nothing estimated.
+
+    "Today" is the India calendar day. Scripts are how reports are written (Devanagari, Tamil, Latin), not languages.
+    """
+    today = "date('now', '+330 minutes')"
+    with connect() as con:
+        open_cards, open_reports, routed = con.execute(
+            "SELECT COUNT(DISTINCT cards.id), COUNT(complaints.id), COUNT(DISTINCT CASE WHEN department_id IS NOT NULL "
+            "THEN cards.id END) FROM cards JOIN complaints ON card_id=cards.id WHERE closed IS NULL").fetchone()
+        emergencies = con.execute("SELECT COUNT(DISTINCT card_id) FROM complaints JOIN cards ON cards.id=card_id "
+                                  "WHERE closed IS NULL AND urgency='emergency'").fetchone()[0]
+        reports_today = con.execute(f"SELECT COUNT(*) FROM complaints WHERE date(created, '+330 minutes')={today}").fetchone()[0]
+        scripts_today = [r[0] for r in con.execute(
+            f"SELECT script FROM complaints WHERE date(created, '+330 minutes')={today} "
+            "GROUP BY script ORDER BY COUNT(*) DESC, script")]
+        scripts_open = [r[0] for r in con.execute(
+            "SELECT script FROM complaints JOIN cards ON cards.id=card_id WHERE closed IS NULL "
+            "GROUP BY script ORDER BY COUNT(*) DESC, script")]
+        fixed_today = con.execute(f"SELECT COUNT(*) FROM cards WHERE closed IS NOT NULL "
+                                  f"AND date(closed, '+330 minutes')={today}").fetchone()[0]
+        calls = calls_today(con)  # the same daily count the cap uses
+    return {"open_cards": open_cards, "open_reports": open_reports, "folded": open_reports - open_cards,
+            "routed": routed, "waiting": open_cards - routed, "emergencies": emergencies,
+            "reports_today": reports_today, "scripts_today": scripts_today, "scripts_open": scripts_open,
+            "fixed_today": fixed_today, "calls_today": calls}
 
 
 def split_report(report):

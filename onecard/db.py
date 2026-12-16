@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS cards(id INTEGER PRIMARY KEY, area TEXT NOT NULL,
   department_id INTEGER REFERENCES departments(id), closed TEXT);
 CREATE TABLE IF NOT EXISTS complaints(id INTEGER PRIMARY KEY, card_id INTEGER NOT NULL REFERENCES cards(id),
   text TEXT NOT NULL, script TEXT NOT NULL, vector BLOB NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  urgency TEXT, urgency_why TEXT, handle_ms INTEGER, fresh INTEGER);
+  urgency TEXT, urgency_why TEXT, handle_ms INTEGER, fresh INTEGER, decision TEXT);
 CREATE INDEX IF NOT EXISTS complaints_card ON complaints(card_id);
 CREATE TABLE IF NOT EXISTS tracking(number TEXT PRIMARY KEY,
   complaint_id INTEGER UNIQUE NOT NULL REFERENCES complaints(id) ON DELETE CASCADE);
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS model_calls(id INTEGER PRIMARY KEY, created TEXT NOT 
 """
 
 # Columns added after the first databases were made (urgency and the speed counter). Older databases get them here.
-ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_ms", "INTEGER"), ("fresh", "INTEGER")]}
+ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_ms", "INTEGER"), ("fresh", "INTEGER"), ("decision", "TEXT")]}
 
 
 def _add_columns(con):

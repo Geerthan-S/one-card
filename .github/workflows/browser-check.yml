@@ -2,7 +2,7 @@
 name: browser-check
 on:
   push:
-    branches: [cloud-finalize]
+    branches: [cloud-command]
   workflow_dispatch:
 permissions:
   contents: write
@@ -38,6 +38,6 @@ jobs:
       - name: Save screenshots to the cloud-screens branch
         run: |
           cd shots
-          git init -q -b cloud-screens && git add -A
+          git init -q -b cloud-command-screens && git add -A
           git -c user.name=ci -c user.email=ci@example.invalid commit -qm "Browser check screenshots for ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cloud-screens
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cloud-command-screens
