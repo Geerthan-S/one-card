@@ -378,18 +378,7 @@ Notes:
 
 **How we will implement it.** It needs a city's record of which department closed each complaint and when; the real data we have has no fix history yet. With that record loaded, the card page lists the closest fixed cards.
 
-### State and city grievance apps
-
-Each big city runs its own complaint app. One Card could route complaints for each, starting with Bengaluru, since our 306 real test complaints are from Bengaluru.
-
-| City | App | Run by | Source |
-| --- | --- | --- | --- |
-| Bengaluru, Karnataka | Sahaaya 2.0 (a wider Sahaaya Plus is being built) | Greater Bengaluru Authority | [Deccan Herald, July 2026](https://www.deccanherald.com/india/karnataka/bengaluru/single-window-system-to-track-civic-complaints-across-agencies-4069729) |
-| Chennai, Tamil Nadu | Namma Chennai | Greater Chennai Corporation and Chennai Smart City Limited | [Chennai Smart City](https://cscl.co.in/namma-chennai-app/) |
-| Delhi | MCD-311 | Municipal Corporation of Delhi | [App Store](https://apps.apple.com/in/app/mcd-311/id1626991180) |
-| Mumbai, Maharashtra | MyBMC | Brihanmumbai Municipal Corporation | [App Store](https://apps.apple.com/in/app/mybmc/id982888250) |
-
-**Way to connect.** None of these publishes an API or a price that we could find, so each needs an agreement with the city body, then One Card's routing runs as a service its app calls on each complaint (as in feature 9 for a city's grievance portal). **What it costs:** no API fee, and one Param 2 call per complaint, as for CPGRAMS. One Card is not connected to any of them today.
+State and city complaint apps One Card could plug into are listed at the end of this page, under [Government complaint apps](#government-complaint-apps).
 
 ## Run it
 
@@ -565,3 +554,18 @@ Map: [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause, in `onecard/static/le
 ## How it was made
 
 The code was written during the build window with an AI coding tool (Claude Code). An earlier prototype by the same author, made before the window, was used as reference for the idea and design.
+
+## Government complaint apps
+
+All of these are run by a government body, and none publishes an API that we could find. To plug One Card into any of them we need that body's approval or a tie-up (a partnership or MoU) with it. Once that is in place, One Card can route the complaints each one receives, with one Param 2 call per complaint, and no API fee. One Card is not connected to any of them today. Bengaluru comes first because our 306 real test complaints are from Bengaluru.
+
+| State | App | What it is | Used in | Run by |
+| --- | --- | --- | --- | --- |
+| Karnataka | [Sahaaya 2.0](https://www.deccanherald.com/india/karnataka/bengaluru/single-window-system-to-track-civic-complaints-across-agencies-4069729) | Civic complaint app | Bengaluru | Greater Bengaluru Authority |
+| Tamil Nadu | [Namma Chennai](https://cscl.co.in/namma-chennai-app/) | Civic complaint app | Chennai | Greater Chennai Corporation and Chennai Smart City Limited |
+| Tamil Nadu | [CM Helpline, Mudhalvarin Mugavari (1100)](https://services.india.gov.in/service/detail/file-your-grievance-tamil-nadu) | State grievance helpline and portal | All of Tamil Nadu | Government of Tamil Nadu |
+| Telangana | [MyCURE](https://telanganatoday.com/ghmcs-mycure-replaces-older-myghmc-platform-for-citizens-to-report-civic-issues) (replaced MyGHMC) | Civic complaint app | Hyderabad | Greater Hyderabad Municipal Corporation |
+| Delhi | [MCD-311](https://apps.apple.com/in/app/mcd-311/id1626991180) | Civic complaint app | Delhi | Municipal Corporation of Delhi |
+| Maharashtra | [MyBMC](https://apps.apple.com/in/app/mybmc/id982888250) | City services and complaint app | Mumbai | Brihanmumbai Municipal Corporation |
+| Rajasthan | [Rajasthan Sampark](https://services.india.gov.in/service/detail/rajasthan-sampark-portal-1) | State grievance portal | All of Rajasthan | Government of Rajasthan |
+| Uttar Pradesh | [Jansunwai (IGRS)](https://jansunwai.up.nic.in/resources/pdf/IGRSGO/IGRSSHASANADESH.PDF) | State grievance portal | All of Uttar Pradesh | Government of Uttar Pradesh |
