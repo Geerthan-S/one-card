@@ -59,6 +59,11 @@
   small, .muted { color: var(--muted) }
   .note { background: var(--soft); border: 1px solid var(--line); padding: .5rem .8rem; border-radius: 10px; font-size: .9rem }
   .alert { border: 2px solid var(--bad-line); background: rgba(120, 30, 20, .28) }
+  .urgency { font-weight: 700; text-transform: capitalize }
+  .urgency.emergency { background: rgba(160, 30, 20, .55); border-color: var(--bad-line); color: #fff }
+  .urgency.urgent { border-color: var(--gold); color: var(--gold) }
+  .urgency.routine, .urgency.unrated { color: var(--muted) }
+  .card.emergency { border: 2px solid var(--bad-line) }
   form.inline { display: inline } form.inline button { margin: .3rem 0; padding: .3rem .7rem; font-size: .9rem; background: transparent; color: var(--main) }
   #map { height: 60vh; border-radius: 14px; z-index: 0; border: 1px solid var(--line) }
   .scroll { overflow-x: auto } table { border-collapse: collapse; width: 100% } td, th { text-align: left; padding: .45rem; border-bottom: 1px solid var(--line) }

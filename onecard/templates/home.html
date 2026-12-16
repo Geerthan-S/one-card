@@ -8,8 +8,12 @@
 {% for f in flags[:20] %}<li><a href="/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
 {% if flags|length > 20 %}<p>Showing the newest 20.</p>{% endif %}</section>{% endif %}
 {% if missing and chosen != 'waiting' %}<p class="note"><a href="/?department=waiting">{{ missing_label }}: {{ missing }} {{ 'card fits' if missing == 1 else 'cards fit' }} no department yet</a></p>{% endif %}
-<p>Reports of the same problem in the same area share one card. Largest first.</p>
-<form method="get" action="/"><label for="department">Department</label>
+{% include "_speed.html" %}
+<p>Reports of the same problem in the same area share one card. Emergencies first, then urgent, then routine; largest first within each.
+<strong>{{ counts.emergency }}</strong> {{ 'emergency' if counts.emergency == 1 else 'emergencies' }}, <strong>{{ counts.urgent }}</strong> urgent, {{ counts.routine }} routine.</p>
+<form method="get" action="/"><label for="urgency">Urgency</label>
+<select id="urgency" name="urgency"><option value="">All</option>{% for level, label in [('emergency', 'Emergency'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label for="department">Department</label>
 <select id="department" name="department"><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select><button>Show</button></form>
 {% for card in cards %}{% include "_card.html" %}{% else %}<p>No open cards here. <a href="/report">Report a problem</a>.</p>{% endfor %}
-{% if total > cards|length %}<p>Showing the largest {{ cards|length }} of {{ total }} cards.</p>{% endif %}{% endblock %}
+{% if total > cards|length %}<p>Showing the first {{ cards|length }} of {{ total }} cards.</p>{% endif %}{% endblock %}
