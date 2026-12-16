@@ -1,4 +1,5 @@
-<article class="card">
+<article class="card{% if card.urgency == 'emergency' %} emergency{% endif %}">
+  {% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %}
   <span class="big">{{ card.reports|length }}</span> {{ 'report' if card.reports|length == 1 else 'reports' }}
   <h2><a href="/cards/{{ card.id }}">{{ card.area }} · {{ card.department or 'Waiting for a department' }}</a></h2>
   {% for script, n in card.scripts %}<span class="chip">{{ script }} script: {{ n }}</span>{% endfor %}

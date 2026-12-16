@@ -3,8 +3,12 @@
 <p>{% for area, n in a.areas %}<span class="chip">{{ area }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script }} script: {{ n }}</span>{% endfor %}</p>
 <blockquote dir="auto">{{ a.text }}</blockquote>
 {% for id in a.cards %}<a href="/cards/{{ id }}">Card {{ id }}</a> {% endfor %}</section>{% endfor %}
-<p>Reports of the same problem in the same area share one card. Largest first.</p>
-<form method="get" action="/"><label for="department">Department</label>
+{% include "_speed.html" %}
+<p>Reports of the same problem in the same area share one card. Emergencies first, then urgent, then routine; largest first within each.
+<strong>{{ counts.emergency }}</strong> {{ 'emergency' if counts.emergency == 1 else 'emergencies' }}, <strong>{{ counts.urgent }}</strong> urgent, {{ counts.routine }} routine.</p>
+<form method="get" action="/"><label for="urgency">Urgency</label>
+<select id="urgency" name="urgency"><option value="">All</option>{% for level, label in [('emergency', 'Emergency'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label for="department">Department</label>
 <select id="department" name="department"><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>Waiting for a department</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select><button>Show</button></form>
 {% for card in cards %}{% include "_card.html" %}{% else %}<p>No open cards here. <a href="/report">Report a problem</a>.</p>{% endfor %}
-{% if total > cards|length %}<p>Showing the largest {{ cards|length }} of {{ total }} cards.</p>{% endif %}{% endblock %}
+{% if total > cards|length %}<p>Showing the first {{ cards|length }} of {{ total }} cards.</p>{% endif %}{% endblock %}

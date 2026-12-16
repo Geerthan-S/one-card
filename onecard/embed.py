@@ -88,10 +88,20 @@ def unit(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True)
 
 
+def cache_key(text):
+    return hashlib.sha256(f"{MODEL}\0{text}".encode()).hexdigest()
+
+
+def is_cached(text):
+    """True when this text's vector is already saved, so embedding it costs no model call."""
+    with connect() as con:
+        return con.execute("SELECT 1 FROM vector_cache WHERE key=?", (cache_key(text),)).fetchone() is not None
+
+
 def embed(texts, purpose):
     """Unit-length vectors, one per text. Cached texts cost no model call."""
     key = api_key()
-    keys = [hashlib.sha256(f"{MODEL}\0{t}".encode()).hexdigest() for t in texts]
+    keys = [cache_key(t) for t in texts]
     with connect() as con:
         marks = ",".join("?" * len(keys))
         found = {r["key"]: np.frombuffer(r["vector"], np.float32)

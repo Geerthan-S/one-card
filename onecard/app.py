@@ -105,12 +105,16 @@ def logout():
 
 
 @app.get("/")
-def home(request: Request, department: str = ""):
-    cards = core.cards("closed IS NULL")
+def home(request: Request, department: str = "", urgency: str = ""):
+    cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
+    counts = {level: sum(c["urgency"] == level for c in cards) for level in ("emergency", "urgent", "routine")}
     if department:
         cards = [c for c in cards if (c["department"] or "waiting") == department]
-    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department, "alerts": core.alerts()})
+    if urgency:
+        cards = [c for c in cards if (c["urgency"] or "unrated") == urgency]
+    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department,
+                                       "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed()})
 
 
 @app.get("/map")
@@ -251,4 +255,4 @@ def results(request: Request):
     routing, grouping = (json.loads((HERE.parent / f).read_text()) for f in ("results.json", "results_grouping.json"))
     generated_file = HERE.parent / "results_generated.json"  # kept apart from the real-data scores; absent until scored
     generated = json.loads(generated_file.read_text()) if generated_file.exists() else None
-    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated})
+    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated, "speed": core.speed()})

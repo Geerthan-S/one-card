@@ -1,10 +1,11 @@
 {% extends "base.html" %}{% block title %}{{ card.area }}: {{ card.reports|length }} {{ 'report' if card.reports|length == 1 else 'reports' }}{% endblock %}
-{% block main %}<p>Department: <strong>{{ card.department or 'Waiting for a department' }}</strong>{% if card.closed %} · Fixed on {{ card.closed[:10] }}{% endif %}</p>
+{% block main %}<p>Urgency: {% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %} <small>(the most pressing of its reports)</small></p>
+<p>Department: <strong>{{ card.department or 'Waiting for a department' }}</strong>{% if card.closed %} · Fixed on {{ card.closed[:10] }}{% endif %}</p>
 <form method="post" action="/cards/{{ card.id }}/fixed"><input type="hidden" name="fixed" value="{{ 'false' if card.closed else 'true' }}"><button>{{ 'Open again' if card.closed else 'Mark as fixed' }}</button></form>
 {% if depts and not card.closed %}<form method="post" action="/cards/{{ card.id }}/department"><label for="department">Change department</label>
 <select id="department" name="department" required><option value="">Choose</option>{% for d in depts %}<option value="{{ d.id }}"{% if d.name == card.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select><button>Save</button></form>{% endif %}
 {% if maybe %}<h2>Possibly the same problem</h2>{% for id, text in maybe %}<blockquote dir="auto">{{ text }}<br><a href="/cards/{{ id }}">Card {{ id }}</a>
 <form class="inline" method="post" action="/cards/{{ card.id }}/join"><input type="hidden" name="other" value="{{ id }}"><button>Same problem: join card {{ id }} to this one</button></form></blockquote>{% endfor %}{% endif %}
 <h2>Reports</h2>
-{% for r in card.reports %}<blockquote dir="auto">{{ r.text }}<br><small>{{ r.script }} script · {{ r.created }} UTC</small>
+{% for r in card.reports %}<blockquote dir="auto">{{ r.text }}<br><small>{% with level=r.urgency %}{% include "_urgency.html" %}{% endwith %}{% if r.urgency_why %} {{ r.urgency_why }} ·{% endif %} {{ r.script }} script · {{ r.created }} UTC</small>
 {% if card.reports|length > 1 and not card.closed %}<br><form class="inline" method="post" action="/reports/{{ r.report }}/split"><button>Different problem: move to its own card</button></form>{% endif %}</blockquote>{% endfor %}{% endblock %}

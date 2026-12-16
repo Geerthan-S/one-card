@@ -13,6 +13,8 @@ Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
 - **Warn early.** A problem that suddenly gets reports in two or more scripts raises an early warning across areas.
+- **Put emergencies first.** Each report is rated routine, urgent or emergency, from a danger-word list in India's ten most spoken languages and from Param 2 comparing the report with 30 example sentences, reusing the report's own vector, so it adds no call. How often the rating is right is not measured yet.
+- **Show its own speed.** The dashboard and the Results page show complaints handled per second, timed by the app on every report.
 
 The numbers in Indian languages come from AI translations of real complaints, not from complaints people wrote in those languages. "Limitations, what we did, and the fix" below says what that means and how it gets fixed.
 
@@ -38,7 +40,8 @@ India's complaints come in many languages, but a city office works one queue per
 
 1. **A login per department.** Each department's officers sign in and see only their own queue, with a city-level view for supervisors.
 2. **An alert to the department's desk.** When a new card reaches a department, or an early warning fires, a mail or SMS goes to that department's desk with the card's link.
-3. **A link to the city's existing grievance system.** Each card is filed in the city's current grievance portal under that department, through the portal's own interface where it has one, so officers keep one inbox and the citizen can follow it there.
+3. **A fix-by deadline per complaint type (not built).** Each department sets a deadline for each complaint type, for example a few days for a broken streetlight, in line with the state's public-service time limits and the resolution deadlines of the central grievance portal (CPGRAMS). A card not fixed in time turns red and moves up to a senior officer. This needs no model call: it is dates and the department's own rules.
+4. **A link to the city's existing grievance system.** Each card is filed in the city's current grievance portal under that department, through the portal's own interface where it has one, so officers keep one inbox and the citizen can follow it there.
 
 ## How it works
 
@@ -46,8 +49,9 @@ India's complaints come in many languages, but a city office works one queue per
 2. Param 2 Embedding turns the text into one vector.
 3. The report joins the open card in the same area whose reports are most similar on average, or starts a new one.
 4. A new card goes to the department whose two-sentence description is closest, or waits if none fits. Adding a department moves the waiting cards that fit it.
-5. Officers log in, then see the cards by size, on a map of Bengaluru wards, and can mark a card as fixed. They can join cards the app suggests as the same problem, move a wrong report to its own card, and change the department.
-6. An **early warning** appears when a problem gets at least 5 reports in a day, in at least two scripts, and at least three times its usual day. It looks across areas. These numbers are our choice and have not been tested on real outbreaks.
+5. The report gets an **urgency**: emergency if it holds a danger word (fire, live wire, gas leak, injured and others; `onecard/urgency.py`), otherwise routine, urgent or emergency by which of 30 example sentences its vector is closest to. A card takes its most pressing report's urgency. Both the words and the examples were written by an AI tool (Claude) and no native speaker has checked them.
+6. Officers log in, then see the cards, emergencies first and then by size, on a map of Bengaluru wards, and can mark a card as fixed. They can filter by urgency and by department, join cards the app suggests as the same problem, move a wrong report to its own card, and change the department.
+7. An **early warning** appears when a problem gets at least 5 reports in a day, in at least two scripts, and at least three times its usual day. It looks across areas. These numbers are our choice and have not been tested on real outbreaks.
 
 **Tamil typed in English letters** is first turned into rough Tamil script by fixed spelling rules (`onecard/tamil.py`, no model), because Param 2 matches it much better that way. Cards always show the original text.
 
@@ -61,8 +65,10 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 
 | When | Where in the code | Why | Text sent | Calls |
 |---|---|---|---|---|
-| A citizen sends a report | `core.add_complaint`, purpose `complaint` | Find the card it belongs to and its department | The report with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules | 1 |
-| A report is sent and the department descriptions are not cached yet | `core.add_complaint`, purpose `department` | Compare the report with each department | Each department's two-sentence description | 1 for all |
+| A citizen sends a report | `core.file_complaint`, purpose `complaint` | Find the card it belongs to, its department and its urgency (the same vector is compared with the cached urgency examples, so urgency adds no call) | The report with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules | 1 |
+| The first report, while the urgency examples are not cached yet | `core.file_complaint`, purpose `complaint + urgency examples` | The same call as the row above, carrying the 30 urgency example sentences too, once | The report and the 30 examples in `onecard/urgency.py` | 1 (instead of the row above) |
+| A report is sent and the department descriptions are not cached yet | `core.file_complaint`, purpose `department` | Compare the report with each department | Each department's two-sentence description | 1 for all |
+| `scripts/rate_urgency.py` is run on an older database | `core.rate_unrated`, purpose `urgency examples` | Rate reports saved before urgency existed, from their saved vectors | The 30 urgency examples, only if not cached | 0 or 1 |
 | An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it | Its description | 1 |
 | `scripts/evaluate.py` is run | purpose `evaluation` | Routing score | Test complaints and department descriptions | 1 for every 32 texts |
 | `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions and other real complaints | 1 for every 32 texts |
@@ -77,6 +83,29 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged). We also ran comparison scripts that are not in this repo, through the same logged code, to choose the spelling rules and the joining rule.
 
 Opening the map loads map pictures from OpenStreetMap. No report text is sent there.
+
+## What we learned about Param 2
+
+Only what this project measured or saw while building it. Where we did not measure something, we say so.
+
+- **Input.** Plain text, sent as it is, up to 32 texts a request, with no instruction in front of the text. Each vector we got back had 2,048 numbers (seen in the API replies on 16 Dec). We scale vectors to length 1 and compare them by dot product. We did not test an instruction in front of the text, or shorter vectors: not measured.
+- **Two sentences are enough to route.** With each department described in two sentences and no training, 91% of 306 real Bengaluru complaints were closest to the right department, against 74% for plain word matching (`results.json`). With a limit of 0.60, 94% were sent to a department and 94% of those were right; at 0.57, 97% were sent and 94% of those right.
+- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 92.5% for Tamil typed in English letters. Grouping reached 94% precision and 91% recall; plain word matching got 9% and 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
+- **Script matters for typed Tamil, less for typed Hindi.** Hindi typed in English letters reached 90% recall with no help. Tamil typed in English letters reached only 76%. Turning it into rough Tamil script with fixed spelling rules first (no model) raised its closest-match rate from 80% to 92.5%.
+- **Unrelated civic complaints still score high, so the joining limit must be high.** On the dev half, joining at 0.70 gave 51% precision, at 0.80 95%, and at 0.84 99% with lower recall. We use 0.80. When 20 similar complaints share one area, precision drops to 84%: two different problems on one street are the hard case.
+- **Compare with every report on a card, not with the card's average vector.** With the average vector, big mixed cards looked similar to everything and pulled in 16 unrelated complaints on sample data. Comparing with the card's reports one by one and averaging the scores fixed it.
+- **Speed.** During the build, a call took about 0.75 seconds (our run notes, used to plan the scoring runs, not a benchmark), and batches of up to 32 texts worked. The app now times every report and every call itself and shows complaints handled per second on the dashboard and the Results page. How time grows with batch size: not measured.
+- **Not measured yet:** scores on complaints people wrote in Indian languages, how often the urgency rating is right, and how department wording changes routing (the drains check, `scripts/check_drains.py`, has not been run with Param 2).
+
+## Speed counter
+
+The officer dashboard and the public Results page show **complaints handled per second**, from timings the app records itself (`core.speed`), never from an estimate:
+
+- **New reports:** for each of the latest 200 reports whose text needed a Param 2 call, the time from receiving the text to writing it onto a card, model call included. Per second = 1 ÷ the average time. Reports are handled one at a time.
+- **Repeated text:** reports whose text was already cached, so no call was needed, counted apart.
+- **Param 2 in batches:** texts per second over the logged calls that carried more than one text (scoring scripts, sample data, the first report with the urgency examples).
+
+It shows "not measured yet" until reports have been handled on that server. The numbers depend on the network to Param 2 and on the server, so they change from run to run.
 
 ## Limitations, what we did, and the fix
 
@@ -111,6 +140,10 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **Limitation:** The department limit (0.60) is a first guess. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department.
 **What we did:** The demo now has a Drains department whose wording leaves out the word "water", checked in tests with a stand-in for the model.
 **Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit on a dev half of real complaints.
+
+**Limitation:** How often the urgency rating is right is not measured. The danger words and the 30 example sentences were written by an AI tool (Claude), and a danger word makes a report an emergency even in a sentence like "accident-prone road".
+**What we did:** Each report shows why it got its rating (the danger word, or which examples were closest and how close), and emergencies only change the order of the dashboard; nothing is hidden or closed.
+**Fix:** Have officers mark the right urgency on a few hundred real reports, score the rating on them, and have native speakers check the danger words.
 
 **Limitation:** The early warning numbers (5 reports a day, two scripts, three times the usual day) are our choice and have not been tested on real outbreaks.
 **What we did:** The warning needs all three at once, so one busy area or one language alone does not set it off.
@@ -192,6 +225,10 @@ Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in and the office
 **Who sees what.** Anyone can open Report a problem, Results and Model calls. Cards, Map, Departments and every card action need the officer login. The login lasts 12 hours, changing the password logs everyone out, and after 10 wrong tries in 15 minutes a computer must wait.
 
 Hosting: see [docs/deploy.md](docs/deploy.md): Railway (with the `Dockerfile` and `railway.json`, keeps data) or Vercel's free plan (with `vercel.json`; reports there are temporary).
+
+A database made before urgency existed (for example an older demo database) shows "Not rated yet" on its cards. To rate them from their saved vectors, with at most one Param 2 call:
+
+    DB_PATH=demo.sqlite3 PYTHONPATH=. uv run --env-file .env python scripts/rate_urgency.py
 
 Demo data (needs the source files in `data/raw`, see `scripts/build_corpus.py`):
 

@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS departments(id INTEGER PRIMARY KEY, name TEXT UNIQUE 
 CREATE TABLE IF NOT EXISTS cards(id INTEGER PRIMARY KEY, area TEXT NOT NULL,
   department_id INTEGER REFERENCES departments(id), closed TEXT);
 CREATE TABLE IF NOT EXISTS complaints(id INTEGER PRIMARY KEY, card_id INTEGER NOT NULL REFERENCES cards(id),
-  text TEXT NOT NULL, script TEXT NOT NULL, vector BLOB NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+  text TEXT NOT NULL, script TEXT NOT NULL, vector BLOB NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  urgency TEXT, urgency_why TEXT, handle_ms INTEGER, fresh INTEGER);
 CREATE INDEX IF NOT EXISTS complaints_card ON complaints(card_id);
 CREATE TABLE IF NOT EXISTS tracking(number TEXT PRIMARY KEY,
   complaint_id INTEGER UNIQUE NOT NULL REFERENCES complaints(id) ON DELETE CASCADE);
@@ -16,6 +17,17 @@ CREATE TABLE IF NOT EXISTS vector_cache(key TEXT PRIMARY KEY, vector BLOB NOT NU
 CREATE TABLE IF NOT EXISTS model_calls(id INTEGER PRIMARY KEY, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   purpose TEXT NOT NULL, texts INTEGER NOT NULL, ms INTEGER NOT NULL, result TEXT NOT NULL);
 """
+
+# Columns added after the first databases were made (urgency and the speed counter). Older databases get them here.
+ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_ms", "INTEGER"), ("fresh", "INTEGER")]}
+
+
+def _add_columns(con):
+    for table, columns in ADDED.items():
+        have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        for name, kind in columns:
+            if name not in have:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def path():
@@ -43,6 +55,8 @@ def _prepare(where):
     con = sqlite3.connect(where, timeout=10)
     try:
         con.executescript(SCHEMA)
+        _add_columns(con)
+        con.commit()
     finally:
         con.close()
     _ready.add(where)
@@ -71,3 +85,4 @@ def init():
     _ready.discard(path())  # tests reuse a path after deleting the file
     with connect() as con:
         con.executescript(SCHEMA)
+        _add_columns(con)

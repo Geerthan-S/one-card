@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% block title %}Results{% endblock %}
 {% macro pc(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
-{% block main %}<h2>Grouping across languages</h2>
+{% block main %}<h2>Speed</h2>
+{% include "_speed.html" %}
+<p>Timed by the app itself for every report: no number here is estimated. It depends on the network to Param 2 and on this server, so it changes from run to run.</p>
+<h2>Grouping across languages</h2>
 <p>{{ grouping.complaints }} real Bengaluru complaints in 8 versions each. Each test area also holds {{ grouping.real_per_area }} other real complaints. The limit was chosen on half and scored on the other half.</p>
 <div class="scroll"><table><tr><th>Test</th><th>Pairs on one card that belong together</th><th>Pairs that belong together and share a card</th></tr>
 <tr><td>Like the app: only reports from one area can join</td><td>{{ pc(grouping.test.precision) }}</td><td>{{ pc(grouping.test.recall) }}</td></tr>
@@ -18,6 +21,9 @@
 <h2>Sending to the right department</h2>
 <p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
 <p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>
+<h2>Urgency</h2>
+<p>Each report is rated routine, urgent or emergency. A danger word (fire, live wire, gas leak, injured and others, in India's ten most spoken languages and in Hindi and Tamil typed in English letters) makes it an emergency. Otherwise Param 2 compares the report's own vector with 30 example sentences, so rating adds no model call per report. Emergencies come first on the officer dashboard.</p>
+<p><strong>Not measured yet:</strong> how often the rating is right. An AI tool wrote the examples and the danger words, and no native speaker has checked them.</p>
 <h2>Generated test complaints (separate from the scores above)</h2>
 <p class="note"><strong>Generated test complaints, written from the perspective of how real citizen complaints read.</strong> 50 short, informal messages in India's ten most spoken languages, most of them in Hindi (some typed in English letters) and Marathi, written by an AI tool and not checked by native speakers. They are not real reports and are not part of the numbers above.</p>
 {% if generated %}<div class="scroll"><table><tr><th>On the generated set</th><th>Score</th></tr>
