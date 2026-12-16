@@ -1,5 +1,6 @@
 """Turns Tamil typed in English letters into rough Tamil script with fixed spelling rules. No model."""
 import re
+from pathlib import Path
 
 VOWELS = {"aa": "ா", "ai": "ை", "au": "ௌ", "ae": "ே", "ee": "ீ", "ii": "ீ", "oo": "ூ", "uu": "ூ", "oa": "ோ",
           "a": "", "i": "ி", "u": "ு", "e": "ெ", "o": "ொ"}
@@ -10,6 +11,7 @@ CONSONANTS = {"ng": "ங்க", "nj": "ஞ்ச", "nch": "ஞ்ச", "ndh": "
               "pp": "ப்ப", "ll": "ல்ல", "nn": "ன்ன", "mm": "ம்ம", "ss": "ச்ச", "rr": "ற்ற", "yy": "ய்ய", "vv": "வ்வ",
               "k": "க", "g": "க", "c": "க", "q": "க", "s": "ச", "j": "ஜ", "t": "ட", "d": "ட", "n": "ன", "p": "ப", "b": "ப", "m": "ம",
               "y": "ய", "r": "ர", "l": "ல", "v": "வ", "w": "வ", "h": "ஹ", "f": "ஃப", "x": "க்ஸ", "z": "ஸ"}
+ENGLISH = set((Path(__file__).parent / "english_words.txt").read_text().split())
 PIECE = re.compile("|".join(sorted([*CONSONANTS, *VOWELS], key=len, reverse=True)))
 # Everyday Tamil words and endings that are not English or Hindi words.
 COMMON = re.compile(r"\b(?:illa|illai|irukk?u|irukku\w*|romba|neraya|enga|inga|indha|andha|idhu|adhu|oru|la|ku|naa?la+|naa?lu|"
@@ -24,8 +26,11 @@ def looks_tamil(text):
 
 def to_script(text):
     def word(match):
+        if match[0].lower() in ENGLISH:  # road, circle, BBMP: Param 2 knows these in English
+            return match[0]
         out, after_consonant = "", False
-        for i, piece in enumerate(PIECE.findall(match[0].lower())):
+        spelled = re.sub(r"(?<=[aeiou])th(?=[aeiou])", "tth", match[0].lower())  # pakkathula is said pakkatthula
+        for i, piece in enumerate(PIECE.findall(spelled)):
             if piece in VOWELS:
                 out += VOWELS[piece] if after_consonant else FIRST_VOWELS[piece]
                 after_consonant = False

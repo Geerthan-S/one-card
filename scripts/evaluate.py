@@ -1,6 +1,7 @@
 """Scores routing on real Bengaluru complaints with Param 2. The limit is chosen on the dev half and scored on the test half."""
 import json
 import random
+import re
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,18 @@ DEPARTMENTS = {
     "Fogging (Mosquito Menace) Or Pest Control": "Controls mosquitoes and pests. Sprays and fogs areas where mosquitoes breed.",
 }
 PER_TYPE = 140
+
+
+def word_vectors(texts):
+    """The comparison without any model: words weighted by how rare they are (TF-IDF), unit length."""
+    words = [re.findall(r"\w+", t.lower()) for t in texts]
+    vocab = {w: i for i, w in enumerate(sorted({w for ws in words for w in ws}))}
+    counts = np.zeros((len(texts), len(vocab)), np.float32)
+    for row, ws in enumerate(words):
+        for w in ws:
+            counts[row, vocab[w]] += 1
+    weights = counts * np.log(len(texts) / (counts > 0).sum(0))
+    return weights / np.maximum(np.linalg.norm(weights, axis=1, keepdims=True), 1e-9)
 
 
 def routing(items, limit=None):
@@ -43,8 +56,12 @@ def main():
     half = len(real) // 2
     _, top, _ = routing(real[:half])
     fit = round(float(np.quantile(top, 0.05)), 2)  # the limit that lets 95% of real civic complaints through
+    test = real[half:]
+    words = word_vectors([t for _, t in test] + list(DEPARTMENTS.values()))
+    by_words = (words[:len(test)] @ words[len(test):].T).argmax(1)
     result = {
         "dev": half, "test": len(real) - half,
+        "word_matching_accuracy": float((by_words == np.array([list(DEPARTMENTS).index(t) for t, _ in test])).mean()),
         "routing_current": routing(real[half:], core.DEPARTMENT_FIT), "routing_tuned": routing(real[half:], fit),
     }
     Path("results.json").write_text(json.dumps(result, indent=2) + "\n")

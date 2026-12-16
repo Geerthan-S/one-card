@@ -81,7 +81,7 @@ def clean(text):
 
 
 def main():
-    seen, kept, dropped = set(), Counter(), Counter()
+    seen, kept, dropped, words = set(), Counter(), Counter(), Counter()
     with open("data/corpus.jsonl", "w", encoding="utf-8") as out:
         for source, kind, language, label, text, *area in sources():
             text = clean(text)
@@ -93,9 +93,13 @@ def main():
                 dropped[source, "short" if len(same) < 15 else "repeat"] += 1
                 continue
             seen.add(same)
+            if source == "i_change_my_city":
+                words.update(set(re.findall(r"[a-z]{3,}", text.lower())))
             kept[source, kind, language, script_of(text)] += 1
             out.write(json.dumps({"source": source, "kind": kind, "language": language, "label": label,
                                   "area": area[0] if area else None, "text": text}, ensure_ascii=False) + "\n")
+    # English words that Bengaluru residents use: kept as they are inside Tamil typed in English letters
+    Path("onecard/english_words.txt").write_text("\n".join(sorted(w for w, n in words.items() if n >= 8)) + "\n")
     for title, counts in (("kept", kept), ("dropped", dropped)):
         print(title, sum(counts.values()))
         for k, n in sorted(counts.items(), key=lambda x: -x[1])[:32]:

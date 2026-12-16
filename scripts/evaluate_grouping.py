@@ -12,7 +12,7 @@ import numpy as np
 
 from onecard import core, db
 from onecard.embed import embed
-from scripts.evaluate import DEPARTMENTS
+from scripts.evaluate import DEPARTMENTS, word_vectors
 
 ORDERS = 10
 REAL_PER_AREA = 40
@@ -109,13 +109,17 @@ def main():
         size = REAL_PER_AREA * len({number(x[0]) for x in mine})
         others = real[k * size:(k + 1) * size]
         parts[name] = (mine, vectors[keep], others, embed([r["text"] for r in others], "evaluation"))
+        words = word_vectors([t for _, _, t in mine] + [r["text"] for r in others])
+        parts["words_" + name] = (mine, words[:len(mine)], others, words[len(mine):])
+    words_tuned = max((measure(*parts["words_dev"], round(float(x), 2)) for x in np.arange(0.05, 0.9, 0.05)), key=lambda m: m["f1"])
     sweep = [measure(*parts["dev"], round(float(x), 2)) for x in np.arange(0.66, 0.89, 0.02)]
     tuned = max(sweep, key=lambda m: m["f1"])
     result = {"complaints": len({x[0] for x in items}), "texts": len(items), "real_per_area": REAL_PER_AREA,
               "dev_sweep": {m["limit"]: [m["precision"], m["recall"], m["f1"]] for m in sweep},
               "test": measure(*parts["test"], tuned["limit"]),
               "test_all_in_one_area": measure(*parts["test"], tuned["limit"], one_area=True),
-              "closest_is_same_complaint": nearest(items, vectors)}
+              "closest_is_same_complaint": nearest(items, vectors),
+              "word_matching_test": measure(*parts["words_test"], words_tuned["limit"])}
     Path("results_grouping.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
 

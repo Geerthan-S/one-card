@@ -1,6 +1,7 @@
 {
   "dev": 306,
   "test": 306,
+  "word_matching_accuracy": 0.7352941176470589,
   "routing_current": {
     "limit": 0.6,
     "accuracy_no_limit": 0.9117647058823529,
