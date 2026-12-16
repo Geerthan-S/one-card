@@ -14,6 +14,7 @@ Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
 - **Warn early.** A problem that suddenly gets reports in two or more scripts raises an early warning across areas.
 - **Put emergencies first.** Each report is rated routine, urgent or emergency, from a danger-word list in India's ten most spoken languages and from Param 2 comparing the report with 30 example sentences, reusing the report's own vector, so it adds no call. How often the rating is right is not measured yet.
+- **Heat map of where each issue is worst; click an area for its real count.** On the officer Map page, pick an issue (the same problem grouped across wards from the vectors already stored, so no extra call) or see all issues together; areas glow hotter with more open reports, and an emergency-rated report counts three times. Counts show only when an officer clicks or taps an area, and come straight from the database. Filters by department and urgency.
 - **Show its own speed.** The dashboard and the Results page show complaints handled per second, timed by the app on every report.
 
 The numbers in Indian languages come from AI translations of real complaints, not from complaints people wrote in those languages. "Limitations, what we did, and the fix" below says what that means and how it gets fixed.
@@ -203,6 +204,7 @@ What it would take to put One Card in front of a city, once the fixes above are 
 6. **Param 2 for production.** Confirm BharatGen's terms and per-call cost for public-sector use, since each report is one call.
 7. **Licences.** Drop `citizen_nlu`, confirm the I Change My City licence, and keep the GPL-3.0 transport data separate from any closed code.
 8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See "Sending complaints to the right department".)
+9. **Outbreak radar (future scope, not built).** The same meaning in different languages across cities, for example stagnant water reported in Tamil in Chennai, mosquitoes in Bengali in Kolkata and overflowing drains in Marathi in Mumbai, could be linked by Param 2 to flag a public-health risk such as dengue early.
 
 ## Run it
 

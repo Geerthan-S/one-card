@@ -22,6 +22,9 @@ MISSING = "Missing / other (waiting for a department)"  # where a card goes when
 ALERT_REPORTS = 5
 ALERT_GROWTH = 3
 
+# On the heat map an emergency-rated report counts this many times; every other report counts once.
+EMERGENCY_HEAT = 3
+
 # Bengaluru wards and the middle of the complaints seen in each.
 AREAS = json.loads((Path(__file__).parent / "areas.json").read_text())
 
@@ -428,3 +431,74 @@ def alerts():
             found.append({"reports": len(new), "usual": round(usual, 1), "scripts": scripts.most_common(), "text": new[0]["text"],
                           "areas": Counter(r["area"] for r in new).most_common(), "cards": sorted({r["card_id"] for r in new})})
     return sorted(found, key=lambda a: -a["reports"])
+
+
+def heat_map(department="", urgency_level=""):
+    """Counts for the officer heat map, straight from the database. No model call.
+
+    A group is the same problem across wards: open cards whose reports are alike by the vectors already
+    stored with them (the same limit and comparison as the early warning). Each card stays in one ward,
+    so a group's wards are where its cards are. Filters work like the dashboard's: department ("waiting"
+    for cards with none) and urgency ("unrated" for cards not rated yet).
+
+    Returns {"wards": [...], "groups": [...], "total": n, "unmapped": n}. A ward is {"name", "at", "reports",
+    "emergencies", "cards"}; a group adds "id", "label", "department", "urgency", "reports" and its "wards". Reports in an
+    area with no map location are counted in "unmapped", never placed.
+    """
+    found = cards("closed IS NULL")
+    if department:
+        found = [c for c in found if (c["department"] or "waiting") == department]
+    if urgency_level:
+        found = [c for c in found if (c["urgency"] or "unrated") == urgency_level]
+    by_id = {c["id"]: c for c in found}
+    with connect() as con:
+        vectors = {k: v for k, v in card_vectors(con, "closed IS NULL").items() if k in by_id}
+
+    def wards_of(group_cards):
+        wards = {}
+        for c in group_cards:
+            if c["area"] in AREAS:
+                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": []})
+                w["reports"] += len(c["reports"])
+                w["emergencies"] += sum(r["urgency"] == "emergency" for r in c["reports"])
+                w["cards"].append(c["id"])
+        for w in wards.values():
+            w["heat"] = w["reports"] + (EMERGENCY_HEAT - 1) * w["emergencies"]
+        return sorted(wards.values(), key=lambda w: (-w["reports"], w["name"]))
+
+    # Same rule as closest(): a card joins the group whose reports are, on average, most like it. Running sums keep
+    # it to one matrix product per card, so the page stays quick with thousands of open cards.
+    members, keys = {}, []
+    order = sorted(vectors, key=lambda k: (-len(vectors[k]), k))  # biggest cards start groups
+    dims = len(vectors[order[0]][0]) if order else 0
+    sums, counts = np.zeros((min(len(order), 256), dims), np.float32), np.zeros(min(len(order), 256))
+    for card_id in order:
+        mine = vectors[card_id]
+        centre = np.mean(mine, axis=0)
+        n = len(keys)
+        best = -1
+        if n:
+            scores = (sums[:n] @ centre) / counts[:n]
+            best = int(scores.argmax()) if scores.max() >= SAME_INCIDENT else -1
+        if best < 0:
+            best = n
+            if n == len(counts):  # room for more groups, doubled as needed
+                sums, counts = np.vstack([sums, np.zeros_like(sums)]), np.concatenate([counts, np.zeros_like(counts)])
+            keys.append(card_id)
+            members[card_id] = []
+        members[keys[best]].append(by_id[card_id])
+        sums[best] += np.sum(mine, axis=0)
+        counts[best] += len(mine)
+    groups = []
+    for key, group_cards in members.items():
+        first = by_id[key]
+        names = Counter(c["department"] or MISSING for c in group_cards)
+        groups.append({"id": key, "label": first["reports"][0]["text"][:90], "department": names.most_common(1)[0][0],
+                       "urgency": urgency.highest(c["urgency"] for c in group_cards),
+                       "reports": sum(len(c["reports"]) for c in group_cards),
+                       "emergencies": sum(r["urgency"] == "emergency" for c in group_cards for r in c["reports"]), "cards": sorted(c["id"] for c in group_cards),
+                       "wards": wards_of(group_cards)})
+    groups.sort(key=lambda g: (-g["reports"], g["id"]))
+    total = sum(len(c["reports"]) for c in found)
+    wards = wards_of(found)
+    return {"wards": wards, "groups": groups, "total": total, "unmapped": total - sum(w["reports"] for w in wards)}

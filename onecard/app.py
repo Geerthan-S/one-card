@@ -122,15 +122,20 @@ def home(request: Request, department: str = "", urgency: str = ""):
 
 
 @app.get("/map")
-def city_map(request: Request):
-    rising = {area for a in core.alerts() for area, _ in a["areas"]}
-    areas = {}
-    for c in core.cards("closed IS NULL"):
-        if c["area"] in core.AREAS:
-            a = areas.setdefault(c["area"], {"name": c["area"], "at": core.AREAS[c["area"]], "reports": 0, "rising": c["area"] in rising, "cards": []})
-            a["reports"] += len(c["reports"])
-            a["cards"].append({"id": c["id"], "reports": len(c["reports"]), "department": c["department"] or core.MISSING})
-    return page(request, "map.html", {"areas": sorted(areas.values(), key=lambda a: -a["reports"])})
+def city_map(request: Request, group: int | None = None, card: int | None = None, department: str = "", urgency: str = ""):
+    """Officer heat map: open reports per ward, for all groups or for one. Real counts only, no model call."""
+    rising = sorted({area for a in core.alerts() for area, _ in a["areas"]})
+    heat = core.heat_map(department, urgency)
+    chosen = None
+    if card is not None:  # a card picks the group it belongs to
+        chosen = next((g for g in heat["groups"] if card in g["cards"]), None)
+    elif group is not None:
+        chosen = next((g for g in heat["groups"] if g["id"] == group), None)
+    shown = chosen["wards"] if chosen else heat["wards"]
+    names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
+    return page(request, "map.html", {"heat": heat, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
+                                      "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
+                                      "asked": group if card is None else card, "asked_card": card is not None})
 
 
 @app.get("/cards/{card_id}")
