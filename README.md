@@ -16,6 +16,29 @@ Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding
 
 The numbers in Indian languages come from AI translations of real complaints, not from complaints people wrote in those languages. "Limitations, what we did, and the fix" below says what that means and how it gets fixed.
 
+## Why it's useful for India
+
+India's complaints come in many languages, but a city office works one queue per department. One Card connects the two, using only what the code does today:
+
+- **Citizens write in their own language.** The form asks "What is wrong?" in India's ten most spoken languages first (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam), and Hindi or Tamil typed in English letters is accepted too (typed Tamil matches worst; see Limitations).
+- **Param 2 sends each report to a department.** It compares the report with each department's two-sentence description; a report that fits none waits instead of going to the wrong desk.
+- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (91% recall on AI translations of real complaints, `results_grouping.json`).
+- **Each department sees its own queue.** The officer dashboard filters open cards by department, plus a "Waiting for a department" list, with early warnings at the top.
+
+## Sending complaints to the right department
+
+**Built today:**
+
+- Every card gets a department from Param 2, or waits as "Waiting for a department" if none fits.
+- The officer dashboard (`/`) filters cards by department, so each department's work can be looked at on its own.
+- An officer can change a card's department, and can add a new department live with two sentences; waiting cards that fit it move there at once.
+
+**Next step, not built yet.** Today one shared officer login sees every department, and the department has to open the dashboard to see new cards. To send a card straight to the department's office:
+
+1. **A login per department.** Each department's officers sign in and see only their own queue, with a city-level view for supervisors.
+2. **An alert to the department's desk.** When a new card reaches a department, or an early warning fires, a mail or SMS goes to that department's desk with the card's link.
+3. **A link to the city's existing grievance system.** Each card is filed in the city's current grievance portal under that department, through the portal's own interface where it has one, so officers keep one inbox and the citizen can follow it there.
+
 ## How it works
 
 1. A citizen reports a problem in any language and picks an area. Phone numbers, email addresses and @handles are removed first.
@@ -104,7 +127,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 
 **Limitation:** There is one officer account for everyone, with no separate accounts or roles.
 **What we did:** The officer pages need a password, the login lasts 12 hours, and 10 wrong tries in 15 minutes make a computer wait.
-**Fix:** Separate accounts per officer, with roles per department and ward.
+**Fix:** Separate accounts per officer, with roles per department and ward, so each department sees only its own queue.
 
 **Limitation:** Names and street addresses inside a report are not masked.
 **What we did:** Phone numbers, email addresses and @handles are removed before the text is sent to Param 2 or saved.
@@ -139,11 +162,11 @@ What it would take to put One Card in front of a city, once the fixes above are 
 1. **Real data and a partner.** Agree with one city's grievance cell, or a civic group, to share masked complaint text, and score every language on it.
 2. **Pilot in one zone.** A few wards, a few departments and their officers, for one to two months, measuring how many reports were joined, how many went to the right department first time, and how long a card took to close.
 3. **Lasting hosting.** A managed database, backups, monitoring, and the daily cap kept in that database.
-4. **Accounts and roles.** One login per officer, roles per department and ward, and a record of every change to a card.
+4. **Accounts and roles.** One login per officer, roles per department and ward, so each department sees only its own queue, and a record of every change to a card.
 5. **Privacy.** Masking of names and addresses, a consent notice on the form, a retention period, and a review under India's Digital Personal Data Protection Act, 2023.
 6. **Param 2 for production.** Confirm BharatGen's terms and per-call cost for public-sector use, since each report is one call.
 7. **Licences.** Drop `citizen_nlu`, confirm the I Change My City licence, and keep the GPL-3.0 transport data separate from any closed code.
-8. **Fit with existing systems.** Send cards to the city's current grievance system through its own interface, where it has one, so officers keep one inbox.
+8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See "Sending complaints to the right department".)
 
 ## Run it
 
