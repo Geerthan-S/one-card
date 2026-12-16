@@ -100,8 +100,8 @@ with sync_playwright() as p:
         for path in OFFICER:
             page.goto(f"http://127.0.0.1:8765{path}")
             name = path.replace("/", "_") if path != "/" else "_home"
-            page.screenshot(path=OUT / f"{label}{name}.png", full_page=True)
+            page.screenshot(path=OUT / f"{label}{name}.jpg", full_page=True, type="jpeg", quality=70)
         page.close()
     browser.close()
 server.should_exit = True
-print("saved", len(list(OUT.glob("*.png"))), "screenshots to", OUT)
+print("saved", len(list(OUT.glob("*.jpg"))), "screenshots to", OUT)

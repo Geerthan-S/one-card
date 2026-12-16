@@ -57,3 +57,8 @@ jobs:
           name: screens-combined
           path: screens
           retention-days: 14
+      - name: Copy of the screenshots in the log (for machines that cannot download artifacts)
+        run: |
+          echo "SCREENS-BEGIN"
+          tar czf - screens | base64 -w 76
+          echo "SCREENS-END"
