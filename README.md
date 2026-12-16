@@ -2,7 +2,7 @@
 
 Complaints about the same local problem, written in different Indian languages, become one card an officer can act on.
 
-Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core runs on Param 2. There is no proper evaluation yet, only the first check below.**
+Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core runs on Param 2. Routing has a first score on real complaints. Grouping across languages is not scored yet.**
 
 ## How it works
 
@@ -21,6 +21,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 |---|---|---|
 | A report is sent | The masked report | 1 |
 | A department is added | Its description | 1 |
+| `scripts/evaluate.py` is run | Test complaints and department descriptions | 1 for every 32 texts |
 | A report is sent and department texts are not cached | Department descriptions | 1 for all |
 
 During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged).
@@ -36,6 +37,7 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
     uv run --env-file .env uvicorn onecard.app:app
     uv run pytest
     PYTHONPATH=. uv run python scripts/build_corpus.py
+    PYTHONPATH=. uv run --env-file .env python scripts/evaluate.py
 
 ## Limits
 
@@ -43,6 +45,12 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 - Names and street addresses inside a report are not masked.
 - Cards show the script a report is written in, not its language.
 - Tamil typed in English letters matches poorly so far.
+
+## Routing score
+
+On 306 real Bengaluru complaints, nearly all in English (`scripts/evaluate.py`, numbers in `results.json`): **91% closest to the right department** out of five, each described in two sentences. With the current limit, 94% of complaints are sent to a department and 94% of those are right. The right answer is the type recorded in the city data. Complaints were picked from five clear types only, so a full city list would score lower.
+
+Grouping across languages has no score: the rows of `citizen_nlu` do not line up between languages, so they cannot be used as matching pairs.
 
 ## Data
 

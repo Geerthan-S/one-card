@@ -11,6 +11,7 @@ from onecard.db import connect
 
 URL = "https://api-3cf4b59f.bharatgen.com/v1/embeddings"
 MODEL = "param2-embedding"
+BATCH = 32  # texts per request
 RATE_LIMIT_WAITS = (3, 6)  # seconds to wait after each HTTP 429 before trying again
 
 
@@ -64,18 +65,19 @@ def embed(texts, purpose):
         found = {r["key"]: np.frombuffer(r["vector"], np.float32)
                  for r in con.execute(f"SELECT key, vector FROM vector_cache WHERE key IN ({marks})", keys)}
     new = {k: t for k, t in zip(keys, texts) if k not in found}
-    if new:
-        # shortcut: one request for all texts, split into batches once the API's batch limit is known
-        vectors, result = call_model(list(new.values()), purpose, key)
+    todo = list(new)
+    for i in range(0, len(todo), BATCH):
+        batch = todo[i:i + BATCH]
+        vectors, result = call_model([new[k] for k in batch], purpose, key)
         for wait in RATE_LIMIT_WAITS:
             if result != "HTTP 429":
                 break
             time.sleep(wait)
-            vectors, result = call_model(list(new.values()), purpose, key)
+            vectors, result = call_model([new[k] for k in batch], purpose, key)
         if result != "ok":
             raise ModelUnavailable(f"Param 2 did not answer ({result}). Nothing was saved. Please try again.")
         vectors = unit(vectors)
         with connect(write=True) as con:
-            con.executemany("INSERT OR IGNORE INTO vector_cache VALUES(?,?)", [(k, v.tobytes()) for k, v in zip(new, vectors)])
-        found.update(zip(new, vectors))
+            con.executemany("INSERT OR IGNORE INTO vector_cache VALUES(?,?)", [(k, v.tobytes()) for k, v in zip(batch, vectors)])
+        found.update(zip(batch, vectors))
     return np.stack([found[k] for k in keys])
