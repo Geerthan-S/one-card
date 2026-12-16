@@ -164,7 +164,8 @@ def test_map_and_results(client):
     core.add_complaint("</script><b>water", "Domlur")
     assert '"name": "Domlur"' in client.get("/map").text
     assert client.get("/results").status_code == 200
-    assert "Domlur" in client.get("/?department=waiting").text
+    missing = client.get("/?department=waiting").text  # the filter value is unchanged; the label is the new name
+    assert "Domlur" in missing and core.MISSING in missing and "Waiting for a department<" not in missing
 
 
 def test_big_vague_card_does_not_attract_more():

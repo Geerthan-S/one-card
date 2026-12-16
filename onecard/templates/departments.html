@@ -6,5 +6,5 @@
 <label for="name">Name</label><input id="name" name="name" maxlength="80" required value="{{ name }}">
 <label for="text">Two sentences about what it handles</label><textarea id="text" name="text" rows="3" minlength="20" maxlength="600" required>{{ text }}</textarea>
 <button>Add department</button></form>
-<h2>Waiting cards ({{ waiting|length }})</h2>
+<h2>{{ missing_label }}: {{ waiting|length }} {{ 'card' if waiting|length == 1 else 'cards' }}</h2>
 {% for card in waiting %}{% include "_card.html" %}{% endfor %}{% endblock %}
