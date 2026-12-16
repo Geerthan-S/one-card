@@ -1,0 +1,738 @@
+{
+ "pages": [
+  {
+   "name": "desktop_report",
+   "url": "http://127.0.0.1:8000/report",
+   "title": "Report a problem · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Report a problem"
+  },
+  {
+   "name": "desktop_sent",
+   "url": "http://127.0.0.1:8000/sent/OC-6VRT-7CZK",
+   "title": "Report received · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Report received"
+  },
+  {
+   "name": "desktop_track_empty",
+   "url": "http://127.0.0.1:8000/track",
+   "title": "Track my complaint · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Track my complaint"
+  },
+  {
+   "name": "desktop_track_number",
+   "url": "http://127.0.0.1:8000/track?number=OC-6VRT-7CZK",
+   "title": "Track my complaint · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Track my complaint"
+  },
+  {
+   "name": "desktop_results",
+   "url": "http://127.0.0.1:8000/results",
+   "title": "Results · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Results"
+  },
+  {
+   "name": "desktop_ledger",
+   "url": "http://127.0.0.1:8000/ledger",
+   "title": "Model calls · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Model calls"
+  },
+  {
+   "name": "desktop_login",
+   "url": "http://127.0.0.1:8000/login?next=%2Fdepartments",
+   "title": "Officer login · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Officer login"
+  },
+  {
+   "name": "desktop_home",
+   "url": "http://127.0.0.1:8000/",
+   "title": "Cards · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Cards"
+  },
+  {
+   "name": "desktop_home_emergency",
+   "url": "http://127.0.0.1:8000/?urgency=emergency",
+   "title": "Cards · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Cards"
+  },
+  {
+   "name": "desktop_card",
+   "url": "http://127.0.0.1:8000/cards/1",
+   "title": "HSR Layout: 3 reports · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "HSR Layout: 3 reports"
+  },
+  {
+   "name": "desktop_map_from_card",
+   "url": "http://127.0.0.1:8000/map?card=1",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "desktop_map_all",
+   "url": "http://127.0.0.1:8000/map",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "desktop_map_tapped",
+   "url": "http://127.0.0.1:8000/map",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "desktop_map_issue",
+   "url": "http://127.0.0.1:8000/map?group=30&department=&urgency=",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "desktop_map_emergency",
+   "url": "http://127.0.0.1:8000/map?group=&department=&urgency=emergency",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "desktop_map_department",
+   "url": "http://127.0.0.1:8000/map?group=&department=Garbage&urgency=",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "desktop_search_empty",
+   "url": "http://127.0.0.1:8000/search",
+   "title": "Ask in any language · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Ask in any language"
+  },
+  {
+   "name": "desktop_search_kachra",
+   "url": "http://127.0.0.1:8000/search",
+   "title": "Ask in any language · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Ask in any language"
+  },
+  {
+   "name": "desktop_departments",
+   "url": "http://127.0.0.1:8000/departments",
+   "title": "Departments · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Departments"
+  },
+  {
+   "name": "desktop_departments_added",
+   "url": "http://127.0.0.1:8000/departments?moved=3",
+   "title": "Departments · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Departments"
+  },
+  {
+   "name": "phone_report",
+   "url": "http://127.0.0.1:8000/report",
+   "title": "Report a problem · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Report a problem"
+  },
+  {
+   "name": "phone_sent",
+   "url": "http://127.0.0.1:8000/sent/OC-GCX5-SZRK",
+   "title": "Report received · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Report received"
+  },
+  {
+   "name": "phone_track_empty",
+   "url": "http://127.0.0.1:8000/track",
+   "title": "Track my complaint · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Track my complaint"
+  },
+  {
+   "name": "phone_track_number",
+   "url": "http://127.0.0.1:8000/track?number=OC-GCX5-SZRK",
+   "title": "Track my complaint · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Track my complaint"
+  },
+  {
+   "name": "phone_results",
+   "url": "http://127.0.0.1:8000/results",
+   "title": "Results · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Results"
+  },
+  {
+   "name": "phone_ledger",
+   "url": "http://127.0.0.1:8000/ledger",
+   "title": "Model calls · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Model calls"
+  },
+  {
+   "name": "phone_login",
+   "url": "http://127.0.0.1:8000/login?next=%2Fdepartments",
+   "title": "Officer login · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Officer login"
+  },
+  {
+   "name": "phone_home",
+   "url": "http://127.0.0.1:8000/",
+   "title": "Cards · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Cards"
+  },
+  {
+   "name": "phone_home_emergency",
+   "url": "http://127.0.0.1:8000/?urgency=emergency",
+   "title": "Cards · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Cards"
+  },
+  {
+   "name": "phone_card",
+   "url": "http://127.0.0.1:8000/cards/1",
+   "title": "HSR Layout: 3 reports · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "HSR Layout: 3 reports"
+  },
+  {
+   "name": "phone_map_from_card",
+   "url": "http://127.0.0.1:8000/map?card=1",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "phone_map_all",
+   "url": "http://127.0.0.1:8000/map",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "phone_map_tapped",
+   "url": "http://127.0.0.1:8000/map",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "phone_map_issue",
+   "url": "http://127.0.0.1:8000/map?group=30&department=&urgency=",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "phone_map_emergency",
+   "url": "http://127.0.0.1:8000/map?group=&department=&urgency=emergency",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "phone_map_department",
+   "url": "http://127.0.0.1:8000/map?group=&department=Garbage&urgency=",
+   "title": "Map · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Map"
+  },
+  {
+   "name": "phone_search_empty",
+   "url": "http://127.0.0.1:8000/search",
+   "title": "Ask in any language · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Ask in any language"
+  },
+  {
+   "name": "phone_search_kachra",
+   "url": "http://127.0.0.1:8000/search",
+   "title": "Ask in any language · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Ask in any language"
+  },
+  {
+   "name": "phone_departments",
+   "url": "http://127.0.0.1:8000/departments",
+   "title": "Departments · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Departments"
+  },
+  {
+   "name": "phone_departments_added",
+   "url": "http://127.0.0.1:8000/departments",
+   "title": "Departments · One Card",
+   "horizontal_overflow_px": 0,
+   "h1": "Departments"
+  }
+ ],
+ "problems": [
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1464/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1466/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1464/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1466/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1464/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1466/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1463/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1467/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1463/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1467/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1463/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1467/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1465/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1465/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1464/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1466/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1465/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1464/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1466/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1464/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1466/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "status": 422,
+   "url": "http://127.0.0.1:8000/departments"
+  },
+  {
+   "where": "phone_",
+   "console": "error",
+   "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Content)"
+  }
+ ],
+ "notes": [],
+ "nav": {
+  "desktop_": {
+   "public": [
+    "/ledger",
+    "/login",
+    "/report",
+    "/results",
+    "/track"
+   ],
+   "officer": [
+    "/",
+    "/?department=waiting",
+    "/cards/1",
+    "/cards/10",
+    "/cards/11",
+    "/cards/12",
+    "/cards/13",
+    "/cards/15",
+    "/cards/16",
+    "/cards/17",
+    "/cards/18",
+    "/cards/2",
+    "/cards/3",
+    "/cards/30",
+    "/cards/31",
+    "/cards/32",
+    "/cards/33",
+    "/cards/34",
+    "/cards/35",
+    "/cards/36",
+    "/cards/37",
+    "/cards/38",
+    "/cards/39",
+    "/cards/4",
+    "/cards/40",
+    "/cards/5",
+    "/cards/52",
+    "/cards/54",
+    "/cards/55",
+    "/cards/57",
+    "/cards/58",
+    "/cards/6",
+    "/cards/60",
+    "/cards/62",
+    "/cards/63",
+    "/cards/64",
+    "/cards/65",
+    "/cards/68",
+    "/cards/69",
+    "/cards/7",
+    "/cards/70",
+    "/cards/73",
+    "/cards/76",
+    "/cards/8",
+    "/cards/80",
+    "/cards/81",
+    "/cards/82",
+    "/cards/83",
+    "/cards/85",
+    "/cards/86",
+    "/cards/87",
+    "/cards/9",
+    "/departments",
+    "/ledger",
+    "/map",
+    "/map?card=82",
+    "/report",
+    "/results",
+    "/search",
+    "/track"
+   ]
+  },
+  "phone_": {
+   "public": [
+    "/ledger",
+    "/login",
+    "/report",
+    "/results",
+    "/track"
+   ],
+   "officer": [
+    "/",
+    "/?department=waiting",
+    "/cards/1",
+    "/cards/10",
+    "/cards/11",
+    "/cards/12",
+    "/cards/13",
+    "/cards/15",
+    "/cards/16",
+    "/cards/17",
+    "/cards/18",
+    "/cards/2",
+    "/cards/3",
+    "/cards/30",
+    "/cards/31",
+    "/cards/32",
+    "/cards/33",
+    "/cards/34",
+    "/cards/35",
+    "/cards/36",
+    "/cards/37",
+    "/cards/38",
+    "/cards/39",
+    "/cards/4",
+    "/cards/40",
+    "/cards/5",
+    "/cards/52",
+    "/cards/54",
+    "/cards/55",
+    "/cards/57",
+    "/cards/58",
+    "/cards/6",
+    "/cards/60",
+    "/cards/62",
+    "/cards/63",
+    "/cards/64",
+    "/cards/65",
+    "/cards/68",
+    "/cards/69",
+    "/cards/7",
+    "/cards/70",
+    "/cards/73",
+    "/cards/76",
+    "/cards/8",
+    "/cards/80",
+    "/cards/81",
+    "/cards/82",
+    "/cards/83",
+    "/cards/85",
+    "/cards/86",
+    "/cards/87",
+    "/cards/9",
+    "/departments",
+    "/ledger",
+    "/map",
+    "/map?card=82",
+    "/report",
+    "/results",
+    "/search",
+    "/track"
+   ]
+  }
+ },
+ "maps": [
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 7336,
+   "markers": 3,
+   "tiles_loaded": 12,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_from_card"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 29532,
+   "markers": 13,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_all"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 9769,
+   "markers": 4,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_issue"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 20748,
+   "markers": 9,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_emergency"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 22353,
+   "markers": 10,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_department"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 7336,
+   "markers": 3,
+   "tiles_loaded": 6,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_from_card"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 29532,
+   "markers": 13,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_all"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 9769,
+   "markers": 4,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_issue"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 20748,
+   "markers": 9,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_emergency"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 22353,
+   "markers": 10,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_department"
+  }
+ ],
+ "popups": [
+  {
+   "where": "desktop_",
+   "text": "Hebbal\n23 complaints open\n1 rated emergency\nCard 5 Card 17 Card 29 Card 42 Card 53\nand 7 more cards in this area",
+   "background": "rgb(6, 48, 63)"
+  },
+  {
+   "where": "phone_",
+   "text": "Hebbal\n23 complaints open\n1 rated emergency\nCard 5 Card 17 Card 29 Card 42 Card 53\nand 7 more cards in this area",
+   "background": "rgb(6, 48, 63)"
+  }
+ ],
+ "issue_options": {
+  "desktop_": 68,
+  "phone_": 67
+ },
+ "links_checked": {
+  "desktop_": 62,
+  "phone_": 62
+ }
+}

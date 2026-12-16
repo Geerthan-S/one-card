@@ -1,0 +1,303 @@
+{
+ "problems": [
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1464/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1466/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1464/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1466/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1464/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1466/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1463/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1467/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1463/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1467/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1463/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1467/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "desktop_",
+   "failed": "https://tile.openstreetmap.org/11/1465/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1465/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1465/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1464/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1466/949.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1465/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1464/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1466/948.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1464/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "failed": "https://tile.openstreetmap.org/11/1466/950.png",
+   "why": "net::ERR_ABORTED"
+  },
+  {
+   "where": "phone_",
+   "status": 422,
+   "url": "http://127.0.0.1:8000/departments"
+  },
+  {
+   "where": "phone_",
+   "console": "error",
+   "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Content)"
+  }
+ ],
+ "maps": [
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 7336,
+   "markers": 3,
+   "tiles_loaded": 12,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_from_card"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 29532,
+   "markers": 13,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_all"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 9769,
+   "markers": 4,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_issue"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 20748,
+   "markers": 9,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_emergency"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    918,
+    538
+   ],
+   "painted_pixels": 22353,
+   "markers": 10,
+   "tiles_loaded": 15,
+   "map_size": [
+    918,
+    538
+   ],
+   "name": "desktop_map_department"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 7336,
+   "markers": 3,
+   "tiles_loaded": 6,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_from_card"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 29532,
+   "markers": 13,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_all"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 9769,
+   "markers": 4,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_issue"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 20748,
+   "markers": 9,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_emergency"
+  },
+  {
+   "canvas": true,
+   "canvas_size": [
+    341,
+    504
+   ],
+   "painted_pixels": 22353,
+   "markers": 10,
+   "tiles_loaded": 9,
+   "map_size": [
+    341,
+    504
+   ],
+   "name": "phone_map_department"
+  }
+ ],
+ "popups": [
+  {
+   "where": "desktop_",
+   "text": "Hebbal\n23 complaints open\n1 rated emergency\nCard 5 Card 17 Card 29 Card 42 Card 53\nand 7 more cards in this area",
+   "background": "rgb(6, 48, 63)"
+  },
+  {
+   "where": "phone_",
+   "text": "Hebbal\n23 complaints open\n1 rated emergency\nCard 5 Card 17 Card 29 Card 42 Card 53\nand 7 more cards in this area",
+   "background": "rgb(6, 48, 63)"
+  }
+ ]
+}
