@@ -28,7 +28,7 @@ jobs:
         run: |
           uv run python .github/browser_check/fake.py serve > server.log 2>&1 &
           for i in $(seq 30); do curl -sf http://127.0.0.1:8000/healthz && break; sleep 1; done
-          uv run python .github/browser_check/shoot.py shots | tee shoot.txt || true
+          uv run python .github/browser_check/shoot.py shots 2>&1 | tee shoot.txt || true
           cp server.log pytest.txt shoot.txt shots/ || true
       - uses: actions/upload-artifact@v4
         with:

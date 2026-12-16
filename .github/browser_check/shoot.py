@@ -74,19 +74,22 @@ def run_map(page, prefix, mobile):
     options = page.locator("#group option")
     REPORT.setdefault("issue_options", {})[prefix] = options.count()
     if options.count() > 1:
-        page.select_option("#group", index=1)
+        with page.expect_navigation():
+            page.select_option("#group", index=1)
         page.wait_for_load_state("networkidle")
         map_checks(page, f"{prefix}map_issue")
         shot(page, f"{prefix}map_issue")
     page.goto(BASE + "/map", wait_until="networkidle")
-    page.select_option("#urgency", "emergency")
+    with page.expect_navigation():
+        page.select_option("#urgency", "emergency")
     page.wait_for_load_state("networkidle")
     map_checks(page, f"{prefix}map_emergency")
     shot(page, f"{prefix}map_emergency")
     page.goto(BASE + "/map", wait_until="networkidle")
     depts = page.locator("#department option")
     if depts.count() > 2:
-        page.select_option("#department", index=2)
+        with page.expect_navigation():
+            page.select_option("#department", index=2)
         page.wait_for_load_state("networkidle")
         map_checks(page, f"{prefix}map_department")
         shot(page, f"{prefix}map_department")
@@ -109,7 +112,8 @@ def run(width, height, mobile, prefix):
         nav_public = links_on(page)
         page.fill("textarea[name=text]", "Garbage not picked up for a week near Jayanagar 4th block bus stop")
         page.select_option("select[name=area]", "Jayanagar")
-        page.click("main form button")
+        with page.expect_navigation():
+            page.click("main form button")
         page.wait_for_load_state("networkidle")
         shot(page, f"{prefix}sent")
         number = page.url.rstrip("/").split("/")[-1]
@@ -124,7 +128,8 @@ def run(width, height, mobile, prefix):
         shot(page, f"{prefix}login")
         page.fill("input[name=username]", "officer")
         page.fill("input[name=password]", "browser-check-password")
-        page.click("main form button")
+        with page.expect_navigation():
+            page.click("main form button")
         page.wait_for_load_state("networkidle")
         # Officer side
         visit(page, "/", f"{prefix}home")
@@ -140,11 +145,18 @@ def run(width, height, mobile, prefix):
         run_map(page, prefix, mobile)
         visit(page, "/search", f"{prefix}search_empty")
         page.fill("input[name=question], textarea[name=question]", "kachra nahi utha")
-        page.locator("main form button").first.click()
+        with page.expect_navigation():
+            page.locator("main form button").first.click()
         page.wait_for_load_state("networkidle")
         page.wait_for_timeout(500)
         shot(page, f"{prefix}search_kachra")
         visit(page, "/departments", f"{prefix}departments")
+        page.fill("#name", "Water supply")
+        page.fill("#text", "Restores drinking water to homes. Handles taps that run dry, low pressure and broken water pipes.")
+        with page.expect_navigation():
+            page.locator("main form button").first.click()
+        page.wait_for_load_state("networkidle")
+        shot(page, f"{prefix}departments_added")
         # every internal link found on officer pages answers
         seen = set()
         for path in ["/", "/map", "/search", "/departments", "/results", "/ledger", "/track", "/report"]:
@@ -161,7 +173,11 @@ def run(width, height, mobile, prefix):
 
 
 if __name__ == "__main__":
-    run(1280, 900, False, "desktop_")
-    run(390, 844, True, "phone_")
+    for args in [(1280, 900, False, "desktop_"), (390, 844, True, "phone_")]:
+        try:
+            run(*args)
+        except Exception as e:  # keep what was found so far
+            import traceback
+            note("problem", where=args[3], crash=traceback.format_exc()[-1500:])
     (OUT / "report.json").write_text(json.dumps(REPORT, indent=1, ensure_ascii=False))
     print(json.dumps({"problems": REPORT["problems"][:80], "maps": REPORT.get("maps"), "popups": REPORT.get("popups")}, indent=1, ensure_ascii=False))
