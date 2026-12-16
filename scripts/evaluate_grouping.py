@@ -1,6 +1,7 @@
-"""Scores grouping across languages on eval/grouping.txt, with unrelated real complaints mixed in.
+"""Scores grouping across languages, with unrelated real complaints mixed in. Needs data/corpus.jsonl for those.
 
-The limit is chosen on 20 complaints and scored on the other 20. Needs data/corpus.jsonl for the real complaints.
+Two test sets: eval/grouping.txt (one complaint in eight versions) and eval/loose.txt (one problem in six very different wordings).
+The limit is chosen on half of each and scored on the other half.
 """
 import json
 import random
@@ -18,10 +19,10 @@ ORDERS = 10
 REAL_PER_AREA = 40
 
 
-def load():
+def load(path):
     """[(complaint, language, text)]"""
     items, name = [], None
-    for line in Path("eval/grouping.txt").read_text(encoding="utf-8").splitlines():
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.startswith("== "):
             name = line[3:]
         elif line and not line.startswith("#"):
@@ -31,7 +32,18 @@ def load():
 
 
 def number(name):
-    return int(re.search(r"\d+", name)[0])
+    """The test area: translated complaints are numbered 1 to 8 within each type, loose ones share one area."""
+    found = re.search(r"\d+", name)
+    return int(found[0]) if found else 0
+
+
+def real_complaints(items):
+    """Real complaints of the five types that are not in the test, in a fixed random order."""
+    known = {t for _, _, t in items}
+    real = [r for r in map(json.loads, open("data/corpus.jsonl", encoding="utf-8"))
+            if r["source"] == "i_change_my_city" and r["label"] in DEPARTMENTS and r["text"] not in known]
+    random.Random(21).shuffle(real)
+    return real
 
 
 def group(vectors, limit):
@@ -48,7 +60,7 @@ def group(vectors, limit):
 
 
 def areas(items, vectors, real, real_vectors, one_area):
-    """Splits the test into areas: one complaint of each of the five types in eight versions, plus 40 real complaints."""
+    """Splits the test into areas, each with 40 real complaints added."""
     numbers = sorted({number(x[0]) for x in items})
     for k, n in enumerate(numbers[:1] if one_area else numbers):
         mine = [i for i, x in enumerate(items) if one_area or number(x[0]) == n]
@@ -84,6 +96,18 @@ def measure(items, vectors, real, real_vectors, limit, one_area=False):
             "recall_by_language": {k: round(float(np.mean(v)), 3) for k, v in by_language.items()}}
 
 
+def suggested(items, vectors, real_vectors):
+    """For each report, how often do the officer's three suggestions include the same problem?"""
+    hits = []
+    everything = np.vstack([vectors, real_vectors[:REAL_PER_AREA]])
+    for i, (name, _, _) in enumerate(items):
+        scores = everything @ vectors[i]
+        scores[i] = -1
+        top = [j for j in np.argsort(-scores)[:3] if scores[j] >= core.MAYBE_SAME]
+        hits.append(any(j < len(items) and items[j][0] == name for j in top))
+    return round(float(np.mean(hits)), 3)
+
+
 def nearest(items, vectors):
     """Of the other texts in a different language, is the closest one the same complaint?"""
     scores = vectors @ vectors.T
@@ -96,30 +120,38 @@ def nearest(items, vectors):
 
 def main():
     db.init()
-    items = load()
-    vectors = embed([t for _, _, t in items], "evaluation")
-    known = {t for _, _, t in items}
-    real = [r for r in map(json.loads, open("data/corpus.jsonl", encoding="utf-8"))
-            if r["source"] == "i_change_my_city" and r["label"] in DEPARTMENTS and r["text"] not in known]
-    random.Random(21).shuffle(real)
+    items, loose = load("eval/grouping.txt"), load("eval/loose.txt")
+    problems = sorted({x[0] for x in loose})
+    real = real_complaints(items)
     parts = {}
     for k, name in enumerate(("dev", "test")):
-        keep = np.array([number(x[0]) % 2 != k for x in items])
-        mine = [x for x, yes in zip(items, keep) if yes]
-        size = REAL_PER_AREA * len({number(x[0]) for x in mine})
-        others = real[k * size:(k + 1) * size]
-        parts[name] = (mine, vectors[keep], others, embed([r["text"] for r in others], "evaluation"))
-        words = word_vectors([t for _, _, t in mine] + [r["text"] for r in others])
-        parts["words_" + name] = (mine, words[:len(mine)], others, words[len(mine):])
-    words_tuned = max((measure(*parts["words_dev"], round(float(x), 2)) for x in np.arange(0.05, 0.9, 0.05)), key=lambda m: m["f1"])
-    sweep = [measure(*parts["dev"], round(float(x), 2)) for x in np.arange(0.66, 0.89, 0.02)]
-    tuned = max(sweep, key=lambda m: m["f1"])
+        others = real[k * 160:(k + 1) * 160]
+        others_vectors = core.specific(embed([r["text"] for r in others], "evaluation"))
+        for kind, mine in (("", [x for x in items if number(x[0]) % 2 != k]), ("loose_", [x for x in loose if problems.index(x[0]) % 2 == k])):
+            parts[kind + name] = (mine, core.specific(embed([t for _, _, t in mine], "evaluation")), others, others_vectors)
+            words = word_vectors([t for _, _, t in mine] + [r["text"] for r in others])
+            parts["words_" + kind + name] = (mine, words[:len(mine)], others, words[len(mine):])
+
+    def tune(prefix, limits):
+        """The limit that finds most while at least 90% of joined pairs belong together, on both dev halves.
+
+        A wrong join hides a problem; a missed one is still suggested to the officer. If nothing reaches 90%: best average F1.
+        """
+        sweep = {round(float(x), 2): [measure(*parts[prefix + kind + "dev"], round(float(x), 2)) for kind in ("", "loose_")] for x in limits}
+        safe = [x for x in sweep if min(m["precision"] for m in sweep[x]) >= 0.9]
+        best = max(safe, key=lambda x: sum(m["recall"] for m in sweep[x])) if safe else max(sweep, key=lambda x: sum(m["f1"] for m in sweep[x]))
+        return best, {x: [[m["precision"], m["recall"]] for m in ms] for x, ms in sweep.items()}
+
+    limit, sweep = tune("", np.arange(0.3, 0.61, 0.02))
+    words_limit, _ = tune("words_", np.arange(0.05, 0.9, 0.05))
     result = {"complaints": len({x[0] for x in items}), "texts": len(items), "real_per_area": REAL_PER_AREA,
-              "dev_sweep": {m["limit"]: [m["precision"], m["recall"], m["f1"]] for m in sweep},
-              "test": measure(*parts["test"], tuned["limit"]),
-              "test_all_in_one_area": measure(*parts["test"], tuned["limit"], one_area=True),
-              "closest_is_same_complaint": nearest(items, vectors),
-              "word_matching_test": measure(*parts["words_test"], words_tuned["limit"])}
+              "loose_problems": len(problems), "loose_texts": len(loose), "dev_sweep_translated_then_loose": sweep,
+              "test": measure(*parts["test"], limit), "loose_test": measure(*parts["loose_test"], limit),
+              "test_all_in_one_area": measure(*parts["test"], limit, one_area=True),
+              "loose_suggested": suggested(*parts["loose_test"][:2], parts["loose_test"][3]),
+              "closest_is_same_complaint": nearest(items, core.specific(embed([t for _, _, t in items], "evaluation"))),
+              "word_matching_test": measure(*parts["words_test"], words_limit),
+              "word_matching_loose_test": measure(*parts["words_loose_test"], words_limit)}
     Path("results_grouping.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
 

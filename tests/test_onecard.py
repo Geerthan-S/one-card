@@ -1,3 +1,5 @@
+import os
+
 import httpx
 import numpy as np
 import pytest
@@ -21,6 +23,11 @@ def client(tmp_path, monkeypatch):
     for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY, **OFFICER}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
+    if os.environ.get("TEST_DATABASE_URL"):  # run the same tests on Postgres; wipes that database
+        monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+        db._ready.discard(os.environ["TEST_DATABASE_URL"])
+        with db.connect() as con:
+            con.execute("DROP TABLE IF EXISTS attempts, model_calls, vector_cache, tracking, corrections, flags, complaints, cards, departments")
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     auth._failures.clear()
@@ -111,7 +118,7 @@ def test_typed_tamil_is_read_in_tamil_script(client, monkeypatch):
     sent = []
     monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
     core.add_complaint("Moonu naala thanni varala", "Domlur")
-    assert sent == [*urgency.EXAMPLE_TEXTS, "மூனு நால தன்னி வரல"]  # first report: the urgency examples ride along
+    assert sent == [*urgency.EXAMPLE_TEXTS, "மூணு நாளா தண்ணி வரல"]  # first report: the urgency examples ride along
     assert core.cards()[0]["reports"][0]["text"] == "Moonu naala thanni varala"
     assert not core.looks_tamil("There is no water in our street for three days")
     assert not core.looks_tamil("Hamari gali mein teen din se paani nahi aa raha")
@@ -144,7 +151,7 @@ def test_alert_needs_many_new_reports_in_two_scripts(client):
         for day in range(2, 8):
             for _ in range(6):
                 con.execute("""INSERT INTO complaints(card_id, text, script, vector, created)
-                    SELECT card_id, text, script, vector, datetime('now', ?) FROM complaints WHERE id=1""", (f"-{day} days",))
+                    SELECT card_id, text, script, vector, ? FROM complaints WHERE id=1""", (db.ago(days=day),))
     assert core.alerts() == []
 
 
@@ -176,7 +183,7 @@ def test_big_vague_card_does_not_attract_more():
 
 
 def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
-    close = {"no water": [1, 0], "dry taps": [.7, .714]}  # alike, but under the limit
+    close = {"no water": [1, 0], "dry taps": [.35, .937]}  # alike, but under the limit
     monkeypatch.setattr(embed, "request_vectors", lambda texts, key: [close.get(t, [0, -1]) for t in texts])
     a, b = core.add_complaint("no water", "Domlur"), core.add_complaint("dry taps", "Domlur")
     far = core.add_complaint("no water", "Hebbal")
@@ -189,3 +196,23 @@ def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
     assert client.post(f"/cards/{a}/department", data={"department": 1}).status_code == 200
     assert core.cards("cards.id=?", (a,))[0]["department"] == "Water"
     assert client.post(f"/cards/{a}/department", data={"department": 99}).status_code == 404
+
+
+def test_average_complaint_is_taken_away_before_grouping(monkeypatch):
+    """Two reports that share only what every complaint shares must not look alike."""
+    monkeypatch.setattr(core, "COMMON", np.array([0.6, 0.8, 0], np.float32))
+    a, b = embed.unit(np.array([[0.6, 0.8, 0.3], [0.6, 0.8, -0.3]], np.float32))
+    assert a @ b > 0.8  # raw: almost the same
+    assert core.specific(a) @ core.specific(b) < 0  # without the shared part: opposite
+
+
+def test_saved_average_complaint_is_a_real_vector():
+    common = np.load(core.Path(core.__file__).parent / "common.npy")
+    assert common.ndim == 1 and len(common) > 100 and np.isfinite(common).all()
+
+
+def test_one_sender_cannot_flood(client):
+    codes = [client.post("/report", data={"text": f"no water {i}", "area": "Domlur"}).status_code for i in range(31)]
+    assert codes == [200] * 30 + [429]
+    with db.connect() as con:
+        assert "testclient" not in con.execute("SELECT sender FROM attempts").fetchone()[0]

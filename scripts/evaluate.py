@@ -18,6 +18,8 @@ DEPARTMENTS = {
     "Fogging (Mosquito Menace) Or Pest Control": "Controls mosquitoes and pests. Sprays and fogs areas where mosquitoes breed.",
 }
 PER_TYPE = 140
+# Real types that none of the five departments handles: these should wait for an officer.
+NO_DEPARTMENT = ["Regular Water Supply", "Regular Supply Of Electricity", "Noise Pollution", "Riding Without A Helmet"]
 
 
 def word_vectors(texts):
@@ -46,21 +48,28 @@ def routing(items, limit=None):
 
 def main():
     db.init()
-    by_type = {t: [] for t in DEPARTMENTS}
+    by_type = {t: [] for t in [*DEPARTMENTS, *NO_DEPARTMENT]}
     for line in open("data/corpus.jsonl", encoding="utf-8"):
         r = json.loads(line)
         if r["source"] == "i_change_my_city" and r["label"] in by_type:
             by_type[r["label"]].append(r["text"])
-    real = [(t, x) for t, xs in by_type.items() for x in random.Random(2).sample(xs, min(PER_TYPE, len(xs)))]
+    real = [(t, x) for t in DEPARTMENTS for xs in [by_type[t]] for x in random.Random(2).sample(xs, min(PER_TYPE, len(xs)))]
     random.Random(3).shuffle(real)
     half = len(real) // 2
-    _, top, _ = routing(real[:half])
-    fit = round(float(np.quantile(top, 0.05)), 2)  # the limit that lets 95% of real civic complaints through
+    homeless = [x for t in NO_DEPARTMENT for x in random.Random(2).sample(by_type[t], min(PER_TYPE, len(by_type[t])))]
+    random.Random(3).shuffle(homeless)
+    closest = (embed(homeless, "evaluation") @ embed(list(DEPARTMENTS.values()), "evaluation").T).max(1)
+    middle = len(homeless) // 2
+    best, top, truth = routing(real[:half])
+    # The limit that is best on average at sending the right ones and holding back the ones with no department
+    fit = max((round(float(x), 2) for x in np.arange(0.5, 0.76, 0.01)),
+              key=lambda x: ((best == truth) & (top >= x)).mean() + (closest[:middle] < x).mean())
     test = real[half:]
     words = word_vectors([t for _, t in test] + list(DEPARTMENTS.values()))
     by_words = (words[:len(test)] @ words[len(test):].T).argmax(1)
     result = {
-        "dev": half, "test": len(real) - half,
+        "dev": half, "test": len(real) - half, "no_department_test": len(homeless) - middle,
+        "held_back_current": float((closest[middle:] < core.DEPARTMENT_FIT).mean()), "held_back_tuned": float((closest[middle:] < fit).mean()),
         "word_matching_accuracy": float((by_words == np.array([list(DEPARTMENTS).index(t) for t, _ in test])).mean()),
         "routing_current": routing(real[half:], core.DEPARTMENT_FIT), "routing_tuned": routing(real[half:], fit),
     }

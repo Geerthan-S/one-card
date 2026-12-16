@@ -321,7 +321,8 @@ def scores(rows, vector_of, limit=None):
                 "top1_to_hindi": None if to_hi is None else round(to_hi, 3),
                 "score": round(sum(parts) / len(parts), 3),
                 "twin_above_limit": round(
-                    above(v, en if code != "en" else hi, limit), 3
+                    # The app compares vectors with the average complaint taken away (core.specific), so this does too.
+                    above(core.specific(v), core.specific(en if code != "en" else hi), limit), 3
                 ),
             }
     return out

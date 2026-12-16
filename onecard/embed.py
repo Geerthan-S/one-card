@@ -6,7 +6,7 @@ import time
 import httpx
 import numpy as np
 
-from onecard.db import connect
+from onecard.db import connect, now
 
 
 URL = "https://api-3cf4b59f.bharatgen.com/v1/embeddings"
@@ -65,8 +65,8 @@ def call_model(texts, purpose, key):
         if cap is not None and calls_today(con) >= cap:
             raise DailyCapReached(f"Today's limit of {cap} Param 2 calls is used up, so new text cannot be read until "
                                   "midnight India time. Nothing was saved. Please try again tomorrow.")
-        row = con.execute("INSERT INTO model_calls(purpose, texts, ms, result) VALUES(?,?,0,'sent')",
-                          (purpose, len(texts))).lastrowid
+        row = con.execute("INSERT INTO model_calls(created, purpose, texts, ms, result) VALUES(?,?,?,0,'sent') RETURNING id",
+                          (now(), purpose, len(texts))).fetchone()[0]
     vectors, result, start = None, "ok", time.monotonic()
     try:
         vectors = np.asarray(request_vectors(texts, key), np.float32)
@@ -120,6 +120,6 @@ def embed(texts, purpose):
             raise ModelUnavailable(f"Param 2 did not answer ({result}). Nothing was saved. Please try again.")
         vectors = unit(vectors)
         with connect(write=True) as con:
-            con.executemany("INSERT OR IGNORE INTO vector_cache VALUES(?,?)", [(k, v.tobytes()) for k, v in zip(batch, vectors)])
+            con.executemany("INSERT INTO vector_cache VALUES(?,?) ON CONFLICT DO NOTHING", [(k, v.tobytes()) for k, v in zip(batch, vectors)])
         found.update(zip(batch, vectors))
     return np.stack([found[k] for k in keys])

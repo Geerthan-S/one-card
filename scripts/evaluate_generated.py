@@ -45,6 +45,7 @@ def cards_in_order(vectors, order, limit):
 
 def grouping(rows, vectors, limit=core.SAME_INCIDENT, orders=ORDERS):
     """Pair precision and recall inside each area, averaged over several arrival orders."""
+    vectors = core.specific(np.asarray(vectors))  # the app's joining rule compares vectors without the average complaint
     by_area = {}
     for i, r in enumerate(rows):
         by_area.setdefault(r["area"], []).append(i)

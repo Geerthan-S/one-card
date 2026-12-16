@@ -50,7 +50,7 @@ def main():
     with db.connect(write=True) as con:
         for i, (report,) in enumerate(con.execute("SELECT id FROM complaints ORDER BY id").fetchall()):
             minutes = pick.randint(0, 8 * 1440) if i < REAL else pick.randint(0, 600)
-            con.execute("UPDATE complaints SET created=datetime('now', ?) WHERE id=?", (f"-{minutes} minutes", report))
+            con.execute("UPDATE complaints SET created=? WHERE id=?", (db.ago(minutes=minutes), report))
     print(len(core.cards()), "cards;", [(a["reports"], a["usual"], a["areas"]) for a in core.alerts()])
 
 

@@ -1,16 +1,22 @@
 {% extends "base.html" %}{% block title %}Results{% endblock %}
 {% macro pc(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
-{% block main %}<h2>Sending to the right department</h2>
-<p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
-<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>
+{% block main %}<h2>The right department</h2>
+<div class="scroll"><table><tr><th>On real Bengaluru complaints</th><th>One Card (Param 2)</th><th>Word matching, no AI</th></tr>
+<tr><td>Closest department is the right one ({{ routing.test }} complaints, 5 departments)</td><td><strong>{{ pc(routing.routing_current.accuracy_no_limit) }}</strong></td><td>{{ pc(routing.word_matching_accuracy) }}</td></tr>
+<tr><td>Right, when the app sends a complaint (it sends {{ pc(routing.routing_current.sent) }})</td><td><strong>{{ pc(routing.routing_current.right_when_sent) }}</strong></td><td></td></tr>
+{% if routing.no_department_test %}<tr><td>Held back for an officer when no department fits ({{ routing.no_department_test }} complaints)</td><td><strong>{{ pc(routing.held_back_current) }}</strong></td><td></td></tr>{% endif %}</table></div>
+<p>The rest wait for an officer. Five departments described in two sentences each; a full city list would score lower.</p>
 <h2>Speed</h2>
 {% include "_speed.html" %}
 <p>Timed by the app itself for every report: no number here is estimated. It depends on the network to Param 2 and on this server, so it changes from run to run.</p>
-<h2>Grouping across languages</h2>
-<p>{{ grouping.complaints }} real Bengaluru complaints in 8 versions each. Each test area also holds {{ grouping.real_per_area }} other real complaints. The limit was chosen on half and scored on the other half.</p>
-<div class="scroll"><table><tr><th>Test</th><th>Pairs on one card that belong together</th><th>Pairs that belong together and share a card</th></tr>
-<tr><td>Like the app: only reports from one area can join</td><td>{{ pc(grouping.test.precision) }}</td><td>{{ pc(grouping.test.recall) }}</td></tr>
-<tr><td>Stress test: many similar complaints in one area</td><td>{{ pc(grouping.test_all_in_one_area.precision) }}</td><td>{{ pc(grouping.test_all_in_one_area.recall) }}</td></tr></table></div>
+<h2>Same problem, different languages: one card?</h2>
+<div class="scroll"><table><tr><th>Test</th><th></th><th>Joined pairs that belong together</th><th>Matching pairs found</th></tr>
+<tr><td rowspan="2">One real Bengaluru complaint in 8 versions</td><td><strong>One Card (Param 2)</strong></td><td><strong>{{ pc(grouping.test.precision) }}</strong></td><td><strong>{{ pc(grouping.test.recall) }}</strong></td></tr>
+<tr><td>Word matching, no AI</td><td>{{ pc(grouping.word_matching_test.precision) }}</td><td>{{ pc(grouping.word_matching_test.recall) }}</td></tr>
+{% if grouping.loose_test %}<tr><td rowspan="2">One problem in 6 very different wordings</td><td><strong>One Card (Param 2)</strong></td><td><strong>{{ pc(grouping.loose_test.precision) }}</strong></td><td><strong>{{ pc(grouping.loose_test.recall) }}</strong></td></tr>
+<tr><td>Word matching, no AI</td><td>{{ pc(grouping.word_matching_loose_test.precision) }}</td><td>{{ pc(grouping.word_matching_loose_test.recall) }}</td></tr>{% endif %}
+<tr><td>Stress test: many similar complaints in one area</td><td><strong>One Card (Param 2)</strong></td><td>{{ pc(grouping.test_all_in_one_area.precision) }}</td><td>{{ pc(grouping.test_all_in_one_area.recall) }}</td></tr></table></div>
+<p>Each test area also holds {{ grouping.real_per_area }} unrelated real complaints. Before comparing, the average complaint is taken away from each vector, so that what all complaints share does not count as a match. The limit was chosen on half of each set and scored on the other half.{% if grouping.loose_texts %} The different-wordings test is small: {{ grouping.loose_texts }} reports, half used for tuning, and on its tuning half fewer matches were found, so treat its score as a rough guide.{% endif %}</p>
 {% set real = grouping.test.recall_by_language %}{% set gen = generated.grouping.recall_by_language if generated else {} %}
 <h3>By language: India's ten most spoken first</h3>
 <p>Share of matching reports found on the same card (like the app). First column: real Bengaluru complaints translated by an AI tool, not complaints written by people in that language. Generated set: see below.</p>

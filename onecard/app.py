@@ -1,6 +1,5 @@
 import json
 import os
-import sqlite3
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,7 +11,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import auth, core, db, embed
+from onecard import auth, core, db, embed, guard
 from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
 
@@ -25,7 +24,7 @@ async def lifespan(_):
     yield
 
 
-app = FastAPI(title="One Card", lifespan=lifespan)
+app = FastAPI(title="One Card", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
@@ -86,7 +85,7 @@ def login(request: Request, username: Annotated[str, Form(max_length=100)], pass
           next: Annotated[str, Form(max_length=500)] = "/"):
     client = request.client.host if request.client else "unknown"
     target, ready = auth.safe_next(next), auth.settings() is not None
-    if auth.too_many_failures(client):
+    if auth.too_many_failures(client) or guard.too_many(request, "login", 20):
         error, status = "Too many wrong tries. Please wait 15 minutes.", 429
     elif not ready:
         error, status = "Officer login is not set up on this server yet.", 503
@@ -174,7 +173,7 @@ def join(card_id: int, other: Annotated[int, Form()]):
 def choose_department(card_id: int, department: Annotated[int, Form()]):
     try:
         core.set_department(card_id, department)
-    except sqlite3.IntegrityError:
+    except db.IntegrityError:
         raise HTTPException(404, "No such department")
     return RedirectResponse(f"/cards/{card_id}", 303)
 
@@ -205,6 +204,8 @@ def report(request: Request, text: Annotated[str, Form(max_length=2000)], area: 
         error = "Please describe the problem."
     elif area not in core.AREAS:
         error = "Please choose an area from the list."
+    elif guard.too_many(request, "report", 30):
+        error, status = "Too many reports from this connection. Please wait 10 minutes.", 429
     else:
         try:
             return RedirectResponse(f"/sent/{core.file_complaint(text, area)[1]}", 303)
@@ -309,7 +310,7 @@ def new_department(request: Request, name: Annotated[str, Form(max_length=80)], 
     else:
         try:
             return RedirectResponse(f"/departments?moved={core.add_department(name, text)}", 303)
-        except sqlite3.IntegrityError:
+        except db.IntegrityError:
             error = "A department with this name already exists."
         except ModelUnavailable as e:
             error, status = str(e), 503

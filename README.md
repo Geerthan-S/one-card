@@ -2,13 +2,21 @@
 
 Complaints about the same local problem, written in different Indian languages, become one card an officer can act on.
 
-Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding alone**. Ready to host on Railway or Vercel ([deploy guide](docs/deploy.md)). Every number on this page comes from a results file in this repo.
+Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding alone**. Ready to host on Vercel with Postgres (Neon), or Railway ([deploy guide](docs/deploy.md)). Every number on this page comes from a results file in this repo.
+
+Ten people report the same water cut in six languages. The office sees ten problems. One Card shows one.
+
+| | One Card (Param 2) | Word matching, no AI |
+|---|---|---|
+| One real complaint in 8 versions: matching pairs found / joined pairs that belong together | **99% / 90%** | 4% / 8% |
+| One problem in 6 very different wordings: same two measures (small test, see [Scores](#scores)) | **91% / 100%** | 2% / 15% |
+| Right department for a real complaint | **91%** | 74% |
 
 ## What One Card and Param 2 can do
 
 - **Send a complaint to the right department with no training.** On 306 real Bengaluru complaints, Param 2 put **91%** closest to the right one of five departments, each described in just two sentences. Plain word matching gets 74%. (`results.json`)
-- **Put the same problem on one card across languages.** On AI translations of real complaints in eight versions, grouping reaches **94% precision and 91% recall**. Plain word matching gets 9% and 4%, because it cannot match across scripts. (`results_grouping.json`)
-- **Hold up in Indian scripts.** Recall is 90% to 94% for English, Hindi, Bengali, Telugu, Tamil and Kannada, and 90% for Hindi typed in English letters.
+- **Put the same problem on one card across languages, even in different words.** On AI translations of real complaints in eight versions, **99% of matching pairs** are found and 90% of joined pairs belong together. On a small set of one problem in six very different wordings, 91% are found with no wrong joins. Plain word matching finds 4% and 2%, because it cannot match across scripts. (`results_grouping.json`)
+- **Hold up in Indian scripts.** Recall is 99% for English, Hindi, Bengali, Telugu, Tamil and Kannada, and for Hindi and Tamil typed in English letters (AI translations, so easier than real reports).
 - **Find the same complaint in another language.** For seven of the eight versions, the closest text in another language was the same complaint every time (100%).
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
@@ -33,7 +41,7 @@ India's complaints come in many languages, but a city office works one queue per
 
 - **Citizens write in their own language.** The form asks "What is wrong?" in India's ten most spoken languages first (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam), and Hindi or Tamil typed in English letters is accepted too (typed Tamil matches worst; see Limitations).
 - **Param 2 sends each report to a department.** It compares the report with each department's two-sentence description; a report that fits none waits instead of going to the wrong desk.
-- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (91% recall on AI translations of real complaints, `results_grouping.json`).
+- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (99% of matching pairs found on AI translations of real complaints, `results_grouping.json`).
 - **Each department sees its own queue.** The officer dashboard filters open cards by department, plus a "Waiting for a department" list, with early warnings at the top.
 - **Officers can search in their own language.** A word search for "kachra" misses reports in Tamil, Marathi or English. Ask in any language finds them with one question (see below).
 
@@ -53,14 +61,14 @@ India's complaints come in many languages, but a city office works one queue per
 ## How it works
 
 1. A citizen reports a problem in any language and picks an area. Phone numbers, email addresses and @handles are removed first.
-2. Param 2 Embedding turns the text into one vector.
+2. Param 2 Embedding turns the text into one vector. For grouping we subtract the average complaint (`onecard/common.npy`), so that what all complaints share does not count as a match.
 3. The report joins the open card in the same area whose reports are most similar on average, or starts a new one.
 4. A new card goes to the department whose two-sentence description is closest, or waits if none fits. Adding a department moves the waiting cards that fit it.
 5. The report gets an **urgency**: emergency if it holds a danger word (fire, live wire, gas leak, injured and others; `onecard/urgency.py`), otherwise routine, urgent or emergency by which of 30 example sentences its vector is closest to. A card takes its most pressing report's urgency. Both the words and the examples were written by an AI tool (Claude) and no native speaker has checked them.
 6. Officers log in, then see the cards, emergencies first and then by size, on a map of Bengaluru wards, and can mark a card as fixed. They can filter by urgency and by department, join cards the app suggests as the same problem, move a wrong report to its own card, and change the department.
 7. An **early warning** appears when a problem gets at least 5 reports in a day, in at least two scripts, and at least three times its usual day. It looks across areas. These numbers are our choice and have not been tested on real outbreaks.
 
-**Tamil typed in English letters** is first turned into rough Tamil script by fixed spelling rules (`onecard/tamil.py`, no model), because Param 2 matches it much better that way. Cards always show the original text.
+**Tamil typed in English letters** is first turned into rough Tamil script by fixed spelling rules (`onecard/tamil.py`, no model), because Param 2 matches it much better that way. Common English words stay in English, and about 60 everyday Tamil words have their correct spelling listed. Cards always show the original text.
 
 The two similarity limits are in `onecard/core.py`.
 
@@ -96,7 +104,8 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it | Its description | 1 |
 | An officer searches on Ask in any language | `core.search`, purpose `search` | Find the stored reports closest in meaning to the question | The officer's question, with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules. Stored reports are not sent: their saved vectors are reused | 1 per new question; 0 for a repeated one |
 | `scripts/evaluate.py` is run | purpose `evaluation` | Routing score | Test complaints and department descriptions | 1 for every 32 texts |
-| `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions and other real complaints | 1 for every 32 texts |
+| `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions, the different-wordings set and other real complaints | 1 for every 32 texts |
+| `scripts/build_common.py` is run | purpose `evaluation` | Rebuild the average complaint (`onecard/common.npy`) that grouping subtracts; already saved in the repo, so only needed to remake it | 320 real complaints the grouping test never uses | 1 for every 32 texts: 10 |
 | `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on the 50 generated test complaints | Those complaints and department descriptions | 1 for every 32 texts |
 | `scripts/sample_data.py` is run | purposes `sample data`, `department`, `complaint` | Demo data | Sample complaints, then department descriptions | 1 for every 32 complaints, 1 for each department |
 | `scripts/check_drains.py` is run | purpose `drain check` | Check that drain complaints go to Drains and "no water" reports wait for the water department | Six generated drain complaints, the ten sample "no water" reports and the demo department descriptions | 1 |
@@ -106,7 +115,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count.
 
-During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged). We also ran comparison scripts that are not in this repo, through the same logged code, to choose the spelling rules and the joining rule.
+During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged). We also ran comparison scripts that are not in this repo, through the same logged code, to choose the spelling rules, the joining rule and the department limit, and rehearsed the demo with made-up reports.
 
 The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
@@ -117,10 +126,10 @@ Opening the map loads map pictures from OpenStreetMap. No report text is sent th
 Only what this project measured or saw while building it. Where we did not measure something, we say so.
 
 - **Input.** Plain text, sent as it is, up to 32 texts a request, with no instruction in front of the text. Each vector we got back had 2,048 numbers (seen in the API replies on 16 Dec). We scale vectors to length 1 and compare them by dot product. We did not test an instruction in front of the text, or shorter vectors: not measured.
-- **Two sentences are enough to route.** With each department described in two sentences and no training, 91% of 306 real Bengaluru complaints were closest to the right department, against 74% for plain word matching (`results.json`). With a limit of 0.60, 94% were sent to a department and 94% of those were right; at 0.57, 97% were sent and 94% of those right.
-- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 92.5% for Tamil typed in English letters. Grouping reached 94% precision and 91% recall; plain word matching got 9% and 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
-- **Script matters for typed Tamil, less for typed Hindi.** Hindi typed in English letters reached 90% recall with no help. Tamil typed in English letters reached only 76%. Turning it into rough Tamil script with fixed spelling rules first (no model) raised its closest-match rate from 80% to 92.5%.
-- **Unrelated civic complaints still score high, so the joining limit must be high.** On the dev half, joining at 0.70 gave 51% precision, at 0.80 95%, and at 0.84 99% with lower recall. We use 0.80. When 20 similar complaints share one area, precision drops to 84%: two different problems on one street are the hard case.
+- **Two sentences are enough to route.** With each department described in two sentences and no training, 91% of 306 real Bengaluru complaints were closest to the right department, against 74% for plain word matching (`results.json`). With the limit of 0.62 (chosen to also hold back complaints that fit no department), 90% were sent and 95% of those were right, and 95% of 276 complaints that fit none were held back.
+- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 95% for Tamil typed in English letters. Grouping found 99% of matching pairs, and 90% of joined pairs belonged together; plain word matching found 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
+- **Script matters for typed Tamil, less for typed Hindi.** Hindi typed in English letters matched with no help. Tamil typed in English letters matched worst (76% recall on an earlier setup). Turning it into rough Tamil script with fixed spelling rules and a list of about 60 everyday words (no model) raised it; the list was written by the same AI tool that wrote the test, so the newer score is flattering.
+- **Unrelated civic complaints already look about 60% alike, so take away what they share.** With raw vectors the joining limit had to be 0.80, and the same problem in very different words was found only 19% of the time. Subtracting the average complaint (`onecard/common.npy`, from 320 real complaints the test never uses) lets a limit of 0.42 find 91% on that small set. The cost: when 20 similar complaints share one area, 65% of joined pairs belong together (84% with the old rule). Two different problems on one street are the hard case, and officers can split cards.
 - **Compare with every report on a card, not with the card's average vector.** With the average vector, big mixed cards looked similar to everything and pulled in 16 unrelated complaints on sample data. Comparing with the card's reports one by one and averaging the scores fixed it.
 - **Speed.** During the build, a call took about 0.75 seconds (our run notes, used to plan the scoring runs, not a benchmark), and batches of up to 32 texts worked. The app now times every report and every call itself and shows complaints handled per second on the dashboard and the Results page. How time grows with batch size: not measured.
 - **Not measured yet:** scores on complaints people wrote in Indian languages, how often the urgency rating is right, and how department wording changes routing (the drains check, `scripts/check_drains.py`, has not been run with Param 2).
@@ -153,21 +162,21 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** Both are labelled everywhere they appear, and translations of one text are expected to be easier than real reports, which we say next to the scores.
 **Fix:** Have one native speaker per language check them, and replace any line that does not read like a real complaint.
 
-**Limitation:** Tamil typed in English letters has the lowest recall, **76%**.
-**What we did:** Fixed spelling rules (`onecard/tamil.py`, no model) turn it into Tamil script first, which raised the closest-match rate from 80% to 92.5%.
+**Limitation:** Tamil typed in English letters matches worst (76% recall on an earlier setup; 85% on very different wordings now).
+**What we did:** Fixed spelling rules and about 60 listed everyday words (`onecard/tamil.py`, no model) turn it into Tamil script first. The same AI tool wrote the list and the test, so the newer scores are flattering.
 **Fix:** Add spelling rules checked by native speakers, and test them on real typed-Tamil messages.
 
 **Limitation:** We changed the grouping test and rule after seeing scores, so the test half was not fully unseen.
-**What we did:** The rule and the limit (0.80) were chosen on the other half only, and we report the test half.
+**What we did:** The rule and the limit (0.42) were chosen on the tuning halves only, and we report the test halves.
 **Fix:** Score once on a fresh real set that nobody has looked at, before any more tuning.
 
 **Limitation:** Routing was scored on five clear complaint types only, so a full city list would score lower.
 **What we did:** We used the type recorded in the city's own data as the right answer, and compared with plain word matching.
 **Fix:** Score on the city's full list of complaint types, with one two-sentence description per department.
 
-**Limitation:** The department limit (0.60) is a first guess. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department.
+**Limitation:** The department limit (0.62) was chosen on a dev half of real complaints from five departments only. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department.
 **What we did:** The demo now has a Drains department whose wording leaves out the word "water", checked in tests with a stand-in for the model.
-**Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit on a dev half of real complaints.
+**Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit again on the city's full list of departments.
 
 **Limitation:** How often the urgency rating is right is not measured. The danger words and the 30 example sentences were written by an AI tool (Claude), and a danger word makes a report an emergency even in a sentence like "accident-prone road".
 **What we did:** Each report shows why it got its rating (the danger word, or which examples were closest and how close), and emergencies only change the order of the dashboard; nothing is hidden or closed.
@@ -427,20 +436,20 @@ The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Te
 
 | Language | Grouping test on AI translations of real complaints (recall) | Generated set |
 |---|---|---|
-| Hindi | 94% | 9 messages, not scored yet |
-| Hindi typed in English letters | 90% | included above |
-| Bengali | 94% | 5, not scored yet |
+| Hindi | 99% | 9 messages, not scored yet |
+| Hindi typed in English letters | 99% | included above |
+| Bengali | 99% | 5, not scored yet |
 | Marathi | not tested yet | 7, not scored yet |
-| Telugu | 93% | 5, not scored yet |
-| Tamil | 90% | 5, not scored yet |
-| Tamil typed in English letters | **76%** | included above |
+| Telugu | 99% | 5, not scored yet |
+| Tamil | 99% | 5, not scored yet |
+| Tamil typed in English letters | 99% (85% on very different wordings) | included above |
 | Gujarati | not tested yet | 4, not scored yet |
 | Urdu | not tested yet | 4, not scored yet |
-| Kannada | 94% | 5, not scored yet |
+| Kannada | 99% | 5, not scored yet |
 | Odia | not tested yet | 3, not scored yet |
 | Malayalam | not tested yet | 3, not scored yet |
 
-The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 94%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The Results page shows the same table and fills in the generated column once `scripts/evaluate_generated.py` has run.
+The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 99%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The Results page shows the same table and fills in the generated column once `scripts/evaluate_generated.py` has run.
 
 ## Language coverage
 
@@ -463,7 +472,7 @@ Why the gap: most city and state grievance portals publish counts and categories
 
 **The 22 scheduled languages and English.** This test checks whether Param 2 matches the same sentence across all of them: each sentence should find its own English and Hindi translation among the others (top-1). It uses only real sentences that people translated by hand, from public sets: **IN22-Gen** (AI4Bharat, CC BY 4.0, all 22) and, where IN22 is not downloaded, **FLORES-200** (Meta AI, CC BY-SA 4.0, 19 of the 22: no Bodo, Dogri or Konkani). They are general text, not civic complaints. **Nothing in this test was written by an AI tool**, and no generated sentences are used: real public data exists for all 22, so none was needed.
 
-India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (0.8), so the app would put them on one card. The limit was not changed for this test.
+India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (0.42, after taking away the average complaint as the app does), so the app would put them on one card. The limit was not changed for this test.
 
 A language shows a score only once it has been measured. Until the Mac run, every row says "waiting for data": the cloud could not reach Hugging Face or Meta's download server, so the data is downloaded on the Mac (`docs/languages_waiting.md`). The script, `scripts/score_22_languages.py`, rewrites the table below from `results_languages.json`, sorted by score.
 
@@ -499,26 +508,43 @@ No language scored yet: the data waits for the Mac.
 
 Notes on where Param 2 is weak are added here after the Mac run, from the measured scores only.
 
-## Routing score
+## Put it online (Vercel)
 
-On 306 real Bengaluru complaints, nearly all in English (`scripts/evaluate.py`, numbers in `results.json`): **91% closest to the right department** out of five, each described in two sentences. With the current limit, 94% of complaints are sent to a department and 94% of those are right. Plain word matching without any model (TF-IDF) gets 74%. The right answer is the type recorded in the city data. Complaints were picked from five clear types only, so a full city list would score lower.
+Vercel keeps no files, so the app uses Postgres when `DATABASE_URL` is set. Officer pages stay locked until `OFFICER_PASSWORD` (12+ characters) and `SESSION_SECRET` (32+ characters) are set. Set `PARAM_API_KEY`, `OFFICER_PASSWORD`, `SESSION_SECRET` and `DATABASE_URL` in the Vercel project, never in this repo. Without `DATABASE_URL` the app falls back to a SQLite file, which on Vercel lives in /tmp and is lost on restart. Step by step: [docs/deploy.md](docs/deploy.md). Add `SAMPLE_DATA=1` while it shows demo data.
 
-## Grouping score
+Citizens can report without logging in. One connection can send 30 reports in 10 minutes and try the password 20 times (10 per server instance); its address is kept only as a keyed hash, for a day at most.
 
-40 real Bengaluru complaints, eight of each of five types, each in eight versions: English (the original), Tamil, Hindi, Telugu, Bengali, Kannada, and Hindi and Tamil typed in English letters (`eval/grouping.txt`, `scripts/evaluate_grouping.py`, `results_grouping.json`). Each test area also holds 40 other real complaints. The limit, 0.80, was chosen on 20 complaints and scored on the other 20.
+To run the tests on Postgres too (this wipes the database): `TEST_DATABASE_URL=... uv run pytest`.
 
-| On the 20 test complaints | Precision | Recall |
+## Limits
+
+- Similar problems in one area can land on one card, and some reports still start their own. The officer gets suggestions and can join or split cards.
+- Names and street addresses inside a report are not masked.
+- Cards show the script a report is written in, not its language.
+- All officers share one login.
+
+## Scores
+
+`results.json` and `results_grouping.json` hold all numbers. Every limit was chosen on one half of the data and scored on the other.
+
+**Department** (`scripts/evaluate.py`). 306 real Bengaluru complaints, nearly all in English, five departments described in two sentences each. 91% are closest to the right one. The app sends 90% of them, and 95% of those go to the right place. Of 276 real complaints that none of the five departments handles, 95% are held back for an officer. The right answer is the type recorded in the city data. A full city list of departments would score lower.
+
+**Grouping** (`scripts/evaluate_grouping.py`). Two sets, each with 40 unrelated real complaints added to every area:
+
+| Test half | Joined pairs that belong together | Matching pairs found |
 |---|---|---|
-| Like the app: one complaint of each type per area, plus 40 others | 94% | 91% |
-| Stress test: all 20 in one area, plus 40 others | 84% | 87% |
+| 20 real complaints, each in 8 versions (`eval/grouping.txt`) | 90% | 99% |
+| 3 problems, each in 6 very different wordings (`eval/loose.txt`) | 100% | 91% |
+| Stress test: all 20 complaints in one area | 65% | 94% |
 
-Precision: of the pairs put on one card, how many belong together. Recall: of the pairs that belong together, how many share a card. Pairs of two "other" complaints are left out, because nobody has marked which of them match.
+The limit is the one that finds most while at least 90% of joined pairs belong together on both tuning halves. A missed match is still offered to the officer: in the second set, the top three suggestions always included one.
 
-- Recall is 90% to 94% for English and the five Indian scripts, 90% for Hindi typed in English letters and **76% for Tamil typed in English letters**.
-- Plain word matching without any model (TF-IDF, limit chosen the same way) scores 9% precision and 4% recall, because it cannot match across scripts.
-- For seven of the eight versions, the closest text in another language was always the same complaint. For typed Tamil it was 92.5% (80% before the spelling rules).
-- **The translations were written by an AI tool (Claude)**, which also wrote the typed-Tamil spelling rules. No native speaker has checked them. Translations of one text are more alike than reports by different people, so real scores would probably be lower.
-- **We changed the test and the rule after seeing scores, so the test half was not fully unseen.** At first each area held only the test complaints. On sample data the old rule (closest card centre) then put 16 unrelated complaints on one card, because big mixed cards looked similar to everything. We added the 40 other complaints and switched to average similarity. The rule and the limit were chosen on the other half only.
+Be careful with these numbers:
+
+- Taking away the average complaint finds more differently worded matches but joins more wrongly when many similar problems share one area: in the stress test 65% of joined pairs belong together, against 84% with the earlier rule. Officers can split cards.
+- **An AI tool (Claude) wrote the translations, the different wordings and the Tamil word list.** No native speaker has checked them. Because the same tool wrote the test and the word list, the typed-Tamil score is flattering: before the word list, on an earlier setup, 76% of typed-Tamil matches were found.
+- The second set is small. On its tuning half only 61% of matches were found, so 91% is partly luck.
+- **We improved the method after seeing scores, so the test halves were not fully unseen.** What we changed and why: (1) on sample data a card collected 16 unrelated complaints, so we added unrelated complaints to the test and compare with the average report, not the card's centre; (2) very differently worded reports did not join (19% found), so we wrote the second set and subtract the average complaint; (3) the automatic choice of limit then joined too much, so we require 90%.
 
 The `citizen_nlu` rows do not line up between languages, so they are not used as matching pairs.
 
