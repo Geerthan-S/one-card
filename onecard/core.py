@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import secrets
 import time
@@ -14,10 +15,25 @@ from onecard.db import ago, connect, now
 from onecard.embed import calls_today, embed, is_cached, unit
 from onecard.tamil import looks_tamil, to_script
 
-# Grouping compares vectors with the average complaint taken away (see specific()), so these limits are lower than
-# raw cosine similarities would be.
-SAME_INCIDENT = 0.42  # chosen by scripts/evaluate_grouping.py on its dev halves
-MAYBE_SAME = 0.25  # shown to the officer as a possible match, never joined automatically
+# Two grouping rules, chosen with the GROUPING_RULE setting (default "old"):
+#   old: raw Param 2 vectors, joining limit 0.80. Fewer wrong joins; misses more differently worded reports.
+#   new: the average complaint is taken away first (see specific()), joining limit 0.42 (tuned by
+#        scripts/evaluate_grouping.py on its dev halves). Finds more, but joins more unrelated reports in a busy area.
+# SAME_INCIDENT joins a report to a card; MAYBE_SAME only shows a possible match to the officer.
+RULES = {"old": {"same": 0.80, "maybe": 0.65, "subtract_common": False},
+         "new": {"same": 0.42, "maybe": 0.25, "subtract_common": True}}
+
+
+def use_rule(name):
+    """Switches the grouping rule for this process. Unknown names fall back to "old", the safer rule, with a warning."""
+    global GROUPING_RULE, SAME_INCIDENT, MAYBE_SAME
+    if name not in RULES:
+        print(f"GROUPING_RULE={name!r} is not old or new; using old")
+        name = "old"
+    GROUPING_RULE, SAME_INCIDENT, MAYBE_SAME = name, RULES[name]["same"], RULES[name]["maybe"]
+
+
+use_rule(os.environ.get("GROUPING_RULE", "old").strip().lower())
 DEPARTMENT_FIT = 0.62  # chosen by scripts/evaluate.py on its dev half; raw vectors, not specific()
 MISSING = "Missing / other (waiting for a department)"  # where a card goes when no department fits it
 
@@ -74,7 +90,10 @@ def specific(vectors):
     """What makes each text different: its vector without what all complaints share.
 
     Without this, two unrelated complaints already look 60% alike, and the same problem in other words barely stands out.
+    Used only by the "new" rule; the "old" rule compares the raw vectors.
     """
+    if not RULES[GROUPING_RULE]["subtract_common"]:
+        return unit(np.asarray(vectors, np.float32))
     return unit(vectors - COMMON)
 
 

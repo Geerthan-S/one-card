@@ -1,7 +1,7 @@
 """Scores grouping across languages, with unrelated real complaints mixed in. Needs data/corpus.jsonl for those.
 
 Two test sets: eval/grouping.txt (one complaint in eight versions) and eval/loose.txt (one problem in six very different wordings).
-The limit is chosen on half of each and scored on the other half.
+Both grouping rules (core.RULES) are scored at the app's limits on the test halves; the dev halves show what limit a sweep would pick.
 """
 import json
 import random
@@ -119,20 +119,28 @@ def nearest(items, vectors):
 
 
 def main():
+    """Scores both grouping rules (core.RULES) on the same texts. Each text is embedded once, so the second rule costs no call.
+
+    Each rule is scored at the limit the app uses for it. The dev sweep and the limit it would pick are reported too,
+    but the app's limits are not changed here. The top-level numbers are for the rule in GROUPING_RULE (default old);
+    "rules" holds both, for comparing them.
+    """
     db.init()
+    used = core.GROUPING_RULE
     items, loose = load("eval/grouping.txt"), load("eval/loose.txt")
     problems = sorted({x[0] for x in loose})
     real = real_complaints(items)
-    parts = {}
+    raw, words_parts = {}, {}
     for k, name in enumerate(("dev", "test")):
         others = real[k * 160:(k + 1) * 160]
-        others_vectors = core.specific(embed([r["text"] for r in others], "evaluation"))
+        others_raw = embed([r["text"] for r in others], "evaluation")
         for kind, mine in (("", [x for x in items if number(x[0]) % 2 != k]), ("loose_", [x for x in loose if problems.index(x[0]) % 2 == k])):
-            parts[kind + name] = (mine, core.specific(embed([t for _, _, t in mine], "evaluation")), others, others_vectors)
+            raw[kind + name] = (mine, embed([t for _, _, t in mine], "evaluation"), others, others_raw)
             words = word_vectors([t for _, _, t in mine] + [r["text"] for r in others])
-            parts["words_" + kind + name] = (mine, words[:len(mine)], others, words[len(mine):])
+            words_parts["words_" + kind + name] = (mine, words[:len(mine)], others, words[len(mine):])
+    all_raw = embed([t for _, _, t in items], "evaluation")
 
-    def tune(prefix, limits):
+    def tune(parts, prefix, limits):
         """The limit that finds most while at least 90% of joined pairs belong together, on both dev halves.
 
         A wrong join hides a problem; a missed one is still suggested to the officer. If nothing reaches 90%: best average F1.
@@ -142,18 +150,26 @@ def main():
         best = max(safe, key=lambda x: sum(m["recall"] for m in sweep[x])) if safe else max(sweep, key=lambda x: sum(m["f1"] for m in sweep[x]))
         return best, {x: [[m["precision"], m["recall"]] for m in ms] for x, ms in sweep.items()}
 
-    limit, sweep = tune("", np.arange(0.3, 0.61, 0.02))
-    words_limit, _ = tune("words_", np.arange(0.05, 0.9, 0.05))
-    result = {"complaints": len({x[0] for x in items}), "texts": len(items), "real_per_area": REAL_PER_AREA,
-              "loose_problems": len(problems), "loose_texts": len(loose), "dev_sweep_translated_then_loose": sweep,
-              "test": measure(*parts["test"], limit), "loose_test": measure(*parts["loose_test"], limit),
-              "test_all_in_one_area": measure(*parts["test"], limit, one_area=True),
-              "loose_suggested": suggested(*parts["loose_test"][:2], parts["loose_test"][3]),
-              "closest_is_same_complaint": nearest(items, core.specific(embed([t for _, _, t in items], "evaluation"))),
-              "word_matching_test": measure(*parts["words_test"], words_limit),
-              "word_matching_loose_test": measure(*parts["words_loose_test"], words_limit)}
+    sweeps = {"old": np.arange(0.6, 0.951, 0.02), "new": np.arange(0.3, 0.61, 0.02)}
+    rules = {}
+    for rule in core.RULES:
+        core.use_rule(rule)
+        parts = {key: (mine, core.specific(vecs), others, core.specific(others_vecs)) for key, (mine, vecs, others, others_vecs) in raw.items()}
+        tuned, sweep = tune(parts, "", sweeps[rule])
+        limit = core.SAME_INCIDENT
+        rules[rule] = {"limit": limit, "tuned_limit_on_dev": tuned, "dev_sweep_translated_then_loose": sweep,
+                       "test": measure(*parts["test"], limit), "loose_test": measure(*parts["loose_test"], limit),
+                       "test_all_in_one_area": measure(*parts["test"], limit, one_area=True),
+                       "loose_suggested": suggested(*parts["loose_test"][:2], parts["loose_test"][3]),
+                       "closest_is_same_complaint": nearest(items, core.specific(all_raw))}
+    core.use_rule(used)
+    words_limit, _ = tune(words_parts, "words_", np.arange(0.05, 0.9, 0.05))
+    result = {"rule_used": used, "complaints": len({x[0] for x in items}), "texts": len(items), "real_per_area": REAL_PER_AREA,
+              "loose_problems": len(problems), "loose_texts": len(loose), **rules[used],
+              "word_matching_test": measure(*words_parts["words_test"], words_limit),
+              "word_matching_loose_test": measure(*words_parts["words_loose_test"], words_limit), "rules": rules}
     Path("results_grouping.json").write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps(result))
+    print(json.dumps({rule: {k: r[k] for k in ("limit", "test", "loose_test", "test_all_in_one_area")} for rule, r in rules.items()}, indent=1))
 
 
 if __name__ == "__main__":

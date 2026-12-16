@@ -14,6 +14,11 @@ jobs:
   sqlite:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        rule: [old, new]
+    env:
+      GROUPING_RULE: ${{ matrix.rule }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

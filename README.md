@@ -9,13 +9,15 @@ Ten people report the same water cut in six languages. The office sees ten probl
 | | One Card (Param 2) | Word matching, no AI |
 |---|---|---|
 | One real complaint in 8 versions: matching pairs found / joined pairs that belong together | **99% / 90%** | 4% / 8% |
-| One problem in 6 very different wordings: same two measures (small test, see [Scores](#scores)) | **91% / 100%** | 2% / 15% |
+| One problem in 6 very different wordings: same two measures (small test: 3 problems, 18 texts, see [Scores](#scores)) | **91% / 100%** | 2% / 15% |
 | Right department for a real complaint | **91%** | 74% |
+
+The two grouping rows were scored with the `new` grouping rule. The app runs the `old` rule unless `GROUPING_RULE=new` is set; see [Grouping rule](#grouping-rule).
 
 ## What One Card and Param 2 can do
 
 - **Send a complaint to the right department with no training.** On 306 real Bengaluru complaints, Param 2 put **91%** closest to the right one of five departments, each described in just two sentences. Plain word matching gets 74%. (`results.json`)
-- **Put the same problem on one card across languages, even in different words.** On AI translations of real complaints in eight versions, **99% of matching pairs** are found and 90% of joined pairs belong together. On a small set of one problem in six very different wordings, 91% are found with no wrong joins. Plain word matching finds 4% and 2%, because it cannot match across scripts. (`results_grouping.json`)
+- **Put the same problem on one card across languages, even in different words.** On AI translations of real complaints in eight versions, with the `new` grouping rule, **99% of matching pairs** are found and 90% of joined pairs belong together. On a small set of three problems in six very different wordings each (18 texts), 91% are found with no wrong joins. Plain word matching finds 4% and 2%, because it cannot match across scripts. (`results_grouping.json`)
 - **Hold up in Indian scripts.** Recall is 99% for English, Hindi, Bengali, Telugu, Tamil and Kannada, and for Hindi and Tamil typed in English letters (AI translations, so easier than real reports).
 - **Find the same complaint in another language.** For seven of the eight versions, the closest text in another language was the same complaint every time (100%).
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
@@ -41,7 +43,7 @@ India's complaints come in many languages, but a city office works one queue per
 
 - **Citizens write in their own language.** The form asks "What is wrong?" in India's ten most spoken languages first (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam), and Hindi or Tamil typed in English letters is accepted too (typed Tamil matches worst; see Limitations).
 - **Param 2 sends each report to a department.** It compares the report with each department's two-sentence description; a report that fits none waits instead of going to the wrong desk.
-- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (99% of matching pairs found on AI translations of real complaints, `results_grouping.json`).
+- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (99% of matching pairs found on AI translations of real complaints with the `new` rule, `results_grouping.json`).
 - **Each department sees its own queue.** The officer dashboard filters open cards by department, plus a "Waiting for a department" list, with early warnings at the top.
 - **Officers can search in their own language.** A word search for "kachra" misses reports in Tamil, Marathi or English. Ask in any language finds them with one question (see below).
 
@@ -61,7 +63,7 @@ India's complaints come in many languages, but a city office works one queue per
 ## How it works
 
 1. A citizen reports a problem in any language and picks an area. Phone numbers, email addresses and @handles are removed first.
-2. Param 2 Embedding turns the text into one vector. For grouping we subtract the average complaint (`onecard/common.npy`), so that what all complaints share does not count as a match.
+2. Param 2 Embedding turns the text into one vector. Grouping compares vectors directly (the default `old` rule); with `GROUPING_RULE=new` it first subtracts the average complaint (`onecard/common.npy`), so that what all complaints share does not count as a match.
 3. The report joins the open card in the same area whose reports are most similar on average, or starts a new one.
 4. A new card goes to the department whose two-sentence description is closest, or waits if none fits. Adding a department moves the waiting cards that fit it.
 5. The report gets an **urgency**: emergency if it holds a danger word (fire, live wire, gas leak, injured and others; `onecard/urgency.py`), otherwise routine, urgent or emergency by which of 30 example sentences its vector is closest to. A card takes its most pressing report's urgency. Both the words and the examples were written by an AI tool (Claude) and no native speaker has checked them.
@@ -127,9 +129,9 @@ Only what this project measured or saw while building it. Where we did not measu
 
 - **Input.** Plain text, sent as it is, up to 32 texts a request, with no instruction in front of the text. Each vector we got back had 2,048 numbers (seen in the API replies on 16 Dec). We scale vectors to length 1 and compare them by dot product. We did not test an instruction in front of the text, or shorter vectors: not measured.
 - **Two sentences are enough to route.** With each department described in two sentences and no training, 91% of 306 real Bengaluru complaints were closest to the right department, against 74% for plain word matching (`results.json`). With the limit of 0.62 (chosen to also hold back complaints that fit no department), 90% were sent and 95% of those were right, and 95% of 276 complaints that fit none were held back.
-- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 95% for Tamil typed in English letters. Grouping found 99% of matching pairs, and 90% of joined pairs belonged together; plain word matching found 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
+- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 95% for Tamil typed in English letters. With the `new` rule, grouping found 99% of matching pairs, and 90% of joined pairs belonged together; plain word matching found 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
 - **Script matters for typed Tamil, less for typed Hindi.** Hindi typed in English letters matched with no help. Tamil typed in English letters matched worst (76% recall on an earlier setup). Turning it into rough Tamil script with fixed spelling rules and a list of about 60 everyday words (no model) raised it; the list was written by the same AI tool that wrote the test, so the newer score is flattering.
-- **Unrelated civic complaints already look about 60% alike, so take away what they share.** With raw vectors the joining limit had to be 0.80, and the same problem in very different words was found only 19% of the time. Subtracting the average complaint (`onecard/common.npy`, from 320 real complaints the test never uses) lets a limit of 0.42 find 91% on that small set. The cost: when 20 similar complaints share one area, 65% of joined pairs belong together (84% with the old rule). Two different problems on one street are the hard case, and officers can split cards.
+- **Unrelated civic complaints already look about 60% alike.** So raw vectors need a high joining limit (0.80, the `old` rule), which misses some differently worded reports. Subtracting the average complaint (`onecard/common.npy`, from 320 real complaints the test never uses) lets a limit of 0.42 (the `new` rule) find 91% on a small set of 18 texts. The cost: when 20 similar complaints share one area, only 65% of joined pairs belong together. Two different problems on one street are the hard case, and officers can split cards.
 - **Compare with every report on a card, not with the card's average vector.** With the average vector, big mixed cards looked similar to everything and pulled in 16 unrelated complaints on sample data. Comparing with the card's reports one by one and averaging the scores fixed it.
 - **Speed.** During the build, a call took about 0.75 seconds (our run notes, used to plan the scoring runs, not a benchmark), and batches of up to 32 texts worked. The app now times every report and every call itself and shows complaints handled per second on the dashboard and the Results page. How time grows with batch size: not measured.
 - **Not measured yet:** scores on complaints people wrote in Indian languages, how often the urgency rating is right, and how department wording changes routing (the drains check, `scripts/check_drains.py`, has not been run with Param 2).
@@ -167,7 +169,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **Fix:** Add spelling rules checked by native speakers, and test them on real typed-Tamil messages.
 
 **Limitation:** We changed the grouping test and rule after seeing scores, so the test half was not fully unseen.
-**What we did:** The rule and the limit (0.42) were chosen on the tuning halves only, and we report the test halves.
+**What we did:** The new rule's limit (0.42) was chosen on the tuning halves only, and we report the test halves.
 **Fix:** Score once on a fresh real set that nobody has looked at, before any more tuning.
 
 **Limitation:** Routing was scored on five clear complaint types only, so a full city list would score lower.
@@ -472,7 +474,7 @@ Why the gap: most city and state grievance portals publish counts and categories
 
 **The 22 scheduled languages and English.** This test checks whether Param 2 matches the same sentence across all of them: each sentence should find its own English and Hindi translation among the others (top-1). It uses only real sentences that people translated by hand, from public sets: **IN22-Gen** (AI4Bharat, CC BY 4.0, all 22) and, where IN22 is not downloaded, **FLORES-200** (Meta AI, CC BY-SA 4.0, 19 of the 22: no Bodo, Dogri or Konkani). They are general text, not civic complaints. **Nothing in this test was written by an AI tool**, and no generated sentences are used: real public data exists for all 22, so none was needed.
 
-India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (0.42, after taking away the average complaint as the app does), so the app would put them on one card. The limit was not changed for this test.
+India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (the limit of the grouping rule in use, compared the same way the app compares), so the app would put them on one card. The limit was not changed for this test.
 
 A language shows a score only once it has been measured. Until the Mac run, every row says "waiting for data": the cloud could not reach Hugging Face or Meta's download server, so the data is downloaded on the Mac (`docs/languages_waiting.md`). The script, `scripts/score_22_languages.py`, rewrites the table below from `results_languages.json`, sorted by score.
 
@@ -523,13 +525,24 @@ To run the tests on Postgres too (this wipes the database): `TEST_DATABASE_URL=.
 - Cards show the script a report is written in, not its language.
 - All officers share one login.
 
+## Grouping rule
+
+`GROUPING_RULE` picks how reports join a card. Both are covered by the tests.
+
+| Rule | How it compares | Joins at | Trade-off |
+|---|---|---|---|
+| `old` (default) | Param 2 vectors as they are | 0.80 | Fewer wrong joins; misses more reports worded very differently |
+| `new` | Vectors with the average complaint taken away | 0.42 | Finds more; joins more unrelated reports when one area has many similar ones |
+
+The default is `old` because in front of an officer a wrong join hides a problem, while a missed one is still shown as a possible match.
+
 ## Scores
 
 `results.json` and `results_grouping.json` hold all numbers. Every limit was chosen on one half of the data and scored on the other.
 
 **Department** (`scripts/evaluate.py`). 306 real Bengaluru complaints, nearly all in English, five departments described in two sentences each. 91% are closest to the right one. The app sends 90% of them, and 95% of those go to the right place. Of 276 real complaints that none of the five departments handles, 95% are held back for an officer. The right answer is the type recorded in the city data. A full city list of departments would score lower.
 
-**Grouping** (`scripts/evaluate_grouping.py`). Two sets, each with 40 unrelated real complaints added to every area:
+**Grouping** (`scripts/evaluate_grouping.py`). Two sets, each with 40 unrelated real complaints added to every area. The table is for the `new` rule; the script now scores both rules on the same texts, and the Results page shows both once it has run:
 
 | Test half | Joined pairs that belong together | Matching pairs found |
 |---|---|---|
@@ -541,10 +554,10 @@ The limit is the one that finds most while at least 90% of joined pairs belong t
 
 Be careful with these numbers:
 
-- Taking away the average complaint finds more differently worded matches but joins more wrongly when many similar problems share one area: in the stress test 65% of joined pairs belong together, against 84% with the earlier rule. Officers can split cards.
+- Taking away the average complaint finds more differently worded matches but joins more wrongly when many similar problems share one area: in the stress test 65% of joined pairs belong together. Officers can split cards.
 - **An AI tool (Claude) wrote the translations, the different wordings and the Tamil word list.** No native speaker has checked them. Because the same tool wrote the test and the word list, the typed-Tamil score is flattering: before the word list, on an earlier setup, 76% of typed-Tamil matches were found.
-- The second set is small. On its tuning half only 61% of matches were found, so 91% is partly luck.
-- **We improved the method after seeing scores, so the test halves were not fully unseen.** What we changed and why: (1) on sample data a card collected 16 unrelated complaints, so we added unrelated complaints to the test and compare with the average report, not the card's centre; (2) very differently worded reports did not join (19% found), so we wrote the second set and subtract the average complaint; (3) the automatic choice of limit then joined too much, so we require 90%.
+- The second set is small: 3 problems, 18 texts, 9 of them in the test half. On its tuning half only 61% of matches were found, so 91% is partly luck.
+- **We improved the method after seeing scores, so the test halves were not fully unseen.** What we changed and why: (1) on sample data a card collected 16 unrelated complaints, so we added unrelated complaints to the test and compare with the average report, not the card's centre; (2) very differently worded reports often did not join, so we wrote the second set and subtract the average complaint; (3) the automatic choice of limit then joined too much, so we require 90%.
 
 The `citizen_nlu` rows do not line up between languages, so they are not used as matching pairs.
 

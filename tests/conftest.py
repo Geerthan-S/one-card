@@ -18,6 +18,14 @@ def no_common_vector(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def same_grouping_rule_after_each_test():
+    """Tests that switch the rule with core.use_rule() must not leak it into later tests."""
+    before = core.GROUPING_RULE
+    yield
+    core.use_rule(before)
+
+
+@pytest.fixture(autouse=True)
 def postgres_when_asked(request, monkeypatch):
     url = os.environ.get("TEST_DATABASE_URL")
     if not url or request.path.name not in POSTGRES_FILES:

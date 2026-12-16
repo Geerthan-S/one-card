@@ -372,4 +372,5 @@ def results(request: Request):
     languages_file = HERE.parent / "results_languages.json"  # 22-language test; absent until scored on the Mac
     languages = json.loads(languages_file.read_text()) if languages_file.exists() else None
     return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated, "speed": core.speed(),
-                                          "languages": languages, "all_languages": ALL_LANGUAGES})
+                                          "languages": languages, "all_languages": ALL_LANGUAGES,
+                                          "rule": core.GROUPING_RULE, "rules": core.RULES})

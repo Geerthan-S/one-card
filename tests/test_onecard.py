@@ -1,3 +1,7 @@
+import os
+import subprocess
+import sys
+
 
 import httpx
 import numpy as np
@@ -193,11 +197,44 @@ def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
 
 
 def test_average_complaint_is_taken_away_before_grouping(monkeypatch):
-    """Two reports that share only what every complaint shares must not look alike."""
+    """New rule: two reports that share only what every complaint shares must not look alike."""
+    core.use_rule("new")
     monkeypatch.setattr(core, "COMMON", np.array([0.6, 0.8, 0], np.float32))
     a, b = embed.unit(np.array([[0.6, 0.8, 0.3], [0.6, 0.8, -0.3]], np.float32))
     assert a @ b > 0.8  # raw: almost the same
     assert core.specific(a) @ core.specific(b) < 0  # without the shared part: opposite
+
+
+def test_old_rule_compares_raw_vectors(monkeypatch):
+    core.use_rule("old")
+    monkeypatch.setattr(core, "COMMON", np.array([0.6, 0.8, 0], np.float32))
+    a, b = embed.unit(np.array([[0.6, 0.8, 0.3], [0.6, 0.8, -0.3]], np.float32))
+    assert np.allclose(core.specific(np.stack([a, b])), np.stack([a, b]))
+
+
+def test_rule_limits_and_unknown_name_falls_back_to_old():
+    core.use_rule("new")
+    assert (core.GROUPING_RULE, core.SAME_INCIDENT, core.MAYBE_SAME) == ("new", 0.42, 0.25)
+    core.use_rule("whatever")
+    assert (core.GROUPING_RULE, core.SAME_INCIDENT, core.MAYBE_SAME) == ("old", 0.80, 0.65)
+
+
+@pytest.mark.parametrize("setting, expected", [(None, "old"), ("new", "new"), ("OLD", "old"), ("typo", "old")])
+def test_grouping_rule_setting_is_read_at_start(setting, expected):
+    env = {k: v for k, v in os.environ.items() if k != "GROUPING_RULE"}
+    if setting is not None:
+        env["GROUPING_RULE"] = setting
+    out = subprocess.run([sys.executable, "-c", "from onecard import core; print(core.GROUPING_RULE)"],
+                         env=env, capture_output=True, text=True, check=True).stdout.split()
+    assert out[-1] == expected
+
+
+@pytest.mark.parametrize("rule, joined", [("old", False), ("new", True)])
+def test_somewhat_alike_reports_join_only_under_the_new_rule(client, rule, joined):
+    """Raw similarity about 0.71: under the old limit (0.80), above the new one (0.42)."""
+    core.use_rule(rule)
+    first = core.add_complaint("no water", "Guindy")
+    assert (core.add_complaint("water and a wire down", "Guindy") == first) is joined
 
 
 def test_saved_average_complaint_is_a_real_vector():

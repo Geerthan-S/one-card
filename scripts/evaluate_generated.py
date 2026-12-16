@@ -43,9 +43,10 @@ def cards_in_order(vectors, order, limit):
     return where
 
 
-def grouping(rows, vectors, limit=core.SAME_INCIDENT, orders=ORDERS):
+def grouping(rows, vectors, limit=None, orders=ORDERS):
     """Pair precision and recall inside each area, averaged over several arrival orders."""
-    vectors = core.specific(np.asarray(vectors))  # the app's joining rule compares vectors without the average complaint
+    limit = core.SAME_INCIDENT if limit is None else limit
+    vectors = core.specific(np.asarray(vectors))  # the app's grouping rule (GROUPING_RULE): raw, or without the average complaint
     by_area = {}
     for i, r in enumerate(rows):
         by_area.setdefault(r["area"], []).append(i)
@@ -113,6 +114,7 @@ def main():
             for g in {r["group"] for r in rows}
             if sum(x["group"] == g for x in rows) > 1
         ),
+        "grouping_rule": core.GROUPING_RULE,
         "grouping": grouping(rows, vectors),
         "routing": routing(rows, vectors, dept_vectors),
     }
