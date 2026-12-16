@@ -123,3 +123,6 @@ The browser-check thread is still fixing 7 things on `cloud-finalize` (map filte
 ## Built (17 Dec, about 3:20 AM IST)
 
 Items 1 to 4 are on `cloud-night`: command centre home (KPI strip, queue with "open for" times, side column with early warning, flags, map link and speed), "How this was decided" on every report (saved at filing in `complaints.decision`, no extra call), the shared styling pass, and a Chromium check at desktop and phone width. 211 tests passed in GitHub Actions. Items 5 and 6 (latest reports list, public landing page) are not built.
+
+## Light theme (17 Dec, about 3:10 AM IST)
+Geerthan asked for a light theme in peacock colours. The whole app now uses near-white and pale aqua pages, deep peacock teal-green (#0f766e) and peacock blue (#0369a1), sky (#e0f2fe) and mint (#d1fae5) panels, and dark slate text. Emergency red, urgent amber and fixed green were picked to read on white. The limit line on the department bars and the rings on the meaning map are now amber, and the text says so. Map popups and the meaning map switched with the rest.
