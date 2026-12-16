@@ -3,10 +3,11 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from onecard import core, db, embed
+from onecard import auth, core, db, embed
 from onecard.app import app
 
 KEY = "test-key-not-real"
+OFFICER = {"OFFICER_USERNAME": "officer", "OFFICER_PASSWORD": "test-password-long", "SESSION_SECRET": "s" * 40}
 WORDS = [("water", "pipe", "தண்ணி", "पानी"), ("wire", "shock", "மின்"), ("garbage", "कचरा")]
 
 
@@ -17,11 +18,14 @@ def fake_vectors(texts, key):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY}.items():
+    for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY, **OFFICER}.items():
         monkeypatch.setenv(k, v)
+    monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
+    auth._failures.clear()
     with TestClient(app) as c:
+        assert c.post("/login", data={"username": "officer", "password": OFFICER["OFFICER_PASSWORD"]}).status_code == 200
         yield c
 
 

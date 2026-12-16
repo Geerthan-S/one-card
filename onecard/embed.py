@@ -16,8 +16,33 @@ RETRY_WAITS = (3, 6)  # seconds to wait before each new try
 RETRY_ON = {"HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503"}  # busy, or a passing server fault
 
 
+DEFAULT_DAILY_CAP = 1000  # Param 2 calls per day, India time; PARAM_DAILY_CAP changes it
+INDIA_DAY = "'+330 minutes'"  # model_calls.created is UTC; the day turns at midnight India time
+
+
 class ModelUnavailable(Exception):
     """Safe to show to a user: never holds the key or the reply body."""
+
+
+class DailyCapReached(ModelUnavailable):
+    pass
+
+
+def daily_cap():
+    """Most Param 2 calls allowed per day. PARAM_DAILY_CAP=off removes the cap (for scoring scripts on your own machine)."""
+    value = os.environ.get("PARAM_DAILY_CAP", "").strip().lower()
+    if value == "off":
+        return None
+    if not value:
+        return DEFAULT_DAILY_CAP
+    if not value.isdigit():
+        raise ModelUnavailable("PARAM_DAILY_CAP must be a whole number or off. No call was made.")
+    return int(value)
+
+
+def calls_today(con):
+    """Calls counted against today's cap, including ones still waiting for an answer."""
+    return con.execute(f"SELECT COUNT(*) FROM model_calls WHERE date(created, {INDIA_DAY}) = date('now', {INDIA_DAY})").fetchone()[0]
 
 
 def api_key():
@@ -34,7 +59,14 @@ def request_vectors(texts, key):
 
 
 def call_model(texts, purpose, key):
-    """One logged request. Returns (vectors or None, result)."""
+    """One logged request. Returns (vectors or None, result). Raises DailyCapReached instead of going over the cap."""
+    cap = daily_cap()
+    with connect(write=True) as con:  # count and book the call in one step, so two reports cannot both take the last one
+        if cap is not None and calls_today(con) >= cap:
+            raise DailyCapReached(f"Today's limit of {cap} Param 2 calls is used up, so new text cannot be read until "
+                                  "midnight India time. Nothing was saved. Please try again tomorrow.")
+        row = con.execute("INSERT INTO model_calls(purpose, texts, ms, result) VALUES(?,?,0,'sent')",
+                          (purpose, len(texts))).lastrowid
     vectors, result, start = None, "ok", time.monotonic()
     try:
         vectors = np.asarray(request_vectors(texts, key), np.float32)
@@ -48,8 +80,7 @@ def call_model(texts, purpose, key):
     except (ValueError, KeyError, TypeError):
         result = "unexpected reply"
     with connect(write=True) as con:
-        con.execute("INSERT INTO model_calls(purpose, texts, ms, result) VALUES(?,?,?,?)",
-                    (purpose, len(texts), round((time.monotonic() - start) * 1000), result))
+        con.execute("UPDATE model_calls SET ms=?, result=? WHERE id=?", (round((time.monotonic() - start) * 1000), result, row))
     return vectors, result
 
 

@@ -1,18 +1,17 @@
-# shortcut: no login, so run it on your own machine only; add one before hosting the officer pages
 import json
 import os
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import core, db
+from onecard import auth, core, db, embed
 from onecard.embed import ModelUnavailable
 
 HERE = Path(__file__).parent
@@ -31,6 +30,33 @@ templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 page = templates.TemplateResponse
 
 
+# Pages anyone may open. Everything else is for logged-in officers only.
+PUBLIC_PATHS = {"/report", "/login", "/logout", "/results", "/ledger", "/healthz"}
+PUBLIC_PREFIXES = ("/sent/", "/static/")
+
+
+def is_public(path):
+    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
+
+
+@app.middleware("http")
+async def officers_only(request: Request, call_next):
+    """Fails closed: a new page is locked unless it is added to PUBLIC_PATHS."""
+    request.state.officer = auth.officer_from_cookie(request.cookies.get(auth.COOKIE))
+    if not request.state.officer and not is_public(request.url.path):
+        if request.method == "GET":
+            target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            return RedirectResponse(f"/login?{urlencode({'next': target})}", 303)
+        return PlainTextResponse("Please log in as an officer", 401)
+    response = await call_next(request)
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    if request.state.officer:
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 @app.middleware("http")
 async def same_site_posts(request: Request, call_next):
     """Another website open in the officer's browser must not be able to press our buttons."""
@@ -38,6 +64,43 @@ async def same_site_posts(request: Request, call_next):
     if request.method == "POST" and origin and urlsplit(origin).netloc != request.headers.get("host"):
         return PlainTextResponse("Request from another site refused", 403)
     return await call_next(request)
+
+
+@app.get("/healthz")
+def healthz():
+    return PlainTextResponse("ok")
+
+
+@app.get("/login")
+def login_form(request: Request, next: str = "/"):
+    return page(request, "login.html", {"next": auth.safe_next(next), "ready": auth.settings() is not None})
+
+
+@app.post("/login")
+def login(request: Request, username: Annotated[str, Form(max_length=100)], password: Annotated[str, Form(max_length=200)],
+          next: Annotated[str, Form(max_length=500)] = "/"):
+    client = request.client.host if request.client else "unknown"
+    target, ready = auth.safe_next(next), auth.settings() is not None
+    if auth.too_many_failures(client):
+        error, status = "Too many wrong tries. Please wait 15 minutes.", 429
+    elif not ready:
+        error, status = "Officer login is not set up on this server yet.", 503
+    elif auth.check_password(username, password):
+        response = RedirectResponse(target, 303)
+        response.set_cookie(auth.COOKIE, auth.make_cookie(), max_age=auth.LIFETIME, httponly=True, samesite="lax",
+                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1", path="/")
+        return response
+    else:
+        auth.note_failure(client)
+        error, status = "Wrong username or password.", 401
+    return page(request, "login.html", {"next": target, "ready": ready, "username": username, "error": error}, status)
+
+
+@app.post("/logout")
+def logout():
+    response = RedirectResponse("/report", 303)
+    response.delete_cookie(auth.COOKIE, path="/")
+    return response
 
 
 @app.get("/")
@@ -163,7 +226,12 @@ def ledger(request: Request):
     with db.connect() as con:
         total = con.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0]
         calls = con.execute("SELECT * FROM model_calls ORDER BY id DESC LIMIT 200").fetchall()
-    return page(request, "ledger.html", {"calls": calls, "total": total})
+        today = embed.calls_today(con)
+    try:
+        cap = embed.daily_cap()
+    except ModelUnavailable:
+        cap = None
+    return page(request, "ledger.html", {"calls": calls, "total": total, "today": today, "cap": cap})
 
 
 @app.get("/results")

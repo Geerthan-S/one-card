@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Officer login{% endblock %}
+{% block main %}{% if not ready %}<p class="note">Officer login is not set up on this server yet. The server needs OFFICER_PASSWORD (12 or more characters) and SESSION_SECRET (32 or more characters) in its environment.</p>{% endif %}
+<p>Cards, the map and departments are for officers. Citizens can <a href="/report">report a problem</a> without logging in.</p>
+<form method="post" action="/login">
+<input type="hidden" name="next" value="{{ next }}">
+<label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="100" required value="{{ username }}">
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+<button>Log in</button></form>{% endblock %}
