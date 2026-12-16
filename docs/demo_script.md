@@ -1,6 +1,6 @@
-# One Card: demo video script (about 2 minutes 40 seconds)
+# One Card: demo video script (about 2 minutes 50 seconds)
 
-Built around the five judging points: **usefulness, serves India, end to end, result quality, clarity**. Each scene says what is on screen and what to say. Numbers come from `results.json` and `results_grouping.json`; if you re-run the scores, update them here.
+Built around the five judging points: **usefulness, serves India, end to end, result quality, clarity**. It follows the README: what it can do, why it's useful for India, how complaints reach the right department, and what comes next. The organisers had not given a video length when this was written; if theirs is shorter, cut in this order: the Map line in scene 3, the early warning in scene 4, Each scene says what is on screen and what to say. Numbers come from `results.json` and `results_grouping.json`; if you re-run the scores, update them here.
 
 Before recording: start the app with the sample data (README, "Demo data"), log in once in a second browser window as the officer, and keep one report ready to paste in Hindi, one in Marathi, both about the same problem in the same ward. The generated set (`data/generated/realistic_complaints.csv`, group g04, Jayanagar stray dogs) has a Hindi and a Marathi example; say on camera that they are generated.
 
@@ -10,13 +10,13 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Screen:** the Report a problem page.
 
-**Say:** "When the water stops in a ward, a city office gets fifty messages about it: in Hindi, Marathi, Bengali, Tamil, Urdu, and Hindi typed in English letters. An officer reads them one by one and often doesn't see that they are the same problem. One Card turns them into one card an officer can act on."
+**Say:** "When the water stops in a ward, a city office gets fifty messages: in Hindi, Marathi, Bengali, Tamil, Urdu, and Hindi typed in English letters. In India the same problem arrives in many languages, but the city works one queue per department. One Card turns those messages into one card, sent to the department that fixes it."
 
 ## 2. A citizen reports, in any language (0:20 to 0:50) · serves India, end to end
 
 **Screen:** paste the Hindi report, pick the ward, send. Then paste the Marathi report for the same ward and send.
 
-**Say:** "A citizen writes in their own language and picks their ward. Phone numbers and email addresses are removed before anything is saved or sent to the model. The second report, in Marathi, says the same thing, and the citizen sees that one other person already reported it, but never sees their words."
+**Say:** "A citizen writes in their own language and picks their ward. Phone numbers and emails are removed first. The Marathi report says the same thing, and the citizen sees that one other person already reported it."
 
 **Point at:** the "1 other report" line on the confirmation page.
 
@@ -24,7 +24,9 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Screen:** switch to the officer window. Cards page, then open the card.
 
-**Say:** "The officer logs in and sees cards, largest first. This card holds the Hindi and Marathi reports together, with the scripts counted, and it already went to the right department. If the app got it wrong, the officer can move a report to its own card, join two cards, or change the department."
+**Say:** "The officer sees cards, largest first. This one holds the Hindi and Marathi reports together and already went to the right department. If it's wrong, the officer can split, join, or change the department."
+
+**Then:** pick a department in the filter at the top of the Cards page. "Each department sees its own queue. Reports that fit no department wait instead of going to the wrong desk."
 
 **Then:** show the Map page. "The map shows where reports are piling up across the city."
 
@@ -32,7 +34,7 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Screen:** the early warning box on the Cards page (from the sample data), then the Departments page.
 
-**Say:** "When one problem suddenly gets many reports in more than one script, an early warning appears, even across wards. And when a city adds a new department, it just writes two sentences about it. The waiting cards that fit move to it straight away, with no retraining."
+**Say:** "When one problem suddenly gets reports in more than one script, an early warning appears. A new department needs just two sentences, and waiting cards that fit move to it at once, with no retraining."
 
 **Do:** add the Water supply department live with the wording in the README ("Restores drinking water to homes. Handles taps that run dry, low pressure and broken water pipes.") and point at "N waiting cards moved to it". Blocked drains stay with Drains.
 
@@ -40,15 +42,19 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Screen:** the Results page.
 
-**Say:** "We scored it on real Bengaluru complaints. 91% of complaints were closest to the right department out of five. For grouping, we tested 40 real complaints in eight versions each. On the test half, 94% of the reports put together belong together, and 91% of the reports that belong together were found. Plain word matching without the model finds only 4%, because it cannot match across scripts."
+**Say:** "We scored it on real Bengaluru complaints. 91% of complaints were closest to the right department out of five. For grouping, we took 40 real complaints and had them translated by an AI tool into eight versions each. On the test half, 94% of the reports put together belong together, and 91% of those that belong together were found. Plain word matching finds 4%."
 
-**Say the weak spot plainly:** "Tamil typed in English letters is the hardest: 76% found. The translations were written with an AI tool and no native speaker has checked them yet, so real scores may be lower."
+**Say the weak spot plainly:** "Tamil typed in English letters is the hardest: 76% found. No native speaker has checked the translations yet, and most of the top ten languages have no openly licensed complaints written by real people, so real scores may be lower. The README lists each limitation with what we did and the fix."
 
-## 6. Only Param 2, and you can check it (2:20 to 2:40) · clarity
+## 6. Only Param 2, and what comes next (2:20 to 2:50) · clarity, usefulness
 
 **Screen:** the Model calls page, then the README's model-call table.
 
-**Say:** "The only model is Param 2 Embedding. No LLM, no other model. Every call is logged here and listed in the README, and a daily cap stops the app from overspending. One Card: many languages, one card, one fix."
+**Say:** "The only model is Param 2 Embedding. Every call is logged here and listed in the README, with a daily cap."
+
+**Screen:** the README section "Sending complaints to the right department".
+
+**Say:** "Next, which we have not built yet: a login for each department, a mail or SMS alert to the department's desk, and each card filed in the city's existing grievance system. With real complaints from a city partner, it is ready for a pilot in one zone. One Card: many languages, one card, one fix."
 
 ---
 
