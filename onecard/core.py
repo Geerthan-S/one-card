@@ -7,9 +7,9 @@ import numpy as np
 from onecard.db import connect
 from onecard.embed import embed, unit
 
-# Placeholders until they are tuned on Param 2 scores.
-SAME_INCIDENT = 0.70
-DEPARTMENT_FIT = 0.40
+# Provisional: read off a first check of 11 texts on Param 2, to be tuned on a proper test set.
+SAME_INCIDENT = 0.75
+DEPARTMENT_FIT = 0.60
 
 AREAS = ["Adyar", "Anna Nagar", "Guindy", "Mylapore", "Perambur", "T. Nagar", "Tambaram", "Tondiarpet", "Velachery"]
 

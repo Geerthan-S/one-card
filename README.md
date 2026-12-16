@@ -2,7 +2,7 @@
 
 Complaints about the same local problem, written in different Indian languages, become one card an officer can act on.
 
-Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core runs and is tested with a fake model only. It has not been run on Param 2 yet, so there are no results.**
+Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core runs on Param 2. There is no proper evaluation yet, only the first check below.**
 
 ## How it works
 
@@ -11,7 +11,7 @@ Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core run
 3. The report joins the closest card in the same area, or starts a new one.
 4. A new card goes to the department whose two-sentence description is closest, or waits if none fits. Adding a department moves the waiting cards that fit it.
 
-The two similarity limits in `onecard/core.py` are placeholders until they are tuned on Param 2 scores.
+The two similarity limits in `onecard/core.py` are provisional until they are tuned on a proper test set.
 
 ## Model calls (complete list)
 
@@ -22,6 +22,12 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | A report is sent | The masked report | 1 |
 | A department is added | Its description | 1 |
 | A report is sent and department texts are not cached | Department descriptions | 1 for all |
+
+During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged).
+
+## First check on Param 2
+
+Ten short reports we wrote, all in one area. "No water for three days" in Tamil, Hindi, English, Telugu, Bengali and Hindi typed in English letters joined one card. The same report in **Tamil typed in English letters did not join**. A fallen wire reported in Tamil and English joined one card, and moved to Electricity when that department was added. This is far too small to be a result. Vectors have 2,048 numbers; a call took about 0.75 seconds on average.
 
 ## Run it
 
@@ -35,7 +41,7 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 - No login yet, so run it on your own machine only.
 - Names and street addresses inside a report are not masked.
 - Cards show the script a report is written in, not its language.
-- The request format in `onecard/embed.py` follows the organisers' Param Embeddings Lab notebook. Sending several texts in one request is not confirmed yet.
+- Tamil typed in English letters matches poorly so far.
 
 ## How it was made
 
