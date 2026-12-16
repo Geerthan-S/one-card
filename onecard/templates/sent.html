@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% block title %}Report received{% endblock %}
 {% block main %}<p role="status">{% if report.others %}<strong>{{ report.others }} other {{ 'report' if report.others == 1 else 'reports' }}</strong> in {{ report.area }} {{ 'describes' if report.others == 1 else 'describe' }} the same problem. Yours was added to {{ 'it' if report.others == 1 else 'them' }}.{% else %}You are the first to report this in {{ report.area }}.{% endif %}</p>
-<p>Department: <strong>{{ report.department or 'an officer will choose one' }}</strong>.</p>
 <div class="card"><p>Your tracking number</p><p class="big">{{ report.number }}</p>
 <p><small>Write it down or take a screenshot. Use it to see when an officer marks the problem fixed.{% if temporary_storage %} On this test site it resets when the server restarts.{% endif %}</small></p>
 <p><a href="/track?number={{ report.number | urlencode }}">Track my complaint</a></p></div>
+{% include "_yours.html" %}
+<p>Something wrong? <a href="/track?number={{ report.number | urlencode }}#correct">Change the area or tell an officer</a>.</p>
 <p><a href="/report">Report another problem</a></p>{% endblock %}

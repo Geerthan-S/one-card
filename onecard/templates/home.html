@@ -3,8 +3,13 @@
 <p>{% for area, n in a.areas %}<span class="chip">{{ area }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script }} script: {{ n }}</span>{% endfor %}</p>
 <blockquote dir="auto">{{ a.text }}</blockquote>
 {% for id in a.cards %}<a href="/cards/{{ id }}">Card {{ id }}</a> {% endfor %}</section>{% endfor %}
+{% if flags %}<section class="card" aria-labelledby="flags-title"><h2 id="flags-title">Citizen flags ({{ flags|length }})</h2>
+<p><small>Citizens say something is wrong with their report. You decide what to change.</small></p><ul>
+{% for f in flags[:20] %}<li><a href="/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
+{% if flags|length > 20 %}<p>Showing the newest 20.</p>{% endif %}</section>{% endif %}
+{% if missing and chosen != 'waiting' %}<p class="note"><a href="/?department=waiting">{{ missing_label }}: {{ missing }} {{ 'card fits' if missing == 1 else 'cards fit' }} no department yet</a></p>{% endif %}
 <p>Reports of the same problem in the same area share one card. Largest first.</p>
 <form method="get" action="/"><label for="department">Department</label>
-<select id="department" name="department"><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>Waiting for a department</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select><button>Show</button></form>
+<select id="department" name="department"><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select><button>Show</button></form>
 {% for card in cards %}{% include "_card.html" %}{% else %}<p>No open cards here. <a href="/report">Report a problem</a>.</p>{% endfor %}
 {% if total > cards|length %}<p>Showing the largest {{ cards|length }} of {{ total }} cards.</p>{% endif %}{% endblock %}

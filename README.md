@@ -33,6 +33,8 @@ India's complaints come in many languages, but a city office works one queue per
 - The officer dashboard (`/`) filters cards by department, so each department's work can be looked at on its own.
 - An officer can change a card's department, and can add a new department live with two sentences; waiting cards that fit it move there at once.
 - Citizens can track their complaint by number: each report gets a tracking number, and the public Track my complaint page (`/track`) shows whether it was grouped, which department has it, and when an officer marks it fixed. No model call.
+- The citizen sees their own report: their words, the area, the department it went to, and how many earlier complaints about the same problem came from that area (never other people's words). They can fix the area themselves until an officer marks it fixed; anything else (wrong department, wrong grouping, a new kind of problem) they flag, and the flag shows on the officer dashboard and card page. Only an officer changes the department or the grouping, or adds a department. No model call.
+- Cards that fit no department are listed as "Missing / other (waiting for a department)" on the dashboard and the Departments page.
 
 **Next step, not built yet.** Today one shared officer login sees every department, and the department has to open the dashboard to see new cards. To send a card straight to the department's office:
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}{{ card.area }}: {{ card.reports|length }} {{ 'report' if card.reports|length == 1 else 'reports' }}{% endblock %}
-{% block main %}<p>Department: <strong>{{ card.department or 'Waiting for a department' }}</strong>{% if card.closed %} · Fixed on {{ card.closed[:10] }}{% endif %}</p>
+{% block main %}{% if corrected %}<p class="note">Citizens changed or flagged {{ corrected|length }} {{ 'report' if corrected|length == 1 else 'reports' }} on this card. Only an officer changes the department or the grouping. See below.</p>{% endif %}<p>Department: <strong>{{ card.department or missing_label }}</strong>{% if card.closed %} · Fixed on {{ card.closed[:10] }}{% endif %}</p>
 <form method="post" action="/cards/{{ card.id }}/fixed"><input type="hidden" name="fixed" value="{{ 'false' if card.closed else 'true' }}"><button>{{ 'Open again' if card.closed else 'Mark as fixed' }}</button></form>
 {% if depts and not card.closed %}<form method="post" action="/cards/{{ card.id }}/department"><label for="department">Change department</label>
 <select id="department" name="department" required><option value="">Choose</option>{% for d in depts %}<option value="{{ d.id }}"{% if d.name == card.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select><button>Save</button></form>{% endif %}
@@ -7,4 +7,5 @@
 <form class="inline" method="post" action="/cards/{{ card.id }}/join"><input type="hidden" name="other" value="{{ id }}"><button>Same problem: join card {{ id }} to this one</button></form></blockquote>{% endfor %}{% endif %}
 <h2>Reports</h2>
 {% for r in card.reports %}<blockquote dir="auto">{{ r.text }}<br><small>{{ r.script }} script · {{ r.created }} UTC</small>
+{% for c in corrected.get(r.report, []) %}<br><small class="corrected">{% if c.kind == 'area' %}The citizen changed the area on {{ c.created }} UTC: {{ c.old }} → {{ c.new }}{% else %}<strong>Citizen flag</strong> on {{ c.created }} UTC: {{ c.reason_text }}{% if c.note %}: “<span dir="auto">{{ c.note }}</span>”{% endif %}{% if c.handled %} · handled{% endif %}{% endif %}</small>{% if c.kind == 'flag' and not c.handled %}<form class="inline" method="post" action="/flags/{{ c.id }}/handled"><button>Mark flag as handled</button></form>{% endif %}{% endfor %}
 {% if card.reports|length > 1 and not card.closed %}<br><form class="inline" method="post" action="/reports/{{ r.report }}/split"><button>Different problem: move to its own card</button></form>{% endif %}</blockquote>{% endfor %}{% endblock %}
