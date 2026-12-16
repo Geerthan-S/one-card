@@ -17,7 +17,7 @@ Checked on 17 Dec 2026 by opening every page in Chromium (Playwright) at desktop
 | # | Problem | Where | Fix |
 |---|---------|-------|-----|
 | 1 | **Map filters show an error page.** Changing Department or Urgency while "All issues" is picked sends `group=` empty, and the page answers 422. Happens on desktop and phone. | `onecard/app.py`, `city_map` | Read `group` and `card` as text and turn them into numbers only when they are numbers; a blank or broken value means all issues. Test added. |
-| 2 | **Map popup is white on a dark page.** `leaflet.css` loads after the app's styles and wins, so the dark popup style never applies. | `onecard/templates/base.html` | Scope the popup style to `#map` so it outranks Leaflet's own. |
+| 2 | **Map popup is white on a dark page.** `leaflet.css` loads after the app's styles and wins, so the dark popup style never applies, and its card links are dark blue. | `onecard/templates/base.html` | Scope the popup style to `#map` so it outranks Leaflet's own, and give its links the app's link colour. |
 | 3 | **The map starts below the fold.** Three full-width dropdowns sit above it. | `base.html`, `map.html` | Put the three filters in one row on wide screens; on a phone they still stack. |
 | 4 | **A popup with many cards stops at five with no hint.** | `map.html` | Add "and N more cards in this area". |
 | 5 | **Nothing links a card to its issue on the map.** The map already accepts `?card=`, but no page uses it. | `card.html`, `home.html` | Add "See this issue on the map" on each open card, and "See it on the map" in the early-warning box. |

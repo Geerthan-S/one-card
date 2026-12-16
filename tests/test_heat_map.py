@@ -81,7 +81,9 @@ def test_map_is_for_officers_only(filed):
 def test_filters_work_with_all_issues_picked(client, filed):  # noqa: F811
     """The filter form sends group= and card= empty for "All issues"; that used to be an error page."""
     r = client.get("/map?group=&department=&urgency=emergency")
-    assert r.status_code == 200 and '"name": "Adugodi"' in r.text and '"name": "Domlur"' not in r.text.split("const shown")[1].split(";")[0]
+    shown = r.text.split("const shown")[1].split(";")[0]
+    assert r.status_code == 200 and '"name": "Adugodi"' in shown
+    assert '"reports": 3' not in shown  # Domlur has 3 open reports, but only the live wire is an emergency
     assert client.get("/map?group=&card=&department=waiting&urgency=").status_code == 200
     assert client.get("/map?group=abc").status_code == 200  # a broken link shows all issues, not an error
 
