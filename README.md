@@ -2,7 +2,7 @@
 
 Complaints about the same local problem, written in different Indian languages, become one card an officer can act on.
 
-Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core runs on Param 2. Routing has a first score on real complaints. Grouping across languages is not scored yet.**
+Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core runs on Param 2, with first scores for routing and grouping below.**
 
 ## How it works
 
@@ -11,7 +11,7 @@ Built for the BharatGen Embeddathon, 16-17 December 2026. **Status: the core run
 3. The report joins the closest card in the same area, or starts a new one.
 4. A new card goes to the department whose two-sentence description is closest, or waits if none fits. Adding a department moves the waiting cards that fit it.
 
-The two similarity limits in `onecard/core.py` are provisional until they are tuned on a proper test set.
+The two similarity limits are in `onecard/core.py`.
 
 ## Model calls (complete list)
 
@@ -21,7 +21,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 |---|---|---|
 | A report is sent | The masked report | 1 |
 | A department is added | Its description | 1 |
-| `scripts/evaluate.py` is run | Test complaints and department descriptions | 1 for every 32 texts |
+| `scripts/evaluate.py` or `scripts/evaluate_grouping.py` is run | Test complaints and department descriptions | 1 for every 32 texts |
 | A report is sent and department texts are not cached | Department descriptions | 1 for all |
 
 During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged).
@@ -38,6 +38,7 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
     uv run pytest
     PYTHONPATH=. uv run python scripts/build_corpus.py
     PYTHONPATH=. uv run --env-file .env python scripts/evaluate.py
+    PYTHONPATH=. uv run --env-file .env python scripts/evaluate_grouping.py
 
 ## Limits
 
@@ -50,7 +51,23 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 
 On 306 real Bengaluru complaints, nearly all in English (`scripts/evaluate.py`, numbers in `results.json`): **91% closest to the right department** out of five, each described in two sentences. With the current limit, 94% of complaints are sent to a department and 94% of those are right. The right answer is the type recorded in the city data. Complaints were picked from five clear types only, so a full city list would score lower.
 
-Grouping across languages has no score: the rows of `citizen_nlu` do not line up between languages, so they cannot be used as matching pairs.
+## Grouping score
+
+40 real Bengaluru complaints, eight of each of five types, each in eight versions: English (the original), Tamil, Hindi, Telugu, Bengali, Kannada, and Hindi and Tamil typed in English letters (`eval/grouping.txt`, `scripts/evaluate_grouping.py`, `results_grouping.json`). The limit, 0.76, was chosen on 20 complaints and scored on the other 20.
+
+| On the 20 test complaints | Precision | Recall |
+|---|---|---|
+| Like the app: only reports from one area can join, one complaint of each type per area | 89% | 91% |
+| Stress test: everything in one area, so similar complaints compete | 29% | 84% |
+
+Precision: of the pairs put on one card, how many belong together. Recall: of the pairs that belong together, how many share a card.
+
+- For seven of the eight versions, the closest text in another language was always the same complaint. For Tamil in English letters it was 80%, and its recall was 63%.
+- **Two similar problems in one area often end up on one card**, as the stress test shows.
+- **The translations were written by an AI tool (Claude)** and no native speaker has checked them. Translations of one text are more alike than reports by different people, so real scores would probably be lower.
+- We first scored everything in one area, saw that the limit it gave (0.84) split differently worded reports of one water cut, and changed the test to compare within areas as the app does. The test half had been seen once by then.
+
+The `citizen_nlu` rows do not line up between languages, so they are not used as matching pairs.
 
 ## Data
 

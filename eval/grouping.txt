@@ -1,0 +1,403 @@
+# 40 real Bengaluru complaints (en, from I Change My City via OpenCity), chosen by hand from a random draw.
+# The other seven versions were written by an AI tool (Claude) and have not been checked by native speakers.
+# hi-Latn and ta-Latn are Hindi and Tamil typed in English letters.
+
+== garbage 1
+en: How unfortunate.... Beside hospital huge chunk of garbage please take action concerned people vijayanagar 9 th main road
+ta: ஆஸ்பத்திரி பக்கத்துலயே இவ்வளவு குப்பை குவிஞ்சு கிடக்கு, கொடுமை. விஜயநகர் 9வது மெயின் ரோடு, சம்பந்தப்பட்டவங்க நடவடிக்கை எடுங்க.
+hi: कितने दुख की बात है, अस्पताल के बगल में कचरे का बड़ा ढेर लगा है। विजयनगर 9वीं मेन रोड, संबंधित लोग कार्रवाई करें।
+te: ఆసుపత్రి పక్కనే పెద్ద చెత్త కుప్ప ఉంది, చాలా బాధాకరం. విజయనగర్ 9వ మెయిన్ రోడ్, సంబంధిత అధికారులు చర్య తీసుకోండి.
+bn: কী দুর্ভাগ্য, হাসপাতালের পাশেই আবর্জনার বিশাল স্তূপ। বিজয়নগর ৯ নম্বর মেন রোড, সংশ্লিষ্টরা ব্যবস্থা নিন।
+kn: ಆಸ್ಪತ್ರೆ ಪಕ್ಕದಲ್ಲೇ ದೊಡ್ಡ ಕಸದ ರಾಶಿ ಇದೆ, ಎಂಥಾ ದುರದೃಷ್ಟ. ವಿಜಯನಗರ 9ನೇ ಮುಖ್ಯರಸ್ತೆ, ಸಂಬಂಧಪಟ್ಟವರು ಕ್ರಮ ಕೈಗೊಳ್ಳಿ.
+hi-Latn: Kitne dukh ki baat hai, hospital ke bagal me kachre ka bada dher pada hai. Vijayanagar 9th main road, please action lijiye
+ta-Latn: Aaspathiri pakkathulaye periya kuppai kuviyal irukku. Vijayanagar 9th main road, konjam nadavadikkai edunga
+
+== garbage 2
+en: Garbage pile. Covers road. Not safe for kids to play
+ta: குப்பை குவியல் ரோட்டையே மூடிடுச்சு. பசங்க விளையாட பாதுகாப்பே இல்ல.
+hi: कचरे का ढेर पूरी सड़क पर फैला है। बच्चों के खेलने के लिए सुरक्षित नहीं है।
+te: చెత్త కుప్ప రోడ్డంతా కప్పేసింది. పిల్లలు ఆడుకోవడానికి సురక్షితం కాదు.
+bn: আবর্জনার স্তূপে রাস্তা ঢেকে গেছে। বাচ্চাদের খেলার জন্য নিরাপদ নয়।
+kn: ಕಸದ ರಾಶಿ ರಸ್ತೆಯನ್ನೇ ಮುಚ್ಚಿದೆ. ಮಕ್ಕಳು ಆಟವಾಡಲು ಸುರಕ್ಷಿತವಲ್ಲ.
+hi-Latn: Kachre ka dher poori sadak pe phaila hai, bachon ke khelne ke liye safe nahi hai
+ta-Latn: Kuppai kuviyal roadaye moodiduchu. Pasanga vilayada safe illa
+
+== garbage 3
+en: Garbage is dumped near chikkabommasandra circle next to mufti showroom.please look into it and find a permanent solution.
+ta: சிக்கபொம்மசந்திரா சர்க்கிள் கிட்ட முஃப்தி ஷோரூம் பக்கத்துல குப்பை கொட்டுறாங்க. இதை பார்த்து நிரந்தர தீர்வு கொடுங்க.
+hi: चिक्कबोम्मसंद्रा सर्कल के पास मुफ्ती शोरूम के बगल में कचरा फेंका जाता है। कृपया देखें और स्थायी समाधान निकालें।
+te: చిక్కబొమ్మసంద్ర సర్కిల్ దగ్గర ముఫ్తీ షోరూమ్ పక్కన చెత్త వేస్తున్నారు. దయచేసి చూసి శాశ్వత పరిష్కారం ఇవ్వండి.
+bn: চিক্কবোম্মসান্দ্রা সার্কেলের কাছে মুফতি শোরুমের পাশে আবর্জনা ফেলা হয়। দয়া করে দেখে স্থায়ী সমাধান করুন।
+kn: ಚಿಕ್ಕಬೊಮ್ಮಸಂದ್ರ ಸರ್ಕಲ್ ಹತ್ತಿರ ಮುಫ್ತಿ ಶೋರೂಂ ಪಕ್ಕದಲ್ಲಿ ಕಸ ಸುರಿಯುತ್ತಿದ್ದಾರೆ. ದಯವಿಟ್ಟು ನೋಡಿ ಶಾಶ್ವತ ಪರಿಹಾರ ಕೊಡಿ.
+hi-Latn: Chikkabommasandra circle ke paas mufti showroom ke bagal me kachra phenkte hain, please permanent solution nikaliye
+ta-Latn: Chikkabommasandra circle kitta mufti showroom pakkathula kuppai kottranga, nirandhara theervu kudunga
+
+== garbage 4
+en: Garbage. There are no dustbins in the entire street. People keep throwing garbage on roads and in the empty sites Infront of the house.
+ta: தெரு முழுக்க ஒரு குப்பைத் தொட்டி கூட இல்ல. வீட்டுக்கு முன்னாடி இருக்குற காலி மனையிலயும் ரோட்லயும் குப்பை போடுறாங்க.
+hi: पूरी गली में एक भी कूड़ेदान नहीं है। लोग सड़क पर और घर के सामने खाली प्लॉट में कचरा फेंकते रहते हैं।
+te: వీధి మొత్తంలో ఒక్క చెత్త డబ్బా కూడా లేదు. జనం రోడ్ల మీద, ఇంటి ముందు ఖాళీ స్థలాల్లో చెత్త వేస్తూనే ఉన్నారు.
+bn: পুরো রাস্তায় একটাও ডাস্টবিন নেই। লোকে রাস্তায় আর বাড়ির সামনের খালি জমিতে আবর্জনা ফেলতেই থাকে।
+kn: ಇಡೀ ಬೀದಿಯಲ್ಲಿ ಒಂದೂ ಕಸದ ಡಬ್ಬಿ ಇಲ್ಲ. ಜನ ರಸ್ತೆಯಲ್ಲಿ ಮತ್ತು ಮನೆ ಮುಂದಿನ ಖಾಲಿ ಸೈಟ್‌ನಲ್ಲಿ ಕಸ ಎಸೆಯುತ್ತಲೇ ಇದ್ದಾರೆ.
+hi-Latn: Poori gali me ek bhi dustbin nahi hai. Log road pe aur ghar ke saamne khali plot me kachra phenkte rehte hain
+ta-Latn: Theru muzhukka oru kuppai thotti kooda illa. Veetuku munnadi kaali manaiyilayum roadlayum kuppai podranga
+
+== garbage 5
+en: Garbage removal. Garbage is being piled up under the tree, the garbage needs to be removed
+ta: மரத்தடியில குப்பை சேர்ந்துகிட்டே போகுது, அதை அப்புறப்படுத்தணும்.
+hi: पेड़ के नीचे कचरा जमा होता जा रहा है, इसे हटाने की जरूरत है।
+te: చెట్టు కింద చెత్త పేరుకుపోతోంది, దాన్ని తీసేయాలి.
+bn: গাছের নিচে আবর্জনা জমে যাচ্ছে, এটা সরানো দরকার।
+kn: ಮರದ ಕೆಳಗೆ ಕಸ ರಾಶಿಯಾಗುತ್ತಿದೆ, ಅದನ್ನು ತೆಗೆಯಬೇಕು.
+hi-Latn: Ped ke neeche kachra jama hota ja raha hai, isko hatana hai
+ta-Latn: Marathadila kuppai sendhukitte pogudhu, adha eduthutu ponga
+
+== garbage 6
+en: Garbage burning problem near Abhaiah Naidu Studio and ramanjaneyanagar
+ta: அபையா நாயுடு ஸ்டுடியோ, ராமாஞ்சநேயநகர் பக்கத்துல குப்பையை எரிக்கிறாங்க, பெரிய பிரச்சனையா இருக்கு.
+hi: अभैया नायडू स्टूडियो और रामांजनेयनगर के पास कचरा जलाने की समस्या है।
+te: అభయ్య నాయుడు స్టూడియో, రామాంజనేయనగర్ దగ్గర చెత్త కాల్చే సమస్య ఉంది.
+bn: অভাইয়া নাইডু স্টুডিও আর রামাঞ্জনেয়নগরের কাছে আবর্জনা পোড়ানোর সমস্যা।
+kn: ಅಭಯ್ಯ ನಾಯ್ಡು ಸ್ಟುಡಿಯೋ ಮತ್ತು ರಾಮಾಂಜನೇಯನಗರ ಹತ್ತಿರ ಕಸ ಸುಡುವ ಸಮಸ್ಯೆ ಇದೆ.
+hi-Latn: Abhaiah Naidu studio aur Ramanjaneyanagar ke paas kachra jalane ki problem hai
+ta-Latn: Abhaiah Naidu studio, Ramanjaneyanagar pakkathula kuppaiya erikranga, romba problem
+
+== garbage 7
+en: No Garbage Colleaction. BBMP is not collecting garabage from apartments.
+ta: அபார்ட்மெண்ட்ல இருந்து BBMP குப்பை எடுக்க வர்றதே இல்ல.
+hi: BBMP अपार्टमेंट से कचरा नहीं उठा रही है। कचरा लेने कोई नहीं आता।
+te: BBMP వాళ్ళు అపార్ట్‌మెంట్ల నుండి చెత్త తీసుకెళ్ళడం లేదు.
+bn: BBMP অ্যাপার্টমেন্ট থেকে আবর্জনা নিচ্ছে না।
+kn: BBMP ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳಿಂದ ಕಸ ಸಂಗ್ರಹಿಸುತ್ತಿಲ್ಲ.
+hi-Latn: BBMP apartment se kachra nahi utha rahi, koi lene nahi aata
+ta-Latn: Apartment la irundhu BBMP kuppai edukka varradhe illa
+
+== garbage 8
+en: Garbage are dumped into the drainage in front of PVS school kadugodi please clean it
+ta: காடுகோடி PVS ஸ்கூல் முன்னாடி இருக்குற சாக்கடையில குப்பை கொட்டுறாங்க, சுத்தம் பண்ணுங்க.
+hi: काडुगोडी में PVS स्कूल के सामने नाले में कचरा डाला जा रहा है, कृपया साफ करें।
+te: కాడుగోడి PVS స్కూల్ ముందు డ్రైనేజీలో చెత్త వేస్తున్నారు, దయచేసి శుభ్రం చేయండి.
+bn: কাডুগোডিতে PVS স্কুলের সামনের নর্দমায় আবর্জনা ফেলা হচ্ছে, দয়া করে পরিষ্কার করুন।
+kn: ಕಾಡುಗೋಡಿ PVS ಶಾಲೆ ಮುಂದಿನ ಚರಂಡಿಗೆ ಕಸ ಸುರಿಯುತ್ತಿದ್ದಾರೆ, ದಯವಿಟ್ಟು ಸ್ವಚ್ಛಗೊಳಿಸಿ.
+hi-Latn: Kadugodi PVS school ke saamne naale me kachra daal rahe hain, please saaf karwa do
+ta-Latn: Kadugodi PVS school munnadi saakadaila kuppai kottranga, clean pannunga
+
+== pothole 1
+en: Panathur road in bad condition behind adarsh palm retreat till devarabisinahalli
+ta: ஆதர்ஷ் பாம் ரிட்ரீட் பின்னாடி இருந்து தேவரபீசனஹள்ளி வரைக்கும் பனத்தூர் ரோடு ரொம்ப மோசமா இருக்கு.
+hi: आदर्श पाम रिट्रीट के पीछे से देवरबीसनहल्ली तक पनाथुर रोड की हालत खराब है।
+te: ఆదర్శ్ పామ్ రిట్రీట్ వెనక నుండి దేవరబీసనహళ్ళి వరకు పనత్తూర్ రోడ్డు అధ్వాన్నంగా ఉంది.
+bn: আদর্শ পাম রিট্রিটের পিছন থেকে দেবরবিসনহল্লি পর্যন্ত পানাথুর রোডের অবস্থা খারাপ।
+kn: ಆದರ್ಶ್ ಪಾಮ್ ರಿಟ್ರೀಟ್ ಹಿಂದಿನಿಂದ ದೇವರಬೀಸನಹಳ್ಳಿವರೆಗೆ ಪಣತ್ತೂರು ರಸ್ತೆ ಹಾಳಾಗಿದೆ.
+hi-Latn: Adarsh palm retreat ke peeche se Devarabisanahalli tak Panathur road ki haalat kharab hai
+ta-Latn: Adarsh palm retreat pinnadi irundhu Devarabisanahalli varaikkum Panathur road romba mosama irukku
+
+== pothole 2
+en: Need to fix the broken cement stone on priority in pedestrian walking place. It may cause huge damage to people.
+ta: நடைபாதையில உடைஞ்சு போன சிமெண்ட் கல்லை உடனே சரி பண்ணணும். ஜனங்களுக்கு பெரிய காயம் ஆகலாம்.
+hi: पैदल चलने की जगह पर टूटा हुआ सीमेंट का पत्थर जल्दी ठीक कीजिए। लोगों को बड़ी चोट लग सकती है।
+te: నడిచే దారిలో పగిలిన సిమెంట్ రాయిని వెంటనే బాగు చేయాలి. జనానికి పెద్ద దెబ్బలు తగలవచ్చు.
+bn: হাঁটার জায়গায় ভাঙা সিমেন্টের পাথরটা তাড়াতাড়ি ঠিক করা দরকার। মানুষের বড় ক্ষতি হতে পারে।
+kn: ಪಾದಚಾರಿಗಳು ನಡೆಯುವ ಜಾಗದಲ್ಲಿ ಒಡೆದ ಸಿಮೆಂಟ್ ಕಲ್ಲನ್ನು ಆದ್ಯತೆಯಲ್ಲಿ ಸರಿಪಡಿಸಿ. ಜನರಿಗೆ ದೊಡ್ಡ ಹಾನಿ ಆಗಬಹುದು.
+hi-Latn: Footpath pe toota hua cement ka patthar jaldi theek karo, logon ko badi chot lag sakti hai
+ta-Latn: Nadaipaathaila odanja cement kalla udane sari pannunga, makkalukku periya adi padalam
+
+== pothole 3
+en: Pathhole and Drainage water along with plastic garbage, looks very dirty and not able to cross the road
+ta: ரோட்ல பள்ளம், சாக்கடை தண்ணி, கூடவே பிளாஸ்டிக் குப்பை. ரொம்ப அசிங்கமா இருக்கு, ரோட்டை கடக்கவே முடியல.
+hi: गड्ढा और नाली का पानी, साथ में प्लास्टिक का कचरा। बहुत गंदा दिखता है और सड़क पार नहीं कर पाते।
+te: గుంత, డ్రైనేజీ నీళ్ళు, దానితో పాటు ప్లాస్టిక్ చెత్త. చాలా మురికిగా ఉంది, రోడ్డు దాటలేకపోతున్నాం.
+bn: গর্ত আর নর্দমার জল, সঙ্গে প্লাস্টিকের আবর্জনা। খুব নোংরা, রাস্তা পার হওয়া যায় না।
+kn: ಗುಂಡಿ ಮತ್ತು ಚರಂಡಿ ನೀರು, ಜೊತೆಗೆ ಪ್ಲಾಸ್ಟಿಕ್ ಕಸ. ತುಂಬಾ ಗಲೀಜಾಗಿದೆ, ರಸ್ತೆ ದಾಟಲು ಆಗುತ್ತಿಲ್ಲ.
+hi-Latn: Gaddha aur naali ka paani, saath me plastic ka kachra. Bahut ganda hai, road cross nahi kar paate
+ta-Latn: Roadla pallam, saakadai thanni, plastic kuppai vera. Romba asingama irukku, road cross panna mudiyala
+
+== pothole 4
+en: Poor road with full of potholes stretch, dangerous for riders , school road
+ta: ரோடு முழுக்க குண்டும் குழியுமா இருக்கு, பைக்ல போறவங்களுக்கு ஆபத்து. இது ஸ்கூல் ரோடு.
+hi: खराब सड़क, पूरा रास्ता गड्ढों से भरा है, बाइक वालों के लिए खतरनाक। यह स्कूल वाली सड़क है।
+te: రోడ్డు నిండా గుంతలే, బండి నడిపేవాళ్ళకు ప్రమాదం. ఇది స్కూల్ రోడ్డు.
+bn: খারাপ রাস্তা, পুরোটা গর্তে ভরা, বাইক চালকদের জন্য বিপজ্জনক। এটা স্কুলের রাস্তা।
+kn: ರಸ್ತೆ ಪೂರ್ತಿ ಗುಂಡಿಗಳಿಂದ ತುಂಬಿದೆ, ಸವಾರರಿಗೆ ಅಪಾಯ. ಇದು ಶಾಲೆಯ ರಸ್ತೆ.
+hi-Latn: Kharab road, poora gaddhon se bhara hai, bike walon ke liye khatarnak. School wali road hai
+ta-Latn: Road full ah gundum kuzhiyuma irukku, bike la poravangalukku aabathu. Idhu school road
+
+== pothole 5
+en: Potholes.. road damaged... leading to backbone pain. Potholes and road completely damaged leading to back bone pain Pending from many days
+ta: ரோடு முழுசா சேதமாகி பள்ளமா இருக்கு, முதுகெலும்பு வலி வருது. ரொம்ப நாளா அப்படியே கிடக்கு.
+hi: गड्ढे हैं और सड़क पूरी तरह टूट गई है, रीढ़ की हड्डी में दर्द हो रहा है। कई दिनों से काम अटका है।
+te: గుంతలతో రోడ్డు పూర్తిగా పాడైపోయింది, వెన్నెముక నొప్పి వస్తోంది. చాలా రోజులుగా పెండింగ్‌లో ఉంది.
+bn: গর্ত আর রাস্তা পুরো ভাঙা, মেরুদণ্ডে ব্যথা হচ্ছে। অনেক দিন ধরে পড়ে আছে।
+kn: ಗುಂಡಿಗಳಿಂದ ರಸ್ತೆ ಸಂಪೂರ್ಣ ಹಾಳಾಗಿ ಬೆನ್ನುಮೂಳೆ ನೋವು ಬರುತ್ತಿದೆ. ಬಹಳ ದಿನಗಳಿಂದ ಬಾಕಿ ಇದೆ.
+hi-Latn: Gaddhe hain, road poori toot gayi hai, reedh ki haddi me dard ho raha hai. Kai dino se pending hai
+ta-Latn: Road muzhusa damage aagi pallama irukku, mudhugu elumbu valikkudhu. Romba naala pending
+
+== pothole 6
+en: Please plan for a proper road for about 400 meters ans save city from dust pollution and pot holes..
+ta: ஒரு 400 மீட்டருக்கு ஒழுங்கான ரோடு போட திட்டமிடுங்க, தூசி மாசுல இருந்தும் பள்ளத்துல இருந்தும் ஊரை காப்பாத்துங்க.
+hi: लगभग 400 मीटर की ठीक सड़क की योजना बनाइए और शहर को धूल के प्रदूषण और गड्ढों से बचाइए।
+te: సుమారు 400 మీటర్ల సరైన రోడ్డు వేయండి, దుమ్ము కాలుష్యం, గుంతల నుండి నగరాన్ని కాపాడండి.
+bn: প্রায় ৪০০ মিটার ঠিকঠাক রাস্তার পরিকল্পনা করুন, শহরকে ধুলো আর গর্ত থেকে বাঁচান।
+kn: ಸುಮಾರು 400 ಮೀಟರ್ ಸರಿಯಾದ ರಸ್ತೆ ಮಾಡಿ, ಧೂಳಿನ ಮಾಲಿನ್ಯ ಮತ್ತು ಗುಂಡಿಗಳಿಂದ ನಗರವನ್ನು ಉಳಿಸಿ.
+hi-Latn: Kareeb 400 meter ki dhang ki sadak banwa do, sheher ko dhool aur gaddhon se bachao
+ta-Latn: Oru 400 meter ozhungana road podunga, thoosi pollution pallam rendulerndhum oora kaapathunga
+
+== pothole 7
+en: Need to redo the tar road. The road conditions are very bad. With rain it has become even more worst. No one is able to walk on the road.
+ta: தார் ரோடு திரும்ப போடணும். ரோடு ரொம்ப மோசம், மழை பெஞ்சதுல இன்னும் மோசமாயிடுச்சு. யாராலயும் நடக்க முடியல.
+hi: डामर की सड़क दोबारा बनानी होगी। हालत बहुत खराब है, बारिश से और बिगड़ गई। कोई सड़क पर चल नहीं पा रहा।
+te: తారు రోడ్డు మళ్ళీ వేయాలి. రోడ్డు చాలా అధ్వాన్నం, వానతో ఇంకా ఘోరమైంది. ఎవరూ నడవలేకపోతున్నారు.
+bn: পিচের রাস্তা আবার করতে হবে। অবস্থা খুব খারাপ, বৃষ্টিতে আরও খারাপ হয়েছে। কেউ হাঁটতে পারছে না।
+kn: ಡಾಂಬರು ರಸ್ತೆ ಮತ್ತೆ ಹಾಕಬೇಕು. ರಸ್ತೆ ತುಂಬಾ ಕೆಟ್ಟಿದೆ, ಮಳೆಯಿಂದ ಇನ್ನೂ ಹದಗೆಟ್ಟಿದೆ. ಯಾರೂ ನಡೆಯಲು ಆಗುತ್ತಿಲ್ಲ.
+hi-Latn: Tar road dobara banana padega. Haalat bahut kharab hai, baarish se aur bigad gayi. Koi chal nahi pa raha
+ta-Latn: Thaar road thirumba podanum. Romba mosam, mazhai penjadhula innum mosamayiduchu. Yaaralayum nadakka mudiyala
+
+== pothole 8
+en: Dug up road. Road excavated and not done asphalting. Causing slow moving traffic and lot of dust
+ta: ரோட்டை தோண்டி போட்டுட்டு தார் போடாம விட்டுட்டாங்க. வண்டிங்க மெதுவா போகுது, ஒரே தூசி.
+hi: सड़क खोद दी और डामर नहीं डाला। ट्रैफिक धीमा चल रहा है और बहुत धूल उड़ रही है।
+te: రోడ్డు తవ్వేసి తారు వేయలేదు. ట్రాఫిక్ నెమ్మదిగా కదులుతోంది, చాలా దుమ్ము.
+bn: রাস্তা খুঁড়ে রেখে পিচ দেয়নি। গাড়ি ধীরে চলছে আর প্রচুর ধুলো।
+kn: ರಸ್ತೆ ಅಗೆದು ಡಾಂಬರು ಹಾಕಿಲ್ಲ. ವಾಹನ ಸಂಚಾರ ನಿಧಾನವಾಗಿದೆ, ತುಂಬಾ ಧೂಳು.
+hi-Latn: Road khod di aur tar nahi daala. Traffic slow chal raha hai aur bahut dhool hai
+ta-Latn: Roada thondi pottutu thaar podala. Traffic slow ah pogudhu, ore thoosi
+
+== streetlight 1
+en: Streetlight issue. 19/3 srinivas estet street lights are not working form last 3months please check about this and complit as soon as posible
+ta: ஸ்ரீனிவாஸ் எஸ்டேட்ல 3 மாசமா தெரு விளக்கு எரியல. பார்த்துட்டு சீக்கிரம் சரி பண்ணுங்க.
+hi: श्रीनिवास एस्टेट में पिछले 3 महीने से स्ट्रीट लाइट नहीं जल रही। कृपया जांच करके जल्दी ठीक करें।
+te: శ్రీనివాస్ ఎస్టేట్‌లో గత 3 నెలలుగా వీధి దీపాలు పనిచేయడం లేదు. దయచేసి చూసి త్వరగా పూర్తి చేయండి.
+bn: শ্রীনিবাস এস্টেটে গত ৩ মাস রাস্তার আলো জ্বলছে না। দয়া করে দেখে তাড়াতাড়ি ঠিক করুন।
+kn: ಶ್ರೀನಿವಾಸ್ ಎಸ್ಟೇಟ್‌ನಲ್ಲಿ ಕಳೆದ 3 ತಿಂಗಳಿಂದ ಬೀದಿ ದೀಪ ಉರಿಯುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ ಬೇಗ ಮುಗಿಸಿ.
+hi-Latn: Srinivas estate me pichle 3 mahine se street light nahi jal rahi, please check karke jaldi theek karo
+ta-Latn: Srinivas estate la 3 maasama theru vilakku eriyala, paathutu seekiram sari pannunga
+
+== streetlight 2
+en: Street Light is not Working properly More Than 3 Days Cholurpalya 1st b cross
+ta: சோளூர்பாளையா 1வது பி கிராஸ்ல 3 நாளுக்கு மேல தெரு விளக்கு சரியா எரியல.
+hi: चोलूरपाल्या 1st B क्रॉस में 3 दिन से ज्यादा हो गए, स्ट्रीट लाइट ठीक से नहीं जल रही।
+te: చోళూరుపాళ్య 1వ బి క్రాస్‌లో 3 రోజులకు పైగా వీధి దీపం సరిగా పనిచేయడం లేదు.
+bn: চোলুরপাল্যা ১ম বি ক্রসে ৩ দিনের বেশি রাস্তার আলো ঠিকমতো জ্বলছে না।
+kn: ಚೋಳೂರುಪಾಳ್ಯ 1ನೇ ಬಿ ಕ್ರಾಸ್‌ನಲ್ಲಿ 3 ದಿನಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿ ಬೀದಿ ದೀಪ ಸರಿಯಾಗಿ ಉರಿಯುತ್ತಿಲ್ಲ.
+hi-Latn: Cholurpalya 1st b cross me 3 din se zyada ho gaya street light theek se nahi jal rahi
+ta-Latn: Cholurpalya 1st b cross la 3 naalukku mela theru vilakku sariya eriyala
+
+== streetlight 3
+en: No street lights on rest house road are working .. from brigade road entrance till MES bungalow . Pls fix immediately .
+ta: ரெஸ்ட் ஹவுஸ் ரோட்ல பிரிகேட் ரோடு நுழைவுல இருந்து MES பங்களா வரைக்கும் ஒரு தெரு விளக்கும் எரியல. உடனே சரி பண்ணுங்க.
+hi: रेस्ट हाउस रोड पर ब्रिगेड रोड के प्रवेश से MES बंगले तक कोई स्ट्रीट लाइट नहीं जल रही। तुरंत ठीक करें।
+te: రెస్ట్ హౌస్ రోడ్డులో బ్రిగేడ్ రోడ్ ప్రవేశం నుండి MES బంగ్లా వరకు ఒక్క వీధి దీపం కూడా వెలగడం లేదు. వెంటనే బాగు చేయండి.
+bn: রেস্ট হাউস রোডে ব্রিগেড রোডের মুখ থেকে MES বাংলো পর্যন্ত একটাও রাস্তার আলো জ্বলছে না। এখনই ঠিক করুন।
+kn: ರೆಸ್ಟ್ ಹೌಸ್ ರಸ್ತೆಯಲ್ಲಿ ಬ್ರಿಗೇಡ್ ರಸ್ತೆ ಪ್ರವೇಶದಿಂದ MES ಬಂಗಲೆವರೆಗೆ ಯಾವ ಬೀದಿ ದೀಪವೂ ಉರಿಯುತ್ತಿಲ್ಲ. ತಕ್ಷಣ ಸರಿಪಡಿಸಿ.
+hi-Latn: Rest house road pe brigade road entrance se MES bungalow tak koi street light nahi jal rahi, turant theek karo
+ta-Latn: Rest house road la brigade road entrance lendhu MES bungalow varaikkum oru theru vilakkum eriyala, udane sari pannunga
+
+== streetlight 4
+en: No street lights working from 4 days.. Request to resolve this soon..
+ta: 4 நாளா தெரு விளக்கு எதுவும் எரியல. சீக்கிரம் சரி பண்ணுங்க.
+hi: 4 दिन से कोई स्ट्रीट लाइट नहीं जल रही। जल्दी ठीक करने का अनुरोध है।
+te: 4 రోజులుగా వీధి దీపాలు ఏవీ పనిచేయడం లేదు. త్వరగా పరిష్కరించండి.
+bn: ৪ দিন ধরে কোনো রাস্তার আলো জ্বলছে না। তাড়াতাড়ি ঠিক করার অনুরোধ।
+kn: 4 ದಿನಗಳಿಂದ ಯಾವ ಬೀದಿ ದೀಪವೂ ಉರಿಯುತ್ತಿಲ್ಲ. ಬೇಗ ಸರಿಪಡಿಸಿ ಎಂದು ವಿನಂತಿ.
+hi-Latn: 4 din se koi street light nahi jal rahi, jaldi theek karne ki request hai
+ta-Latn: 4 naala theru vilakku edhuvum eriyala, seekiram sari pannunga
+
+== streetlight 5
+en: No street lights in complete 4th main road. from 6 months no lights 4th main road OMBR layout, Banaswadi near podar Jambo kids.
+ta: பனஸ்வாடி OMBR லேஅவுட் 4வது மெயின் ரோடு முழுக்க 6 மாசமா தெரு விளக்கே இல்ல. போதார் ஜம்போ கிட்ஸ் பக்கத்துல.
+hi: बनसवाड़ी OMBR लेआउट की पूरी 4th मेन रोड पर 6 महीने से स्ट्रीट लाइट नहीं है। पोदार जंबो किड्स के पास।
+te: బానసవాడి OMBR లేఅవుట్ 4వ మెయిన్ రోడ్డు మొత్తంలో 6 నెలలుగా వీధి దీపాలు లేవు. పోదార్ జంబో కిడ్స్ దగ్గర.
+bn: বানসওয়াড়ি OMBR লেআউটের পুরো ৪ নম্বর মেন রোডে ৬ মাস ধরে রাস্তার আলো নেই। পোদার জাম্বো কিডসের কাছে।
+kn: ಬಾಣಸವಾಡಿ OMBR ಲೇಔಟ್ 4ನೇ ಮುಖ್ಯರಸ್ತೆ ಪೂರ್ತಿ 6 ತಿಂಗಳಿಂದ ಬೀದಿ ದೀಪ ಇಲ್ಲ. ಪೋದಾರ್ ಜಂಬೋ ಕಿಡ್ಸ್ ಹತ್ತಿರ.
+hi-Latn: Banaswadi OMBR layout ki poori 4th main road pe 6 mahine se street light nahi hai, podar jumbo kids ke paas
+ta-Latn: Banaswadi OMBR layout 4th main road muzhukka 6 maasama theru vilakke illa, podar jumbo kids pakkathula
+
+== streetlight 6
+en: No street lights from commercial tax office to kasa rasa
+ta: வணிக வரி அலுவலகத்துல இருந்து கச ரசா வரைக்கும் தெரு விளக்கு இல்ல.
+hi: कमर्शियल टैक्स ऑफिस से कसा रसा तक स्ट्रीट लाइट नहीं है।
+te: కమర్షియల్ టాక్స్ ఆఫీసు నుండి కస రస వరకు వీధి దీపాలు లేవు.
+bn: কমার্শিয়াল ট্যাক্স অফিস থেকে কসা রসা পর্যন্ত রাস্তার আলো নেই।
+kn: ವಾಣಿಜ್ಯ ತೆರಿಗೆ ಕಚೇರಿಯಿಂದ ಕಸ ರಸದವರೆಗೆ ಬೀದಿ ದೀಪ ಇಲ್ಲ.
+hi-Latn: Commercial tax office se kasa rasa tak street light nahi hai
+ta-Latn: Commercial tax office lendhu kasa rasa varaikkum theru vilakku illa
+
+== streetlight 7
+en: Install street light as it very dark at this place.
+ta: இந்த இடம் ரொம்ப இருட்டா இருக்கு, தெரு விளக்கு போடுங்க.
+hi: इस जगह बहुत अंधेरा है, स्ट्रीट लाइट लगवाइए।
+te: ఈ చోటు చాలా చీకటిగా ఉంది, వీధి దీపం పెట్టండి.
+bn: এই জায়গাটা খুব অন্ধকার, রাস্তার আলো লাগান।
+kn: ಈ ಜಾಗ ತುಂಬಾ ಕತ್ತಲಾಗಿದೆ, ಬೀದಿ ದೀಪ ಹಾಕಿಸಿ.
+hi-Latn: Is jagah bahut andhera hai, street light lagwa do
+ta-Latn: Indha edam romba iruttu, theru vilakku podunga
+
+== streetlight 8
+en: Street light not working last 2 days some electric short to burned 3 lights at 12th june kindly solved the problem earliest
+ta: ஜூன் 12 அன்னைக்கு ஷார்ட் சர்க்யூட் ஆகி 3 விளக்கு எரிஞ்சு போச்சு, 2 நாளா தெரு விளக்கு இல்ல. சீக்கிரம் சரி பண்ணுங்க.
+hi: 12 जून को शॉर्ट सर्किट से 3 लाइटें जल गईं, 2 दिन से स्ट्रीट लाइट बंद है। जल्द से जल्द समस्या हल करें।
+te: జూన్ 12న షార్ట్ సర్క్యూట్ అయి 3 లైట్లు కాలిపోయాయి, 2 రోజులుగా వీధి దీపాలు పనిచేయడం లేదు. త్వరగా పరిష్కరించండి.
+bn: ১২ জুন শর্ট সার্কিটে ৩টে আলো পুড়ে গেছে, ২ দিন ধরে রাস্তার আলো জ্বলছে না। তাড়াতাড়ি সমাধান করুন।
+kn: ಜೂನ್ 12ರಂದು ಶಾರ್ಟ್ ಸರ್ಕ್ಯೂಟ್ ಆಗಿ 3 ದೀಪ ಸುಟ್ಟುಹೋಗಿವೆ, 2 ದಿನದಿಂದ ಬೀದಿ ದೀಪ ಉರಿಯುತ್ತಿಲ್ಲ. ಬೇಗ ಸರಿಪಡಿಸಿ.
+hi-Latn: 12 june ko short circuit se 3 light jal gayi, 2 din se street light band hai, jaldi solve karo
+ta-Latn: June 12 short circuit aagi 3 light erinju pochu, 2 naala theru vilakku illa, seekiram sari pannunga
+
+== dogs 1
+en: Stray dog issue. Many dogs roaming and chasing bikes and vehicles, very difficult for kids and people to walk. Please help.
+ta: நிறைய தெரு நாய்ங்க சுத்துது, பைக்கையும் வண்டியையும் துரத்துது. பசங்களும் ஜனங்களும் நடக்கவே கஷ்டமா இருக்கு. உதவி பண்ணுங்க.
+hi: बहुत सारे आवारा कुत्ते घूमते हैं और बाइक और गाड़ियों का पीछा करते हैं। बच्चों और लोगों का चलना मुश्किल है। मदद करें।
+te: చాలా వీధి కుక్కలు తిరుగుతూ బైకులు, వాహనాల వెంట పడుతున్నాయి. పిల్లలు, జనం నడవడం కష్టంగా ఉంది. సాయం చేయండి.
+bn: অনেক রাস্তার কুকুর ঘোরে আর বাইক-গাড়ির পিছনে তাড়া করে। বাচ্চা আর মানুষের হাঁটা খুব কঠিন। সাহায্য করুন।
+kn: ತುಂಬಾ ಬೀದಿ ನಾಯಿಗಳು ಓಡಾಡುತ್ತಾ ಬೈಕ್ ಮತ್ತು ವಾಹನಗಳನ್ನು ಅಟ್ಟಿಸಿಕೊಂಡು ಹೋಗುತ್ತವೆ. ಮಕ್ಕಳು, ಜನ ನಡೆಯುವುದು ಕಷ್ಟ. ಸಹಾಯ ಮಾಡಿ.
+hi-Latn: Bahut saare awara kutte ghoomte hain, bike aur gaadi ke peeche bhagte hain. Bachon aur logon ka chalna mushkil hai, help karo
+ta-Latn: Neraya theru naainga suthudhu, bike vandi ellam thorathudhu. Pasanga nadakkave kashtama irukku, help pannunga
+
+== dogs 2
+en: There are 5-6 stray dogs in our road and are creating problems for small children who are cycling or walking on the road.
+ta: எங்க ரோட்ல 5-6 தெரு நாய் இருக்கு. சைக்கிள் ஓட்டுற, நடந்து போற சின்ன பசங்களுக்கு தொல்லை பண்ணுது.
+hi: हमारी सड़क पर 5-6 आवारा कुत्ते हैं जो साइकिल चलाने वाले या पैदल जाने वाले छोटे बच्चों को परेशान करते हैं।
+te: మా రోడ్డులో 5-6 వీధి కుక్కలు ఉన్నాయి. సైకిల్ తొక్కే, నడిచే చిన్న పిల్లలకు ఇబ్బంది పెడుతున్నాయి.
+bn: আমাদের রাস্তায় ৫-৬টা রাস্তার কুকুর আছে, সাইকেল চালানো বা হেঁটে যাওয়া ছোট বাচ্চাদের সমস্যা করছে।
+kn: ನಮ್ಮ ರಸ್ತೆಯಲ್ಲಿ 5-6 ಬೀದಿ ನಾಯಿಗಳಿವೆ. ಸೈಕಲ್ ಓಡಿಸುವ ಅಥವಾ ನಡೆಯುವ ಚಿಕ್ಕ ಮಕ್ಕಳಿಗೆ ತೊಂದರೆ ಕೊಡುತ್ತಿವೆ.
+hi-Latn: Hamari road pe 5-6 awara kutte hain, cycle chalane wale aur paidal chhote bachon ko pareshan karte hain
+ta-Latn: Enga roadla 5-6 theru naai irukku, cycle otra nadandhu pora chinna pasangalukku thollai pannudhu
+
+== dogs 3
+en: Stray Dogs have become an issue chasing kids and elders while walking
+ta: தெரு நாய்ங்க நடந்து போற குழந்தைங்களையும் பெரியவங்களையும் துரத்துறது பெரிய பிரச்சனையாயிடுச்சு.
+hi: आवारा कुत्ते समस्या बन गए हैं, पैदल चलते बच्चों और बुजुर्गों का पीछा करते हैं।
+te: వీధి కుక్కలు నడిచే పిల్లలను, పెద్దవాళ్ళను వెంటాడడం సమస్యగా మారింది.
+bn: রাস্তার কুকুর সমস্যা হয়ে দাঁড়িয়েছে, হাঁটার সময় বাচ্চা আর বয়স্কদের তাড়া করে।
+kn: ಬೀದಿ ನಾಯಿಗಳು ನಡೆಯುವ ಮಕ್ಕಳು ಮತ್ತು ಹಿರಿಯರನ್ನು ಅಟ್ಟಿಸಿಕೊಂಡು ಬರುವುದು ಸಮಸ್ಯೆಯಾಗಿದೆ.
+hi-Latn: Awara kutte problem ban gaye hain, paidal chalte bachon aur buzurgon ke peeche padte hain
+ta-Latn: Theru naainga nadandhu pora kuzhandhaingalayum periyavangalayum thorathudhu, periya prachanai
+
+== dogs 4
+en: Stray Dogs. There are Number of Stray dog and thier population is increasing because of females, please Sterlize them as they are becoming a nuisense
+ta: தெரு நாய் நிறைய இருக்கு, பெண் நாய்களால எண்ணிக்கை கூடிக்கிட்டே போகுது. தொல்லையா இருக்கு, கருத்தடை பண்ணுங்க.
+hi: आवारा कुत्ते बहुत हैं और मादा कुत्तों की वजह से संख्या बढ़ रही है। परेशानी बन रहे हैं, कृपया नसबंदी करें।
+te: వీధి కుక్కలు చాలా ఉన్నాయి, ఆడ కుక్కల వల్ల సంఖ్య పెరుగుతోంది. ఇబ్బందిగా మారాయి, దయచేసి స్టెరిలైజ్ చేయండి.
+bn: রাস্তার কুকুর অনেক, মাদি কুকুরের জন্য সংখ্যা বাড়ছে। উপদ্রব হয়ে উঠছে, দয়া করে নির্বীজকরণ করুন।
+kn: ಬೀದಿ ನಾಯಿಗಳು ಬಹಳ ಇವೆ, ಹೆಣ್ಣು ನಾಯಿಗಳಿಂದ ಸಂಖ್ಯೆ ಹೆಚ್ಚುತ್ತಿದೆ. ಕಾಟವಾಗುತ್ತಿದೆ, ದಯವಿಟ್ಟು ಸಂತಾನಹರಣ ಚಿಕಿತ್ಸೆ ಮಾಡಿ.
+hi-Latn: Awara kutte bahut hain, female ki wajah se sankhya badh rahi hai. Nuisance ban rahe hain, please nasbandi karo
+ta-Latn: Theru naai neraya irukku, pen naaingalala ennikkai koodikitte pogudhu. Thollaiya irukku, karuthadai pannunga
+
+== dogs 5
+en: Lot of stray dogs, bites kids. Too many dogs, one dog has bitten 2 kids and needs immediate action. Thanks
+ta: தெரு நாய் ரொம்ப அதிகம், பசங்களை கடிக்குது. ஒரு நாய் 2 குழந்தைங்களை கடிச்சிருக்கு, உடனே நடவடிக்கை வேணும்.
+hi: बहुत आवारा कुत्ते हैं, बच्चों को काटते हैं। एक कुत्ते ने 2 बच्चों को काट लिया है, तुरंत कार्रवाई चाहिए।
+te: వీధి కుక్కలు చాలా ఎక్కువ, పిల్లలను కరుస్తున్నాయి. ఒక కుక్క ఇద్దరు పిల్లలను కరిచింది, వెంటనే చర్య కావాలి.
+bn: অনেক রাস্তার কুকুর, বাচ্চাদের কামড়ায়। একটা কুকুর ২টো বাচ্চাকে কামড়েছে, এখনই ব্যবস্থা দরকার।
+kn: ತುಂಬಾ ಬೀದಿ ನಾಯಿಗಳು, ಮಕ್ಕಳನ್ನು ಕಚ್ಚುತ್ತವೆ. ಒಂದು ನಾಯಿ 2 ಮಕ್ಕಳನ್ನು ಕಚ್ಚಿದೆ, ತಕ್ಷಣ ಕ್ರಮ ಬೇಕು.
+hi-Latn: Bahut awara kutte hain, bachon ko kaatte hain. Ek kutte ne 2 bachon ko kaat liya, turant action chahiye
+ta-Latn: Theru naai romba adhigam, pasangala kadikkudhu. Oru naai 2 kuzhandhaingala kadichiruchu, udane action venum
+
+== dogs 6
+en: Stray dogs problem. In basaveshwara layout and gattigere lot of stray dogs roaming in day time also . Kindly control
+ta: பசவேஸ்வரா லேஅவுட், கட்டிகெரேல பகல்லயும் நிறைய தெரு நாய் சுத்துது. கட்டுப்படுத்துங்க.
+hi: बसवेश्वर लेआउट और गट्टिगेरे में दिन में भी बहुत आवारा कुत्ते घूमते हैं। कृपया नियंत्रण करें।
+te: బసవేశ్వర లేఅవుట్, గట్టిగెరెలో పగలు కూడా చాలా వీధి కుక్కలు తిరుగుతున్నాయి. దయచేసి అదుపు చేయండి.
+bn: বাসবেশ্বর লেআউট আর গট্টিগেরেতে দিনের বেলাতেও অনেক রাস্তার কুকুর ঘোরে। দয়া করে নিয়ন্ত্রণ করুন।
+kn: ಬಸವೇಶ್ವರ ಲೇಔಟ್ ಮತ್ತು ಗಟ್ಟಿಗೆರೆಯಲ್ಲಿ ಹಗಲಿನಲ್ಲೂ ತುಂಬಾ ಬೀದಿ ನಾಯಿಗಳು ಓಡಾಡುತ್ತವೆ. ದಯವಿಟ್ಟು ನಿಯಂತ್ರಿಸಿ.
+hi-Latn: Basaveshwara layout aur Gattigere me din me bhi bahut awara kutte ghoomte hain, please control karo
+ta-Latn: Basaveshwara layout, Gattigere la pagallayum neraya theru naai suthudhu, control pannunga
+
+== dogs 7
+en: Stray dogs - mad dogs need sterilisation immediately.
+ta: தெரு நாய்ங்க, வெறி நாய்ங்களுக்கு உடனே கருத்தடை பண்ணணும்.
+hi: आवारा और पागल कुत्तों की तुरंत नसबंदी होनी चाहिए।
+te: వీధి కుక్కలు, పిచ్చి కుక్కలకు వెంటనే స్టెరిలైజేషన్ చేయాలి.
+bn: রাস্তার পাগলা কুকুরদের এখনই নির্বীজকরণ দরকার।
+kn: ಬೀದಿ ನಾಯಿಗಳು, ಹುಚ್ಚು ನಾಯಿಗಳಿಗೆ ತಕ್ಷಣ ಸಂತಾನಹರಣ ಚಿಕಿತ್ಸೆ ಬೇಕು.
+hi-Latn: Awara aur pagal kutton ki turant nasbandi honi chahiye
+ta-Latn: Theru naai, veri naaingalukku udane karuthadai pannanum
+
+== dogs 8
+en: Street dogs. There are 8-10 street dogs, There is no safety for childrens they chase everyone Plzz accept the complaint and take all the street dogs
+ta: 8-10 தெரு நாய் இருக்கு, குழந்தைங்களுக்கு பாதுகாப்பே இல்ல, எல்லாரையும் துரத்துது. புகாரை ஏத்துக்கிட்டு எல்லா நாயையும் பிடிச்சுட்டு போங்க.
+hi: 8-10 गली के कुत्ते हैं, बच्चों की कोई सुरक्षा नहीं, सबका पीछा करते हैं। शिकायत स्वीकार करें और सारे कुत्तों को ले जाएं।
+te: 8-10 వీధి కుక్కలు ఉన్నాయి, పిల్లలకు భద్రత లేదు, అందరినీ వెంటాడుతున్నాయి. ఫిర్యాదు తీసుకుని కుక్కలన్నిటినీ పట్టుకెళ్ళండి.
+bn: ৮-১০টা রাস্তার কুকুর আছে, বাচ্চাদের কোনো নিরাপত্তা নেই, সবাইকে তাড়া করে। অভিযোগ নিয়ে সব কুকুর নিয়ে যান।
+kn: 8-10 ಬೀದಿ ನಾಯಿಗಳಿವೆ, ಮಕ್ಕಳಿಗೆ ಸುರಕ್ಷತೆ ಇಲ್ಲ, ಎಲ್ಲರನ್ನೂ ಅಟ್ಟಿಸಿಕೊಂಡು ಹೋಗುತ್ತವೆ. ದೂರು ಸ್ವೀಕರಿಸಿ ಎಲ್ಲಾ ನಾಯಿಗಳನ್ನು ಹಿಡಿದುಕೊಂಡು ಹೋಗಿ.
+hi-Latn: 8-10 gali ke kutte hain, bachon ki koi safety nahi, sabke peeche bhagte hain. Complaint lo aur sab kutton ko le jao
+ta-Latn: 8-10 theru naai irukku, kuzhandhaingalukku safety illa, ellarayum thorathudhu. Complaint eduthukitu ella naaiyum pudichutu ponga
+
+== mosquito 1
+en: Lot of Mosquito and cannot step out of the house, kids are often falling sick, pls arrange fumigation
+ta: கொசு ரொம்ப அதிகம், வீட்டை விட்டு வெளிய வர முடியல. பசங்களுக்கு அடிக்கடி உடம்பு சரியில்லாம போகுது, புகை அடிங்க.
+hi: बहुत मच्छर हैं, घर से बाहर नहीं निकल सकते, बच्चे बार-बार बीमार पड़ रहे हैं, कृपया धुआं करवाइए।
+te: దోమలు చాలా ఎక్కువ, ఇంటి నుండి బయటకు రాలేకపోతున్నాం. పిల్లలు తరచూ జబ్బు పడుతున్నారు, పొగ కొట్టించండి.
+bn: প্রচুর মশা, বাড়ি থেকে বেরোনো যায় না, বাচ্চারা প্রায়ই অসুস্থ হচ্ছে, দয়া করে ধোঁয়া দেওয়ার ব্যবস্থা করুন।
+kn: ತುಂಬಾ ಸೊಳ್ಳೆ, ಮನೆಯಿಂದ ಹೊರಗೆ ಬರಲು ಆಗುತ್ತಿಲ್ಲ, ಮಕ್ಕಳು ಪದೇ ಪದೇ ಕಾಯಿಲೆ ಬೀಳುತ್ತಿದ್ದಾರೆ, ಹೊಗೆ ಹಾಕಿಸಿ.
+hi-Latn: Bahut machhar hain, ghar se bahar nahi nikal sakte, bache baar baar beemar pad rahe hain, dhuan karwa do
+ta-Latn: Kosu romba adhigam, veeta vittu veliya vara mudiyala. Pasangalukku adikkadi odambu seri illa, pugai adinga
+
+== mosquito 2
+en: Mosquitos have increased on this street since the past 2 weeks.
+ta: இந்த தெருவுல 2 வாரமா கொசு அதிகமாயிடுச்சு.
+hi: पिछले 2 हफ्तों से इस गली में मच्छर बढ़ गए हैं।
+te: గత 2 వారాలుగా ఈ వీధిలో దోమలు పెరిగాయి.
+bn: গত ২ সপ্তাহ ধরে এই রাস্তায় মশা বেড়ে গেছে।
+kn: ಕಳೆದ 2 ವಾರಗಳಿಂದ ಈ ಬೀದಿಯಲ್ಲಿ ಸೊಳ್ಳೆಗಳು ಹೆಚ್ಚಾಗಿವೆ.
+hi-Latn: Pichle 2 hafte se is gali me machhar badh gaye hain
+ta-Latn: Indha theruvula 2 vaarama kosu adhigamayiduchu
+
+== mosquito 3
+en: There is too much mosquitoes in our area, and it needs some level of control. 7th Street bank Avenue Babusapalya
+ta: எங்க ஏரியால கொசு ரொம்ப ஜாஸ்தி, கட்டுப்படுத்தணும். 7வது தெரு, பேங்க் அவென்யூ, பாபுசாபாளையா.
+hi: हमारे इलाके में बहुत ज्यादा मच्छर हैं, कुछ नियंत्रण चाहिए। 7th स्ट्रीट, बैंक एवेन्यू, बाबूसापाल्या।
+te: మా ఏరియాలో దోమలు మరీ ఎక్కువ, కొంత అదుపు చేయాలి. 7వ వీధి, బ్యాంక్ అవెన్యూ, బాబుసాపాళ్య.
+bn: আমাদের এলাকায় খুব বেশি মশা, কিছু নিয়ন্ত্রণ দরকার। ৭ নম্বর স্ট্রিট, ব্যাঙ্ক অ্যাভিনিউ, বাবুসাপাল্যা।
+kn: ನಮ್ಮ ಏರಿಯಾದಲ್ಲಿ ಸೊಳ್ಳೆ ವಿಪರೀತ, ನಿಯಂತ್ರಣ ಬೇಕು. 7ನೇ ಬೀದಿ, ಬ್ಯಾಂಕ್ ಅವೆನ್ಯೂ, ಬಾಬುಸಾಪಾಳ್ಯ.
+hi-Latn: Hamare area me bahut zyada machhar hain, control chahiye. 7th street bank avenue Babusapalya
+ta-Latn: Enga area la kosu romba jaasthi, control pannanum. 7th street bank avenue Babusapalya
+
+== mosquito 4
+en: Fogging (Mosquito Menace). We are facing a lot of Mosquito Menace in our locality. Requesting regular fogging in Rustambagh
+ta: எங்க பகுதியில கொசு தொல்லை தாங்க முடியல. ருஸ்தம்பாக்ல தொடர்ந்து கொசு மருந்து புகை அடிக்க கேட்டுக்குறோம்.
+hi: हमारे मोहल्ले में मच्छरों का बहुत आतंक है। रुस्तमबाग में नियमित फॉगिंग का अनुरोध है।
+te: మా ప్రాంతంలో దోమల బెడద చాలా ఉంది. రుస్తుంబాగ్‌లో క్రమం తప్పకుండా ఫాగింగ్ చేయమని కోరుతున్నాం.
+bn: আমাদের এলাকায় মশার খুব উপদ্রব। রুস্তমবাগে নিয়মিত ফগিং করার অনুরোধ।
+kn: ನಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಸೊಳ್ಳೆ ಕಾಟ ತುಂಬಾ ಇದೆ. ರುಸ್ತುಂಬಾಗ್‌ನಲ್ಲಿ ನಿಯಮಿತವಾಗಿ ಫಾಗಿಂಗ್ ಮಾಡಿ ಎಂದು ವಿನಂತಿ.
+hi-Latn: Hamare mohalle me machharon ka bahut aatank hai, Rustambagh me regular fogging ki request hai
+ta-Latn: Enga pagudhila kosu thollai thaanga mudiyala, Rustambagh la regular ah fogging pannunga
+
+== mosquito 5
+en: Too many mosquitoes in our road due to greenery in empty sites, can some one please help us with this.
+ta: காலி மனைகள்ல செடி கொடி வளர்ந்து கிடக்குறதால எங்க ரோட்ல கொசு ரொம்ப அதிகம். யாராவது உதவி பண்ணுங்க.
+hi: खाली प्लॉटों में उगी झाड़ियों की वजह से हमारी सड़क पर बहुत मच्छर हैं, कोई मदद करे।
+te: ఖాళీ స్థలాల్లో పెరిగిన మొక్కల వల్ల మా రోడ్డులో దోమలు చాలా ఎక్కువ. ఎవరైనా సాయం చేయండి.
+bn: খালি জমিতে ঝোপঝাড়ের জন্য আমাদের রাস্তায় খুব মশা, কেউ দয়া করে সাহায্য করুন।
+kn: ಖಾಲಿ ಸೈಟ್‌ಗಳಲ್ಲಿ ಬೆಳೆದ ಗಿಡಗಂಟಿಗಳಿಂದ ನಮ್ಮ ರಸ್ತೆಯಲ್ಲಿ ಸೊಳ್ಳೆ ಜಾಸ್ತಿ, ಯಾರಾದರೂ ಸಹಾಯ ಮಾಡಿ.
+hi-Latn: Khali plot me jhaadiyon ki wajah se hamari road pe bahut machhar hain, koi help karo
+ta-Latn: Kaali manaila chedi kodi valandhu kedakradhala enga roadla kosu romba adhigam, yaaravadhu help pannunga
+
+== mosquito 6
+en: Mosquito Menace. Too much of Mosquito Menace, Children are unable to go out and play during day also, Mosquito are too big
+ta: கொசு தொல்லை ரொம்ப அதிகம். பகல்ல கூட பசங்க வெளிய போய் விளையாட முடியல, கொசு ரொம்ப பெருசா இருக்கு.
+hi: मच्छरों का बहुत आतंक है। दिन में भी बच्चे बाहर खेलने नहीं जा पाते, मच्छर बहुत बड़े हैं।
+te: దోమల బెడద మరీ ఎక్కువ. పగలు కూడా పిల్లలు బయటకు వెళ్ళి ఆడుకోలేకపోతున్నారు, దోమలు చాలా పెద్దవి.
+bn: মশার ভীষণ উপদ্রব। দিনের বেলাতেও বাচ্চারা বাইরে খেলতে পারে না, মশাগুলো খুব বড়।
+kn: ಸೊಳ್ಳೆ ಕಾಟ ವಿಪರೀತ. ಹಗಲಿನಲ್ಲೂ ಮಕ್ಕಳು ಹೊರಗೆ ಹೋಗಿ ಆಡಲು ಆಗುತ್ತಿಲ್ಲ, ಸೊಳ್ಳೆಗಳು ತುಂಬಾ ದೊಡ್ಡವು.
+hi-Latn: Machharon ka bahut aatank hai, din me bhi bache bahar khelne nahi ja paate, machhar bahut bade hain
+ta-Latn: Kosu thollai romba adhigam. Pagalla kooda pasanga veliya poi vilayada mudiyala, kosu romba perusa irukku
+
+== mosquito 7
+en: No fogging done to prevent from mosquito. Please do.
+ta: கொசு வராம தடுக்க புகை மருந்து அடிக்கவே இல்ல. தயவு செஞ்சு அடிங்க.
+hi: मच्छरों से बचाव के लिए फॉगिंग नहीं हुई है। कृपया करवाएं।
+te: దోమల నివారణకు ఫాగింగ్ చేయలేదు. దయచేసి చేయండి.
+bn: মশা ঠেকাতে কোনো ফগিং করা হয়নি। দয়া করে করুন।
+kn: ಸೊಳ್ಳೆ ತಡೆಯಲು ಫಾಗಿಂಗ್ ಮಾಡಿಲ್ಲ. ದಯವಿಟ್ಟು ಮಾಡಿ.
+hi-Latn: Machhar se bachne ke liye fogging nahi hui hai, please karwa do
+ta-Latn: Kosu varama thadukka fogging pannave illa, please pannunga
+
+== mosquito 8
+en: Mosquitoes Menace. There have lot of cases of Dengue reported in the area. Urgent attention is required.
+ta: கொசு தொல்லை. இந்த ஏரியால நிறைய பேருக்கு டெங்கு வந்திருக்கு. அவசரமா கவனிக்கணும்.
+hi: मच्छरों का आतंक। इलाके में डेंगू के बहुत मामले आए हैं। तुरंत ध्यान देने की जरूरत है।
+te: దోమల బెడద. ఈ ప్రాంతంలో చాలా డెంగ్యూ కేసులు వచ్చాయి. అత్యవసరంగా పట్టించుకోవాలి.
+bn: মশার উপদ্রব। এলাকায় অনেক ডেঙ্গু রোগী ধরা পড়েছে। জরুরি নজর দরকার।
+kn: ಸೊಳ್ಳೆ ಕಾಟ. ಈ ಪ್ರದೇಶದಲ್ಲಿ ಬಹಳ ಡೆಂಗ್ಯೂ ಪ್ರಕರಣಗಳು ವರದಿಯಾಗಿವೆ. ತುರ್ತು ಗಮನ ಬೇಕು.
+hi-Latn: Machharon ka aatank. Area me dengue ke bahut case aaye hain, urgent dhyan dena zaroori hai
+ta-Latn: Kosu thollai. Indha area la neraya perukku dengue vandhirukku, avasarama gavaninga

@@ -7,9 +7,8 @@ import numpy as np
 from onecard.db import connect
 from onecard.embed import embed, unit
 
-# Provisional: read off a first check of 11 texts on Param 2, to be tuned on a proper test set.
-SAME_INCIDENT = 0.75
-DEPARTMENT_FIT = 0.60
+SAME_INCIDENT = 0.76  # chosen by scripts/evaluate_grouping.py on its dev half
+DEPARTMENT_FIT = 0.60  # first guess; scripts/evaluate.py scores it
 
 AREAS = ["Adyar", "Anna Nagar", "Guindy", "Mylapore", "Perambur", "T. Nagar", "Tambaram", "Tondiarpet", "Velachery"]
 
