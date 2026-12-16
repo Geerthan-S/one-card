@@ -70,7 +70,7 @@ def test_status_moves_from_received_to_grouped_department_and_fixed(city):
     assert core.track(number)["others"] == 2
 
     with db.connect(write=True) as con:
-        dept = con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.')").lastrowid
+        dept = con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.') RETURNING id").fetchone()[0]
     core.set_department(card, dept)
     assert core.track(number)["department"] == "Water supply"
 
@@ -124,7 +124,7 @@ def test_track_page_shows_each_status(city):
     assert number in html and "no one else has reported" in html and "waiting for an officer" in html and "not yet." in html
     core.file_complaint("पानी नहीं", "Domlur")
     with db.connect(write=True) as con:
-        dept = con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.')").lastrowid
+        dept = con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.') RETURNING id").fetchone()[0]
     core.set_department(card, dept)
     core.set_fixed(card, True)
     status = core.track(number)
@@ -154,7 +154,7 @@ def test_report_form_links_to_tracking():
 
 def water_department():
     with db.connect(write=True) as con:
-        return con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.')").lastrowid
+        return con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.') RETURNING id").fetchone()[0]
 
 
 def test_citizen_sees_own_words_area_department_and_earlier_count(city):

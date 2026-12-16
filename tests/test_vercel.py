@@ -28,7 +28,7 @@ def test_first_connection_makes_the_tables(monkeypatch, tmp_path):
 def test_seed_is_copied_once(monkeypatch, tmp_path):
     seed = tmp_path / "seed.sqlite3"
     con = sqlite3.connect(seed)
-    con.executescript(db.SCHEMA + "INSERT INTO departments(name, text) VALUES('Roads', 'Fixes potholes.');")
+    con.executescript(db.SCHEMA.format(**db.SQLITE) + "INSERT INTO departments(name, text) VALUES('Roads', 'Fixes potholes.');")
     con.commit()
     con.close()
     monkeypatch.setenv("DB_SEED", str(seed))

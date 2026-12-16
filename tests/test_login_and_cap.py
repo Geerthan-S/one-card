@@ -232,7 +232,7 @@ def test_calls_from_yesterday_do_not_count(anon, monkeypatch):
     monkeypatch.setenv("PARAM_DAILY_CAP", "1")
     with db.connect(write=True) as con:
         con.execute(
-            "INSERT INTO model_calls(created, purpose, texts, ms, result) VALUES(datetime('now', '-2 days'), 'complaint', 1, 5, 'ok')"
+            "INSERT INTO model_calls(created, purpose, texts, ms, result) VALUES(?, 'complaint', 1, 5, 'ok')", (db.ago(days=2),)
         )
     core.add_complaint("no water", "Domlur")
     with pytest.raises(embed.DailyCapReached):
