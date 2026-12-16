@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Track my complaint{% endblock %}
+{% block main %}{% if temporary_storage %}<p class="note">Tracking numbers on this test site also reset whenever the server restarts, so an older number may not be found.</p>{% endif %}
+<form method="get" action="/track">
+<label for="number">Your tracking number<br>{% include "_track_langs.html" %}<br><small>It looks like OC-ABCD-2345 and was shown after you sent your report.</small></label>
+<input id="number" name="number" value="{{ number }}" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="OC-ABCD-2345">
+<button>Check status</button></form>
+{% if report %}<section class="card" aria-labelledby="status">
+<h2 id="status">{{ report.number }} · {{ report.area }}</h2>
+<ol class="steps">
+<li class="done"><strong>Received</strong> on {{ report.received }}.</li>
+<li class="done"><strong>Grouped</strong>: {% if report.others %}{{ report.others }} other {{ 'person' if report.others == 1 else 'people' }} reported the same problem, so it is handled once, together.{% else %}no one else has reported this problem yet.{% endif %}</li>
+<li class="{{ 'done' if report.department else 'wait' }}"><strong>Department</strong>: {% if report.department %}{{ report.department }}{% else %}waiting for an officer to choose one{% endif %}.</li>
+<li class="{{ 'done' if report.fixed else 'wait' }}"><strong>Fixed</strong>: {% if report.fixed %}an officer marked it fixed on {{ report.fixed }}.{% else %}not yet.{% endif %}</li>
+</ol>
+<p><small>Other people's reports are never shown here.</small></p></section>{% endif %}
+<p><a href="/report">Report a problem</a></p>
+<style>
+  .steps { list-style: none; padding: 0; margin: .8rem 0 0 }
+  .steps li { padding: .45rem 0 .45rem 2rem; position: relative; border-bottom: 1px solid var(--line) }
+  .steps li::before { position: absolute; left: .2rem; top: .4rem; font-weight: 700 }
+  .steps li.done::before { content: "✓"; color: var(--main) }
+  .steps li.wait::before { content: "○"; color: var(--gold) }
+</style>{% endblock %}

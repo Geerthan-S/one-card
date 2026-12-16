@@ -1,5 +1,6 @@
 import json
 import re
+import secrets
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -75,8 +76,29 @@ def card_vectors(con, where="1", args=()):
     return groups
 
 
-def add_complaint(text, area):
-    """Masks, embeds and files one complaint. Returns its card id."""
+# Tracking numbers: random, so nobody can guess another person's number from their own.
+# No 0, 1, I, L or O, so a number read aloud or copied by hand is not mistaken.
+NUMBER_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+NUMBER_LENGTH = 8
+
+
+def new_number():
+    raw = "".join(secrets.choice(NUMBER_LETTERS) for _ in range(NUMBER_LENGTH))
+    return f"OC-{raw[:4]}-{raw[4:]}"
+
+
+def clean_number(typed):
+    """The stored form of a number as a citizen may type it: any case, with or without OC and dashes."""
+    raw = re.sub(r"[^A-Z0-9]", "", (typed or "").upper())
+    if len(raw) == NUMBER_LENGTH + 2 and raw.startswith("OC"):
+        raw = raw[2:]
+    if len(raw) != NUMBER_LENGTH or any(c not in NUMBER_LETTERS for c in raw):
+        return None
+    return f"OC-{raw[:4]}-{raw[4:]}"
+
+
+def file_complaint(text, area):
+    """Masks, embeds and files one complaint. Returns (card id, tracking number)."""
     text = mask(text)
     with connect() as con:
         depts = departments(con)
@@ -90,9 +112,36 @@ def add_complaint(text, area):
         if card is None or score < SAME_INCIDENT:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?)",
                                (area, best_department(vector, depts, dept_vectors))).lastrowid
-        con.execute("INSERT INTO complaints(card_id, text, script, vector) VALUES(?,?,?,?)",
-                    (card, text, script_of(text), vector.tobytes()))
-    return card
+        report = con.execute("INSERT INTO complaints(card_id, text, script, vector) VALUES(?,?,?,?)",
+                             (card, text, script_of(text), vector.tobytes())).lastrowid
+        while True:
+            number = new_number()
+            if not con.execute("SELECT 1 FROM tracking WHERE number=?", (number,)).fetchone():
+                break
+        con.execute("INSERT INTO tracking(number, complaint_id) VALUES(?,?)", (number, report))
+    return card, number
+
+
+def add_complaint(text, area):
+    """Masks, embeds and files one complaint. Returns its card id."""
+    return file_complaint(text, area)[0]
+
+
+def track(typed):
+    """What a citizen may see about their own report: never anyone else's words. None if the number is unknown.
+
+    Read from the saved card, so it makes no model call. Follows the report if an officer joins or splits cards.
+    """
+    number = clean_number(typed)
+    if not number:
+        return None
+    with connect() as con:
+        row = con.execute("""SELECT tracking.number, cards.area, departments.name AS department,
+              date(complaints.created, '+330 minutes') AS received, date(cards.closed, '+330 minutes') AS fixed,
+              (SELECT COUNT(*) FROM complaints c2 WHERE c2.card_id=cards.id) - 1 AS others
+            FROM tracking JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id
+            LEFT JOIN departments ON departments.id=department_id WHERE tracking.number=?""", (number,)).fetchone()
+    return dict(row) if row else None
 
 
 def add_department(name, text):

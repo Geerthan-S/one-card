@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode, urlsplit
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -32,7 +32,7 @@ page = templates.TemplateResponse
 
 
 # Pages anyone may open. Everything else is for logged-in officers only.
-PUBLIC_PATHS = {"/report", "/login", "/logout", "/results", "/ledger", "/healthz"}
+PUBLIC_PATHS = {"/report", "/track", "/login", "/logout", "/results", "/ledger", "/healthz"}
 PUBLIC_PREFIXES = ("/sent/", "/static/")
 
 
@@ -180,19 +180,30 @@ def report(request: Request, text: Annotated[str, Form(max_length=2000)], area: 
         error = "Please choose an area from the list."
     else:
         try:
-            return RedirectResponse(f"/sent/{core.add_complaint(text, area)}", 303)
+            return RedirectResponse(f"/sent/{core.file_complaint(text, area)[1]}", 303)
         except ModelUnavailable as e:
             error, status = str(e), 503
     return page(request, "report.html", {"areas": core.AREAS, "text": text, "area": area, "error": error}, status)
 
 
-@app.get("/sent/{card_id}")
-def sent(request: Request, card_id: int):
-    """What the citizen sees: how many others, never their words."""
-    found = core.cards("cards.id=?", (card_id,))
+@app.get("/sent/{number}")
+def sent(request: Request, number: str):
+    """What the citizen sees: how many others, never their words. Opened by tracking number, so nobody can count through reports."""
+    found = core.track(number)
     if not found:
-        raise HTTPException(404, "No such card")
-    return page(request, "sent.html", {"card": found[0], "others": len(found[0]["reports"]) - 1})
+        raise HTTPException(404, "No report with this tracking number")
+    return page(request, "sent.html", {"report": found}, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/track")
+def track(request: Request, number: Annotated[str, Query(max_length=40)] = ""):
+    """Public: a citizen types their tracking number and sees where their report stands. No model call."""
+    found = core.track(number) if number.strip() else None
+    error = None
+    if number.strip() and not found:
+        error = "We could not find this tracking number. Please check it and try again."
+    return page(request, "track.html", {"number": number, "report": found, "error": error},
+                404 if error else 200, headers={"Cache-Control": "no-store"})
 
 
 def departments_page(request, status=200, **extra):

@@ -5,4 +5,5 @@
 <p id="hint"><small>Name the street or a landmark, so it is not mixed up with a similar problem nearby. Do not write your name. Phone numbers, email addresses and @handles are removed before anything is saved or sent to the model.</small></p>
 <label for="area">Area</label>
 <select id="area" name="area" required><option value="">Choose an area</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
-<button>Send report</button></form>{% endblock %}
+<button>Send report</button></form>
+<p>Sent one already? <a href="/track">Track my complaint</a> with your tracking number.</p>{% endblock %}

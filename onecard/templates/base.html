@@ -72,7 +72,7 @@
 <div class="page">
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  <a href="/report">Report a problem</a>
+  <a href="/report">Report a problem</a><a href="/track">Track my complaint</a>
   {% if request.state.officer %}<a href="/">Cards</a><a href="/map">Map</a><a href="/departments">Departments</a>{% endif %}
   <a href="/results">Results</a><a href="/ledger">Model calls</a>
   {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}<a href="/login">Officer login</a>{% endif %}
