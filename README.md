@@ -225,30 +225,67 @@ What it would take to put One Card in front of a city, once the fixes above are 
 5. **Privacy.** Masking of names and addresses, a consent notice on the form, a retention period, and a review under India's Digital Personal Data Protection Act, 2023.
 6. **Param 2 for production.** Confirm BharatGen's terms and per-call cost for public-sector use, since each report is one call.
 7. **Licences.** Drop `citizen_nlu`, confirm the I Change My City licence, and keep the GPL-3.0 transport data separate from any closed code.
-8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See [Future scope](#future-scope), features 4 and 6.)
+8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See [Future scope](#future-scope), features 5 and 7.)
 
 ## Future scope
 
-Each feature below is planned after the hackathon. Feature 1 is the highlight.
+Each feature below is planned after the hackathon. Features 1 and 2, complaints from X and WhatsApp, are the highlight. Only feature 1 has a fourth part, its cost in rupees.
 
-### 1. Complaints from X and WhatsApp
+### 1. Complaints from X (Twitter)
 
-**What is the feature.** A citizen tweets or sends a WhatsApp message about a problem, for example a post tagging One Card's account ("@OneCardIndia garbage not picked up in Adyar"; the handle is only an example), and it lands in One Card like a report from the web form. Citizens already complain to officials on X: the IIIT Delhi set [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) (Agarwal, Mittal and Sureka, CC BY 4.0) is made of complaint tweets posted to four Government of India accounts, @RailMinIndia, @IncomeTaxIndia, @DelhiPolice and @dtpTraffic, and two other real sets listed under Data hold 4,535 [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) and 648 [Indian transport grievance tweets](https://github.com/sohampoddar26/indian-transport-snam).
+**What is the feature.** A citizen posts about a problem on X (Twitter), for example a post tagging One Card's account ("@OneCardIndia garbage not picked up in Adyar"; the handle is only an example), and it lands in One Card like a report from the web form, with a reply carrying their tracking number. Citizens already complain to officials on X: the IIIT Delhi set [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) (Agarwal, Mittal and Sureka, CC BY 4.0) is made of complaint tweets posted to four Government of India accounts, @RailMinIndia, @IncomeTaxIndia, @DelhiPolice and @dtpTraffic, and two other real sets listed under Data hold 4,535 [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) and 648 [Indian transport grievance tweets](https://github.com/sohampoddar26/indian-transport-snam).
 
 **How it works.**
-1. The tweet or WhatsApp message reaches One Card's server.
+1. A citizen posts on X and tags One Card's handle.
+2. One Card's server reads the post through X's API.
+3. Numbers, emails and handles are masked, as on the form.
+4. One Param 2 embedding call turns the post into a vector, the same single call a form report gets.
+5. That vector sends it to a department, groups it onto a card with the same problem in the same area (in any language), and rates its urgency, with no other model.
+6. One Card replies to the post with the tracking number, which the citizen types into Track my complaint.
+
+**How we will implement it.**
+1. **Account.** An official One Card handle on X, and a developer app in X's Developer Console owned by that same handle, on X's pay-per-use plan (credits bought in advance, no subscription). Because the handle owns the app, reading its own mentions is billed at X's cheaper "owned reads" rate (see What it costs).
+2. **Reading tagged posts.** A background job calls X's mentions endpoint for the handle (`GET /2/users/{id}/mentions`) on a short timer, asking only for posts newer than the last one it saw, so each post is read once. Each post goes into the same intake as the web form. The area is taken from the text; if none is found, the reply asks for it.
+3. **Replying.** One reply per post (`POST /2/tweets`, as a reply to that post) with the department and the tracking number as plain text, for example "Your complaint is with the Solid Waste department. Your tracking number is …". The reply carries no link: the One Card website is in the handle's profile, because a post with a link costs about 13 times more (see What it costs).
+4. **Spend limit.** A daily cap on X calls, like the cap One Card already has on Param 2 calls, and an alert before the prepaid credits run out.
+5. **Safeguards.** Spam and repeats are caught by the existing grouping (a copied post joins the same card), nothing is stored beyond what the form keeps, and X's developer terms are followed.
+
+**What it costs (in Indian rupees).** X charges per post read and per post created. The prices below are from [X's official API pricing page](https://docs.x.com/x-api/getting-started/pricing), checked on 16 December 2026, converted at 1 US dollar = ₹92.27 (Wise mid-market rate, 16 December 2026, 20:21 UTC).
+
+| For 1,000 citizens | X's price per post | Cost in US dollars | Cost in rupees |
+| --- | --- | --- | --- |
+| Read 1,000 posts that tag One Card, through the handle's own mentions ("owned reads") | $0.001 | $1 | ₹92.27 |
+| Read 1,000 posts at X's standard read rate ("Posts: Read"), for example if they are not read through the handle's own mentions | $0.005 | $5 | ₹461.35 |
+| Reply to 1,000 citizens with the tracking number as plain text ("Post: Create") | $0.015 | $15 | ₹1,384.05 |
+| Reply to 1,000 citizens with a tracking link ("Post: Create (with URL)") | $0.200 | $200 | ₹18,454.00 |
+
+So for 1,000 complaints, reading them and replying with the tracking number as text costs about **₹1,476** ($16). Replying with a link instead costs about **₹18,546** ($201), which is why the reply carries the number and not a link.
+
+Notes:
+- X's page says "Prices are subject to change", and the current rates are in X's Developer Console. The rupee figures move with the exchange rate.
+- X also lists "Post: Create (summoned)" at $0.010 a post (₹922.70 per 1,000), but its page does not say what counts as summoned, so this plan does not count on it.
+- X's page does not say which read rate its search and filtered-stream endpoints use, which is why the plan reads through the handle's own mentions.
+- X does not charge again for the same post read twice in one day (UTC), and the pay-per-use plan is capped at 3 million post reads a month; more needs an Enterprise plan.
+- These are X's charges only. Bank or card fees for paying in dollars, and taxes, are not included.
+
+### 2. Complaints from WhatsApp
+
+**What is the feature.** A citizen sends a WhatsApp message about a problem to One Card's number, and it lands in One Card like a report from the web form.
+
+**How it works.**
+1. The WhatsApp message reaches One Card's server.
 2. Numbers, emails and handles are masked, as on the form.
 3. One Param 2 embedding call turns the message into a vector, the same single call a form report gets.
 4. That vector sends it to a department, groups it onto a card with the same problem in the same area (in any language), and rates its urgency, with no other model.
-5. One Card replies on the same channel with a tracking number and a link to Track my complaint.
+5. One Card replies in the same chat with a tracking number and a link to Track my complaint.
 
 **How we will implement it.**
-1. **Accounts.** An official One Card handle on X (with access to X's API) and a verified WhatsApp Business number.
-2. **Intake.** X's API (the mentions endpoint, or a filtered stream on the handle) and the WhatsApp Cloud API webhook pass each incoming text to the same intake as the web form, with the area taken from the text or asked for in a reply.
-3. **Replies.** The X API and the WhatsApp Cloud API send the tracking link back.
-4. **Safeguards.** Rate limits per account, spam and repeats caught by the existing grouping (a copied post joins the same card), nothing stored beyond what the form keeps, and each platform's terms followed.
+1. **Account.** A verified WhatsApp Business number.
+2. **Intake.** The WhatsApp Cloud API webhook passes each incoming text to the same intake as the web form, with the area taken from the text or asked for in a reply.
+3. **Replies.** The WhatsApp Cloud API sends the tracking link back.
+4. **Safeguards.** Rate limits per number, spam and repeats caught by the existing grouping, nothing stored beyond what the form keeps, and WhatsApp's terms followed.
 
-### 2. Outbreak radar
+### 3. Outbreak radar
 
 **What is the feature.** An early alert for a public-health risk such as dengue, raised when the same kind of problem appears in different languages across cities, for example stagnant water reported in Tamil in Chennai, mosquitoes in Bengali in Kolkata and overflowing drains in Marathi in Mumbai.
 
@@ -258,9 +295,9 @@ Each feature below is planned after the hackathon. Feature 1 is the highlight.
 1. Write a few example sentences per health signal (stagnant water, mosquitoes, overflowing drains), embedded once, as the urgency examples are today.
 2. Compare each report's saved vector with them, so it adds no Param 2 call per report.
 3. Extend the early warning, which already compares the last day with the week before across scripts and areas, to compare across cities.
-4. Send the alert to a health department desk, through feature 4.
+4. Send the alert to a health department desk, through feature 5.
 
-### 3. A login per department
+### 4. A login per department
 
 **What is the feature.** Each department's officers sign in and see only their own queue, with a city-level view for supervisors. Today one shared officer login sees every department.
 
@@ -268,7 +305,7 @@ Each feature below is planned after the hackathon. Feature 1 is the highlight.
 
 **How we will implement it.** One login per officer with a role per department and ward, the dashboard filter already built by department applied from the login, and a record of every change to a card.
 
-### 4. An alert to the department's desk
+### 5. An alert to the department's desk
 
 **What is the feature.** When a new card reaches a department, or an early warning fires, a mail or SMS goes to that department's desk with the card's link, so the department does not have to open the dashboard to see new cards.
 
@@ -276,7 +313,7 @@ Each feature below is planned after the hackathon. Feature 1 is the highlight.
 
 **How we will implement it.** A desk address and number per department on the Departments page, and a mail or SMS service called when a card is created or moved or a warning fires. No model call.
 
-### 5. A fix-by deadline per complaint type
+### 6. A fix-by deadline per complaint type
 
 **What is the feature.** Each department sets a deadline for each complaint type, for example a few days for a broken streetlight, in line with the state's public-service time limits and the resolution deadlines of the central grievance portal (CPGRAMS).
 
@@ -284,7 +321,7 @@ Each feature below is planned after the hackathon. Feature 1 is the highlight.
 
 **How we will implement it.** A deadline per complaint type stored with each department, and a daily check of open cards against it. This needs no model call: it is dates and the department's own rules.
 
-### 6. A link to the city's existing grievance system
+### 7. A link to the city's existing grievance system
 
 **What is the feature.** Each card is filed in the city's current grievance portal under that department, so officers keep one inbox and the citizen can follow it there.
 
@@ -292,7 +329,7 @@ Each feature below is planned after the hackathon. Feature 1 is the highlight.
 
 **How we will implement it.** Through the portal's own interface where it has one, agreed with the city that runs it.
 
-### 7. "How was this fixed before?"
+### 8. "How was this fixed before?"
 
 **What is the feature.** When an officer opens a new card, One Card shows the closest complaints already marked fixed, which department fixed them and how long it took.
 
