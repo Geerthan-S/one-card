@@ -5,15 +5,21 @@
 <div class="scroll"><table><tr><th>Test</th><th>Pairs on one card that belong together</th><th>Pairs that belong together and share a card</th></tr>
 <tr><td>Like the app: only reports from one area can join</td><td>{{ pc(grouping.test.precision) }}</td><td>{{ pc(grouping.test.recall) }}</td></tr>
 <tr><td>Stress test: many similar complaints in one area</td><td>{{ pc(grouping.test_all_in_one_area.precision) }}</td><td>{{ pc(grouping.test_all_in_one_area.recall) }}</td></tr></table></div>
-<p>Matching reports found, by version (like the app):</p>
-<p>{% for k, v in grouping.test.recall_by_language.items() %}<span class="chip">{{ {'en':'English','ta':'Tamil','hi':'Hindi','te':'Telugu','bn':'Bengali','kn':'Kannada','hi-Latn':'Hindi in English letters','ta-Latn':'Tamil in English letters'}[k] }}: {{ pc(v) }}</span>{% endfor %}</p>
+{% set real = grouping.test.recall_by_language %}{% set gen = generated.grouping.recall_by_language if generated else {} %}
+<h3>By language: India's ten most spoken first</h3>
+<p>Share of matching reports found on the same card (like the app). Real-data test: translations of real complaints. Generated set: see below.</p>
+<div class="scroll"><table><tr><th>Language</th><th>Real-data test</th><th>Generated set</th></tr>
+{% for code, name in [('hi','Hindi'),('hi-Latn','Hindi typed in English letters'),('bn','Bengali'),('mr','Marathi'),('te','Telugu'),('ta','Tamil'),('ta-Latn','Tamil typed in English letters'),('gu','Gujarati'),('ur','Urdu'),('kn','Kannada'),('or','Odia'),('ml','Malayalam')] %}
+<tr><td>{{ name }}</td><td>{{ pc(real[code]) if code in real else 'Not tested yet' }}</td><td>{{ pc(gen[code]) if code in gen else ('Not scored yet' if not generated else 'No pairs') }}</td></tr>{% endfor %}
+</table></div>
+<p>Other languages Param 2 reads also work and come after these ten. English, the original text of the real-data test: {{ pc(real['en']) if 'en' in real else 'not tested' }}.</p>
 <p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Officers can join cards or move a report to its own.</p>
 <p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; the README says how.</p>
 <h2>Sending to the right department</h2>
 <p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
 <p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>
 <h2>Generated test complaints (separate from the scores above)</h2>
-<p class="note"><strong>Generated test complaints, written from the perspective of how real citizen complaints read.</strong> 50 short, informal messages in Tamil, Tamil typed in English letters, Hindi, Hindi typed in English letters, Telugu, Bengali and English, written by an AI tool and not checked by native speakers. They are not real reports and are not part of the numbers above.</p>
+<p class="note"><strong>Generated test complaints, written from the perspective of how real citizen complaints read.</strong> 50 short, informal messages in India's ten most spoken languages, most of them in Hindi (some typed in English letters) and Marathi, written by an AI tool and not checked by native speakers. They are not real reports and are not part of the numbers above.</p>
 {% if generated %}<div class="scroll"><table><tr><th>On the generated set</th><th>Score</th></tr>
 <tr><td>Pairs on one card that belong together</td><td>{{ pc(generated.grouping.precision) }}</td></tr>
 <tr><td>Pairs that belong together and share a card</td><td>{{ pc(generated.grouping.recall) }}</td></tr>

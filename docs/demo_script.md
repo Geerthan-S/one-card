@@ -2,7 +2,7 @@
 
 Built around the five judging points: **usefulness, serves India, end to end, result quality, clarity**. Each scene says what is on screen and what to say. Numbers come from `results.json` and `results_grouping.json`; if you re-run the scores, update them here.
 
-Before recording: start the app with the sample data (README, "Demo data"), log in once in a second browser window as the officer, and keep one report ready to paste in Tamil script, one in Hindi and one in Tamil typed in English letters.
+Before recording: start the app with the sample data (README, "Demo data"), log in once in a second browser window as the officer, and keep one report ready to paste in Hindi, one in Marathi, both about the same problem in the same ward. The generated set (`data/generated/realistic_complaints.csv`, group g04, Jayanagar stray dogs) has a Hindi and a Marathi example; say on camera that they are generated.
 
 ---
 
@@ -10,13 +10,13 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Screen:** the Report a problem page.
 
-**Say:** "When the water stops in a ward, a city office gets fifty messages about it: in Kannada, Tamil, Hindi, English, and Tamil typed in English letters. An officer reads them one by one and often doesn't see that they are the same problem. One Card turns them into one card an officer can act on."
+**Say:** "When the water stops in a ward, a city office gets fifty messages about it: in Hindi, Marathi, Bengali, Tamil, Urdu, and Hindi typed in English letters. An officer reads them one by one and often doesn't see that they are the same problem. One Card turns them into one card an officer can act on."
 
 ## 2. A citizen reports, in any language (0:20 to 0:50) · serves India, end to end
 
-**Screen:** paste the Tamil report, pick the ward, send. Then paste the Hindi report for the same ward and send.
+**Screen:** paste the Hindi report, pick the ward, send. Then paste the Marathi report for the same ward and send.
 
-**Say:** "A citizen writes in their own language and picks their ward. Phone numbers and email addresses are removed before anything is saved or sent to the model. The second report, in Hindi, says the same thing, and the citizen sees that one other person already reported it, but never sees their words."
+**Say:** "A citizen writes in their own language and picks their ward. Phone numbers and email addresses are removed before anything is saved or sent to the model. The second report, in Marathi, says the same thing, and the citizen sees that one other person already reported it, but never sees their words."
 
 **Point at:** the "1 other report" line on the confirmation page.
 
@@ -24,7 +24,7 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Screen:** switch to the officer window. Cards page, then open the card.
 
-**Say:** "The officer logs in and sees cards, largest first. This card holds the Tamil and Hindi reports together, with the scripts counted, and it already went to the right department. If the app got it wrong, the officer can move a report to its own card, join two cards, or change the department."
+**Say:** "The officer logs in and sees cards, largest first. This card holds the Hindi and Marathi reports together, with the scripts counted, and it already went to the right department. If the app got it wrong, the officer can move a report to its own card, join two cards, or change the department."
 
 **Then:** show the Map page. "The map shows where reports are piling up across the city."
 

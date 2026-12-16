@@ -1,3 +1,4 @@
+from collections import Counter
 import numpy as np
 from onecard import core
 from scripts import evaluate_generated as gen
@@ -11,15 +12,12 @@ def test_generated_set_is_labelled_and_well_formed():
     assert len(rows) == 50 and {r["source"] for r in rows} == {"generated"}
     assert {r["area"] for r in rows} <= set(core.AREAS)
     assert {r["department"] for r in rows} == set(DEPARTMENTS)
+    # India's ten most spoken languages only, weighted to Hindi and Marathi
     assert {r["language"] for r in rows} == {
-        "en",
-        "hi",
-        "hi-Latn",
-        "ta",
-        "ta-Latn",
-        "te",
-        "bn",
+        "hi", "hi-Latn", "mr", "bn", "te", "ta", "ta-Latn", "gu", "ur", "kn", "or", "ml",
     }
+    counts = Counter(r["language"].split("-")[0] for r in rows)
+    assert counts.most_common(2) == [("hi", 9), ("mr", 7)]
     groups = {}
     for r in rows:
         groups.setdefault(r["group"], []).append(r)

@@ -83,6 +83,27 @@ Scores (`PARAM_DAILY_CAP=off` lifts the daily cap for these runs):
 - Reports that name a place or add other details may start their own card. The officer sees them as suggestions.
 - The department limit (0.60) is a first guess. In our sample data a blocked storm drain went to Water supply, and one "no water" card stayed waiting.
 
+## Languages
+
+The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia and Malayalam**, plus Hindi and Tamil typed in English letters. The citizen form asks "What is wrong?" in all ten. Other languages that Param 2 reads also work and are listed after them.
+
+| Language | Real-data grouping test (recall) | Generated set |
+|---|---|---|
+| Hindi | 94% | 9 messages, not scored yet |
+| Hindi typed in English letters | 90% | included above |
+| Bengali | 94% | 5, not scored yet |
+| Marathi | not tested yet | 7, not scored yet |
+| Telugu | 93% | 5, not scored yet |
+| Tamil | 90% | 5, not scored yet |
+| Tamil typed in English letters | **76%** | included above |
+| Gujarati | not tested yet | 4, not scored yet |
+| Urdu | not tested yet | 4, not scored yet |
+| Kannada | 94% | 5, not scored yet |
+| Odia | not tested yet | 3, not scored yet |
+| Malayalam | not tested yet | 3, not scored yet |
+
+Real-data figures come from `results_grouping.json` (English, the original text, is 94%). Marathi, Gujarati, Urdu, Odia and Malayalam have no real-data test yet. The Results page shows the same table and fills in the generated column once `scripts/evaluate_generated.py` has run.
+
 ## Routing score
 
 On 306 real Bengaluru complaints, nearly all in English (`scripts/evaluate.py`, numbers in `results.json`): **91% closest to the right department** out of five, each described in two sentences. With the current limit, 94% of complaints are sent to a department and 94% of those are right. Plain word matching without any model (TF-IDF) gets 74%. The right answer is the type recorded in the city data. Complaints were picked from five clear types only, so a full city list would score lower.
@@ -108,7 +129,7 @@ The `citizen_nlu` rows do not line up between languages, so they are not used as
 
 ## Generated test complaints (kept separate)
 
-**Generated test complaints, written from the perspective of how real citizen complaints read.** `data/generated/realistic_complaints.csv` holds 50 short, informal messages with typos and mixed languages: Tamil, Tamil typed in English letters, Hindi, Hindi typed in English letters, Telugu, Bengali and English, in Bengaluru wards from the app, across the five departments. 12 problems are each reported 2 to 4 times in different languages, to test grouping across languages; two of those share a ward with a different problem.
+**Generated test complaints, written from the perspective of how real citizen complaints read.** `data/generated/realistic_complaints.csv` holds 50 short, informal messages with typos and mixed words, in India's ten most spoken languages: Hindi 9 (3 of them typed in English letters), Marathi 7, Bengali 5, Telugu 5, Tamil 5 (2 typed in English letters), Kannada 5, Gujarati 4, Urdu 4, Odia 3 and Malayalam 3. No English. They are set in Bengaluru wards from the app, across the five departments. 12 problems are each reported 2 to 4 times in different languages, to test grouping across languages; two of those share a ward with a different problem.
 
 - They were written by an AI tool (Claude) and no native speaker has checked them. They are not real reports.
 - Every row has `source=generated`. They are never added to the real data, its counts or the scores above.
