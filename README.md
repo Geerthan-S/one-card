@@ -46,13 +46,14 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 
 ## Data
 
-`scripts/build_corpus.py` cleans, masks and de-duplicates the files in `data/raw` (not in this repo). It makes no model call. It keeps 302,598 texts:
+`scripts/build_corpus.py` cleans, masks and de-duplicates the files in `data/raw` (not in this repo). It makes no model call. It keeps 317,849 texts:
 
-- **19,583 real tweets**, nearly all in English letters. Many are not complaints.
+- **34,834 real posts**, nearly all in English letters: about 15,000 civic complaints from Bengaluru, with ward and type, and about 19,600 tweets, many of which are not complaints.
 - **283,015 requests written by annotators** in nine Indian languages. These are not real citizens' messages, and some sentences read badly.
 
 | Source | Licence |
 |---|---|
+| Janaagraha, [I Change My City complaints log 2019-2022](https://data.opencity.in/dataset/i-change-my-city-data), via OpenCity | Not confirmed yet |
 | Meesala and Subramanian, [Social media related transit reviews](https://doi.org/10.17632/h96wg5h3x7.2) | CC BY 4.0 |
 | Agarwal, Mittal and Sureka, [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) | CC BY 4.0 |
 | Agarwal, Mittal and Sureka, [Killer Road Complaint Tweets](https://doi.org/10.17632/dm6s252524.1) | CC BY 4.0 |

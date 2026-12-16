@@ -1,6 +1,6 @@
 """Cleans, masks and de-duplicates data/raw into data/corpus.jsonl. Makes no model call.
 
-kind "tweet": posted by real people. kind "written": written by annotators for a dataset, not real messages.
+kind "real": posted by real people. kind "written": written by annotators for a dataset, not real messages.
 """
 import csv
 import html
@@ -50,20 +50,25 @@ def fix_encoding(text):
         return text
 
 
-def csv_rows(path):
-    return csv.DictReader(path.open(encoding="utf-8-sig", newline=""))
+def csv_rows(path, encoding="utf-8-sig"):
+    return csv.DictReader(path.open(encoding=encoding, errors="replace", newline=""))
 
 
 def sources():
-    """(source, kind, language if known, label if any, text)"""
+    """(source, kind, language if known, label if any, text[, area])"""
+    for r in csv_rows(RAW / "i_change_my_city_2019_2022.csv", "cp1252"):
+        title, text = (("" if r[c] == "NULL" else r[c]) for c in ("title", "description"))
+        if not text.startswith(title.rstrip(". ")):
+            text = f"{title}. {text}"
+        yield "i_change_my_city", "real", None, r["sub_category_title"], text, r["ward_title"]
     for t in railway_xlsx(RAW / "Railway tweets.xlsx"):
-        yield "railway_transit", "tweet", None, None, t
+        yield "railway_transit", "real", None, None, t
     for r in sql_rows(RAW / "Complaints_Reports_Data.sql", "annotated"):
-        yield "citizen_complaints", "tweet", None, "complaint" if r[2] == "1" else "other", r[1]
+        yield "citizen_complaints", "real", None, "complaint" if r[2] == "1" else "other", r[1]
     for r in sql_rows(RAW / "killer_roads.sql", "step_2"):
-        yield "killer_roads", "tweet", None, None, max(r, key=len)
+        yield "killer_roads", "real", None, None, max(r, key=len)
     for r in csv_rows(RAW / "indian_railway_complaint_tweets.csv"):
-        yield "railway_complaints", "tweet", None, (r["Label"] or "").strip().lower() or None, fix_encoding(r["Tweet"] or "")
+        yield "railway_complaints", "real", None, (r["Label"] or "").strip().lower() or None, fix_encoding(r["Tweet"] or "")
     for path in sorted((RAW / "citizen_nlu").glob("*.csv")):
         for r in csv_rows(path):
             yield "citizen_nlu", "written", path.stem.split("_")[0], r["intents"], r["text"] or ""
@@ -78,15 +83,19 @@ def clean(text):
 def main():
     seen, kept, dropped = set(), Counter(), Counter()
     with open("data/corpus.jsonl", "w", encoding="utf-8") as out:
-        for source, kind, language, label, text in sources():
+        for source, kind, language, label, text, *area in sources():
             text = clean(text)
+            if text.count("?") > len(text) / 3:  # the source file lost this text's script
+                dropped[source, "unreadable"] += 1
+                continue
             same = re.sub(r"\W+", " ", text.replace("[handle]", "").replace("[number]", "")).casefold().strip()
             if len(same) < 15 or same in seen:
                 dropped[source, "short" if len(same) < 15 else "repeat"] += 1
                 continue
             seen.add(same)
             kept[source, kind, language, script_of(text)] += 1
-            out.write(json.dumps({"source": source, "kind": kind, "language": language, "label": label, "text": text}, ensure_ascii=False) + "\n")
+            out.write(json.dumps({"source": source, "kind": kind, "language": language, "label": label,
+                                  "area": area[0] if area else None, "text": text}, ensure_ascii=False) + "\n")
     for title, counts in (("kept", kept), ("dropped", dropped)):
         print(title, sum(counts.values()))
         for k, n in sorted(counts.items(), key=lambda x: -x[1])[:32]:
