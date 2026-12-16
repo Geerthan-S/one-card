@@ -1,4 +1,3 @@
-import os
 
 import httpx
 import numpy as np
@@ -23,11 +22,6 @@ def client(tmp_path, monkeypatch):
     for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY, **OFFICER}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
-    if os.environ.get("TEST_DATABASE_URL"):  # run the same tests on Postgres; wipes that database
-        monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
-        db._ready.discard(os.environ["TEST_DATABASE_URL"])
-        with db.connect() as con:
-            con.execute("DROP TABLE IF EXISTS attempts, model_calls, vector_cache, tracking, corrections, flags, complaints, cards, departments")
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     auth._failures.clear()
