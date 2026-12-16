@@ -195,8 +195,9 @@ def test_page_shows_results_and_map(client):
     )
     r = client.post("/search", data={"question": "kachra nahi utha", "area": "Domlur"})
     assert (
-        r.status_code == 200 and "Closest reports (2)" in r.text and "/cards/" in r.text
-    )
+        r.status_code == 200 and "Closest reports (3)" in r.text and "/cards/" in r.text
+    )  # the three Domlur reports
+    assert r.text.index("नहीं उठा") < r.text.index("No water since Monday")
     assert calls() == before + 1
 
 
