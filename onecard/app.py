@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 
 from onecard import auth, core, db, embed
 from onecard.embed import ModelUnavailable
+from onecard.languages import ALL as ALL_LANGUAGES
 
 HERE = Path(__file__).parent
 
@@ -354,4 +355,7 @@ def results(request: Request):
     routing, grouping = (json.loads((HERE.parent / f).read_text()) for f in ("results.json", "results_grouping.json"))
     generated_file = HERE.parent / "results_generated.json"  # kept apart from the real-data scores; absent until scored
     generated = json.loads(generated_file.read_text()) if generated_file.exists() else None
-    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated, "speed": core.speed()})
+    languages_file = HERE.parent / "results_languages.json"  # 22-language test; absent until scored on the Mac
+    languages = json.loads(languages_file.read_text()) if languages_file.exists() else None
+    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated, "speed": core.speed(),
+                                          "languages": languages, "all_languages": ALL_LANGUAGES})

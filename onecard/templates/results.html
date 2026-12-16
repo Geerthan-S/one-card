@@ -18,6 +18,17 @@
 <p>Other languages Param 2 reads also work and come after these ten. English, the original text of the real-data test: {{ pc(real['en']) if 'en' in real else 'not tested' }}.</p>
 <p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Officers can join cards or move a report to its own.</p>
 <p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; the README says how.</p>
+<h2>The 22 scheduled languages</h2>
+<p>Does Param 2 match the same sentence across India's 22 scheduled languages and English? Real sentences translated by people, from public sets (IN22-Gen, CC BY 4.0; FLORES-200, CC BY-SA 4.0). They are general text, not complaints, and none was written by an AI tool. Score: how often a sentence's closest match among the English (and Hindi) versions is its own translation.</p>
+{% set scored = languages.languages if languages else {} %}
+{% if languages %}<p>Tested in {{ scored|length - (1 if 'en' in scored else 0) }} of the 22, on {{ languages.scored_on }}, with {{ languages.calls }} Param 2 calls.</p>{% endif %}
+<div class="scroll"><table><tr><th>Language</th><th>Score</th><th>To English</th><th>To Hindi</th><th>Would join one card</th><th>Sentences</th></tr>
+{% for code, s in scored.items()|sort(attribute='1.score', reverse=true) %}
+<tr><td>{{ s.language }}</td><td><strong>{{ pc(s.score) }}</strong></td><td>{{ pc(s.top1_to_english) if s.top1_to_english is not none else '' }}</td><td>{{ pc(s.top1_to_hindi) if s.top1_to_hindi is not none else '' }}</td><td>{{ pc(s.twin_above_limit) }}</td><td>{{ s.sentences }}, {{ s.source }}</td></tr>{% endfor %}
+{% for code, name, _ in all_languages if code not in scored %}
+<tr><td>{{ name }}</td><td>Waiting for data</td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+</table></div>
+<p>"Would join one card": how often the sentence and its English twin score at or above the app's joining limit, so the app would put them on one card. The limit was not changed for this test.</p>
 <h2>Sending to the right department</h2>
 <p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
 <p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>

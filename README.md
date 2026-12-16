@@ -101,6 +101,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | `scripts/check_drains.py` is run | purpose `drain check` | Check that drain complaints go to Drains and "no water" reports wait for the water department | Six generated drain complaints, the ten sample "no water" reports and the demo department descriptions | 1 |
 | `scripts/embed_corpus.py` is run (Mac, real data) | purpose `corpus embedding` | Vectors for the real corpus, cached so `score_by_language.py` reuses them | Real complaints from `data/real/sources.json`; it prints the calls needed first and stops at `--max-calls` | 1 for every 32 texts not yet cached |
 | `scripts/score_by_language.py` is run (Mac, real data) | purpose `evaluation` | Routing score per language on real complaints | Real test complaints not yet cached, and the department descriptions | 1 for the departments, 1 for every 32 texts not yet cached |
+| `scripts/score_22_languages.py score` is run (Mac) | purpose `language test` | Same-sentence match across the 22 scheduled languages and English | Real translated sentences from IN22-Gen or FLORES-200 (`data/real/languages/parallel_sample.csv`); it prints the calls needed first and refuses to start above `--max-calls` (default 50) | 1 for every 32 texts not yet cached: 43 for the full set |
 
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count.
 
@@ -327,6 +328,46 @@ Where each of the ten languages stands today. "Real complaints" means text writt
 - **Malayalam:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
 
 Why the gap: most city and state grievance portals publish counts and categories but not the complaint text, and the openly licensed sets we found are mostly English. How it would be closed: complaint text from a state or city grievance portal shared under an open licence or a data agreement, or a partner (a city office or civic group) sharing masked complaints with consent. Until then, scores for these languages rest on translations and generated rows, which are probably easier than real messages.
+
+## Languages tested
+
+**The 22 scheduled languages and English.** This test checks whether Param 2 matches the same sentence across all of them: each sentence should find its own English and Hindi translation among the others (top-1). It uses only real sentences that people translated by hand, from public sets: **IN22-Gen** (AI4Bharat, CC BY 4.0, all 22) and, where IN22 is not downloaded, **FLORES-200** (Meta AI, CC BY-SA 4.0, 19 of the 22: no Bodo, Dogri or Konkani). They are general text, not civic complaints. **Nothing in this test was written by an AI tool**, and no generated sentences are used: real public data exists for all 22, so none was needed.
+
+India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (0.8), so the app would put them on one card. The limit was not changed for this test.
+
+A language shows a score only once it has been measured. Until the Mac run, every row says "waiting for data": the cloud could not reach Hugging Face or Meta's download server, so the data is downloaded on the Mac (`docs/languages_waiting.md`). The script, `scripts/score_22_languages.py`, rewrites the table below from `results_languages.json`, sorted by score.
+
+<!-- languages-tested:start -->
+No language scored yet: the data waits for the Mac.
+
+| Language | Score (top-1) | To English | To Hindi | Twin above joining limit | Data |
+|---|---|---|---|---|---|
+| Assamese | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Bengali | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Bodo | waiting for data | | | | IN22-Gen (to download on the Mac) |
+| Dogri | waiting for data | | | | IN22-Gen (to download on the Mac) |
+| Gujarati | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Hindi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Kannada | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Kashmiri | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Konkani | waiting for data | | | | IN22-Gen (to download on the Mac) |
+| Maithili | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Malayalam | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Manipuri | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Marathi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Nepali | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Odia | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Punjabi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Sanskrit | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Santali | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Sindhi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Tamil | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Telugu | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Urdu | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| English | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+<!-- languages-tested:end -->
+
+Notes on where Param 2 is weak are added here after the Mac run, from the measured scores only.
 
 ## Routing score
 
