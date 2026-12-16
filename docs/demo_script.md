@@ -34,7 +34,7 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Say:** "When one problem suddenly gets many reports in more than one script, an early warning appears, even across wards. And when a city adds a new department, it just writes two sentences about it. The waiting cards that fit move to it straight away, with no retraining."
 
-**Do:** add a department live and point at "N waiting cards moved to it".
+**Do:** add the Water supply department live with the wording in the README ("Restores drinking water to homes. Handles taps that run dry, low pressure and broken water pipes.") and point at "N waiting cards moved to it". Blocked drains stay with Drains.
 
 ## 5. How good is it (1:50 to 2:20) · result quality
 

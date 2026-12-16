@@ -32,6 +32,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions and other real complaints | 1 for every 32 texts |
 | `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on the 50 generated test complaints | Those complaints and department descriptions | 1 for every 32 texts |
 | `scripts/sample_data.py` is run | purposes `sample data`, `department`, `complaint` | Demo data | Sample complaints, then department descriptions | 1 for every 32 complaints, 1 for each department |
+| `scripts/check_drains.py` is run | purpose `drain check` | Check that drain complaints go to Drains and "no water" reports wait for the water department | Six generated drain complaints, the ten sample "no water" reports and the demo department descriptions | 1 |
 
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count.
 
@@ -69,6 +70,8 @@ Demo data (needs the source files in `data/raw`, see `scripts/build_corpus.py`):
     DB_PATH=demo.sqlite3 PYTHONPATH=. uv run --env-file .env python scripts/sample_data.py
     SAMPLE_DATA=1 DB_PATH=demo.sqlite3 uv run --env-file .env uvicorn onecard.app:app
 
+The demo has six departments: the five scored ones plus Drains. Water supply is left out so it can be added live. Type its wording from `WATER_DEPARTMENT` in `scripts/sample_data.py`: "Restores drinking water to homes. Handles taps that run dry, low pressure and broken water pipes." To check the wording with Param 2 first: `PYTHONPATH=. uv run --env-file .env python scripts/check_drains.py`.
+
 Scores (`PARAM_DAILY_CAP=off` lifts the daily cap for these runs):
 
     PARAM_DAILY_CAP=off PYTHONPATH=. uv run --env-file .env python scripts/evaluate.py
@@ -81,7 +84,7 @@ Scores (`PARAM_DAILY_CAP=off` lifts the daily cap for these runs):
 - Cards show the script a report is written in, not its language.
 - Tamil typed in English letters still matches worst.
 - Reports that name a place or add other details may start their own card. The officer sees them as suggestions.
-- The department limit (0.60) is a first guess. In our sample data a blocked storm drain went to Water supply, and one "no water" card stayed waiting.
+- The department limit (0.60) is a first guess. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department. The demo now has a Drains department whose wording leaves out the word "water", so drain complaints go there and "no water" reports keep waiting for the water department. This is checked in tests with a stand-in for the model only; `scripts/check_drains.py` checks it with Param 2 and has not been run yet.
 
 ## Languages
 
