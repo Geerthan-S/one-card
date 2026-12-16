@@ -6,6 +6,7 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from onecard import auth, core, embed  # noqa: E402
+from onecard import app as web  # noqa: E402
 from onecard.app import app  # noqa: E402
 
 OFFICER = {"OFFICER_USERNAME": "officer", "OFFICER_PASSWORD": "a-long-test-password", "SESSION_SECRET": "x" * 40,
@@ -25,6 +26,7 @@ def anon(tmp_path, monkeypatch):
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     auth._failures.clear()
+    web._citizen_tries.clear()
     with TestClient(app, follow_redirects=False) as c:
         yield c
 
@@ -69,3 +71,52 @@ def test_officer_marking_fixed_shows_on_track_page(anon):
     anon.cookies.clear()  # the citizen is not logged in
     r = anon.get("/track", params={"number": number})
     assert r.status_code == 200 and "an officer marked it fixed on" in r.text
+
+
+def log_in(client):
+    assert client.post("/login", data={"username": "officer", "password": OFFICER["OFFICER_PASSWORD"]}).status_code == 303
+
+
+def test_confirmation_page_shows_own_report_and_where_it_went(anon):
+    send(anon, "no water here")
+    number = send(anon, "पानी नहीं आ रहा")
+    page = anon.get(f"/sent/{number}").text
+    assert "पानी नहीं आ रहा" in page and "Domlur" in page and "no water here" not in page
+    assert "Earlier complaints about the same problem in Domlur: <strong>1</strong>" in page
+
+
+def test_citizen_fixes_the_area_with_the_number(anon):
+    number = send(anon)
+    r = anon.post("/track/correct", data={"number": number, "area": "Koramangala"})
+    assert r.status_code == 303 and r.headers["location"].startswith("/track?number=")
+    assert core.track(number)["area"] == "Koramangala"
+    assert anon.post("/track/correct", data={"number": "OC-AAAA-AAAA", "area": "Domlur"}).status_code == 409
+
+
+def test_citizen_flag_reaches_the_officer_dashboard_and_card(anon):
+    number = send(anon)
+    assert anon.post("/track/flag", data={"number": number, "reason": "new_kind", "note": "streetlight"}).status_code == 303
+    assert anon.post("/track/flag", data={"number": number, "reason": "department"}).status_code == 303
+    assert anon.post("/track/flag", data={"number": number, "reason": "nonsense"}).status_code == 409
+    log_in(anon)
+    home = anon.get("/").text
+    assert "Citizen flags (2)" in home and "streetlight" in home and core.MISSING in home
+    card = core.cards()[0]["id"]
+    assert "Mark flag as handled" in anon.get(f"/cards/{card}").text
+    flag_id = core.open_flags()[0]["id"]
+    assert anon.post(f"/flags/{flag_id}/handled").status_code == 303
+    assert "Citizen flags (1)" in anon.get("/").text
+
+
+def test_only_officers_handle_flags(anon):
+    number = send(anon)
+    anon.post("/track/flag", data={"number": number, "reason": "other"})
+    assert anon.post(f"/flags/{core.open_flags()[0]['id']}/handled").status_code == 401
+
+
+def test_too_many_citizen_actions_from_one_device_wait(anon):
+    number = send(anon)
+    for _ in range(web.CITIZEN_TRIES):
+        anon.post("/track/correct", data={"number": "OC-AAAA-AAAA", "area": "Domlur"})
+    r = anon.post("/track/flag", data={"number": number, "reason": "other"})
+    assert r.status_code == 429 and core.open_flags() == []

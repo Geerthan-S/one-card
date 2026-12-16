@@ -14,6 +14,7 @@ from onecard.tamil import looks_tamil, to_script
 SAME_INCIDENT = 0.80  # chosen by scripts/evaluate_grouping.py on its dev half
 MAYBE_SAME = 0.65  # shown to the officer as a possible match, never joined automatically
 DEPARTMENT_FIT = 0.60  # first guess; scripts/evaluate.py scores it
+MISSING = "Missing / other (waiting for a department)"  # where a card goes when no department fits it
 
 # An alert: at least this many reports in a day, in at least two scripts, and three times the usual day.
 ALERT_REPORTS = 5
@@ -127,8 +128,19 @@ def add_complaint(text, area):
     return file_complaint(text, area)[0]
 
 
+def _mine(con, number):
+    """The citizen's own report and its card, by tracking number. None if unknown."""
+    return con.execute("""SELECT tracking.number, complaints.id AS report, complaints.text, complaints.vector, cards.id AS card,
+          cards.area, cards.department_id, departments.name AS department, cards.closed,
+          date(complaints.created, '+330 minutes') AS received, date(cards.closed, '+330 minutes') AS fixed,
+          (SELECT COUNT(*) FROM complaints c2 WHERE c2.card_id=cards.id) - 1 AS others,
+          (SELECT COUNT(*) FROM complaints c2 WHERE c2.card_id=cards.id AND c2.id < complaints.id) AS earlier
+        FROM tracking JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id
+        LEFT JOIN departments ON departments.id=department_id WHERE tracking.number=?""", (number,)).fetchone()
+
+
 def track(typed):
-    """What a citizen may see about their own report: never anyone else's words. None if the number is unknown.
+    """What a citizen may see about their own report: their own words, never anyone else's. None if the number is unknown.
 
     Read from the saved card, so it makes no model call. Follows the report if an officer joins or splits cards.
     """
@@ -136,12 +148,127 @@ def track(typed):
     if not number:
         return None
     with connect() as con:
-        row = con.execute("""SELECT tracking.number, cards.area, departments.name AS department,
-              date(complaints.created, '+330 minutes') AS received, date(cards.closed, '+330 minutes') AS fixed,
-              (SELECT COUNT(*) FROM complaints c2 WHERE c2.card_id=cards.id) - 1 AS others
-            FROM tracking JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id
-            LEFT JOIN departments ON departments.id=department_id WHERE tracking.number=?""", (number,)).fetchone()
-    return dict(row) if row else None
+        row = _mine(con, number)
+        if not row:
+            return None
+        changes = con.execute("SELECT field, old, new, date(created, '+330 minutes') AS day FROM corrections WHERE complaint_id=? ORDER BY id",
+                              (row["report"],)).fetchall()
+        raised = con.execute("SELECT reason, note, handled, date(created, '+330 minutes') AS day FROM flags WHERE complaint_id=? ORDER BY id",
+                             (row["report"],)).fetchall()
+    return {"number": row["number"], "text": row["text"], "area": row["area"], "department": row["department"],
+            "received": row["received"], "fixed": row["fixed"], "others": row["others"], "earlier": row["earlier"],
+            "editable": not row["closed"], "corrections": [dict(c) for c in changes],
+            "corrections_left": max(0, CORRECTION_LIMIT - len(changes)),
+            "flags": [dict(f) for f in raised], "flags_left": max(0, FLAG_LIMIT - len(raised))}
+
+
+# What a citizen may do with their own report, by tracking number. Neither makes a model call.
+# - Correct the area, until an officer marks the card fixed. The old area stays in the corrections table for the officer.
+# - Flag that something else is wrong. Only an officer changes the department or the grouping, or adds a department.
+CORRECTION_LIMIT = 5  # area corrections per report
+FLAG_LIMIT = 3  # flags per report
+FLAG_REASONS = {
+    "department": "Wrong department",
+    "grouping": "Should be grouped differently",
+    "new_kind": "New kind of problem: no department fits",
+    "other": "Something else",
+}
+FLAG_NOTE_LENGTH = 300
+
+
+class CannotCorrect(Exception):
+    """Safe to show to the citizen."""
+
+
+def _own(con, number):
+    row = _mine(con, number) if number else None
+    if not row:
+        raise CannotCorrect("We could not find this tracking number. Please check it and try again.")
+    return row
+
+
+def _move(con, row, vector, area):
+    """Moves one report to the open card in the new area it matches, or to a card of its own there.
+
+    The officer's existing join rule (SAME_INCIDENT on the saved vector), so no model call. A report alone on its card
+    with no match takes its card along. A card left empty is removed. The department stays as it was.
+    """
+    target, score = closest(card_vectors(con, "area=? AND closed IS NULL AND cards.id != ?", (area, row["card"])), vector)
+    alone = row["others"] == 0
+    if target is None or score < SAME_INCIDENT:
+        if alone:
+            con.execute("UPDATE cards SET area=? WHERE id=?", (area, row["card"]))
+            return row["card"]
+        target = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?)", (area, row["department_id"])).lastrowid
+    con.execute("UPDATE complaints SET card_id=? WHERE id=?", (target, row["report"]))
+    if alone:
+        con.execute("DELETE FROM cards WHERE id=?", (row["card"],))
+    return target
+
+
+def correct_area(typed, area):
+    """A citizen fixes the area of their own report. No model call: the saved vector is reused. Returns whether it changed."""
+    if area not in AREAS:
+        raise CannotCorrect("Please choose an area from the list.")
+    with connect(write=True) as con:
+        row = _own(con, clean_number(typed))
+        if row["closed"]:
+            raise CannotCorrect("An officer has already marked this problem fixed, so the area can no longer be changed.")
+        if area == row["area"]:
+            return False
+        used = con.execute("SELECT COUNT(*) FROM corrections WHERE complaint_id=?", (row["report"],)).fetchone()[0]
+        if used >= CORRECTION_LIMIT:
+            raise CannotCorrect(f"The area of this report has already been changed {CORRECTION_LIMIT} times, which is the most allowed.")
+        _move(con, row, np.frombuffer(row["vector"], np.float32), area)
+        con.execute("INSERT INTO corrections(complaint_id, field, old, new) VALUES(?,?,?,?)", (row["report"], "area", row["area"], area))
+    return True
+
+
+def flag(typed, reason, note=""):
+    """A citizen says something is wrong with their own report. An officer decides what to do. No model call."""
+    if reason not in FLAG_REASONS:
+        raise CannotCorrect("Please choose what is wrong.")
+    note = mask(note or "")[:FLAG_NOTE_LENGTH]
+    with connect(write=True) as con:
+        row = _own(con, clean_number(typed))
+        used = con.execute("SELECT COUNT(*) FROM flags WHERE complaint_id=?", (row["report"],)).fetchone()[0]
+        if used >= FLAG_LIMIT:
+            raise CannotCorrect(f"This report has already been flagged {FLAG_LIMIT} times, which is the most allowed. An officer will look at it.")
+        con.execute("INSERT INTO flags(complaint_id, reason, note) VALUES(?,?,?)", (row["report"], reason, note))
+    return True
+
+
+def corrections_on_card(card):
+    """{report id: [area corrections and flags]} for the officer's card page. Old values are what the citizen first sent."""
+    with connect() as con:
+        rows = con.execute("""SELECT corrections.complaint_id, corrections.created, 'area' AS kind, old, new, NULL AS reason,
+              NULL AS note, NULL AS handled, NULL AS id
+            FROM corrections JOIN complaints ON complaints.id=complaint_id WHERE card_id=?
+            UNION ALL SELECT flags.complaint_id, flags.created, 'flag', NULL, NULL, reason, note, handled, flags.id
+            FROM flags JOIN complaints ON complaints.id=complaint_id WHERE card_id=? ORDER BY 2""", (card, card)).fetchall()
+    out = {}
+    for r in rows:
+        item = dict(r)
+        item["reason_text"] = FLAG_REASONS.get(r["reason"], "")
+        out.setdefault(r["complaint_id"], []).append(item)
+    return out
+
+
+def open_flags():
+    """Flags no officer has handled yet, newest first, for the dashboard. The citizen's note is already masked."""
+    with connect() as con:
+        rows = con.execute("""SELECT flags.id, flags.created, reason, note, cards.id AS card, cards.area, departments.name AS department
+            FROM flags JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id
+            LEFT JOIN departments ON departments.id=department_id WHERE handled IS NULL ORDER BY flags.id DESC""").fetchall()
+    return [dict(r, reason_text=FLAG_REASONS[r["reason"]]) for r in rows]
+
+
+def handle_flag(flag_id):
+    """An officer has looked at a flag. Returns its card, or None if there is no such flag."""
+    with connect(write=True) as con:
+        con.execute("UPDATE flags SET handled=COALESCE(handled, CURRENT_TIMESTAMP) WHERE id=?", (flag_id,))
+        row = con.execute("SELECT card_id FROM flags JOIN complaints ON complaints.id=complaint_id WHERE flags.id=?", (flag_id,)).fetchone()
+    return row["card_id"] if row else None
 
 
 def add_department(name, text):

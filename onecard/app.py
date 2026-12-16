@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -28,11 +29,12 @@ app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
+templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
 
 
 # Pages anyone may open. Everything else is for logged-in officers only.
-PUBLIC_PATHS = {"/report", "/track", "/login", "/logout", "/results", "/ledger", "/healthz"}
+PUBLIC_PATHS = {"/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/healthz"}
 PUBLIC_PREFIXES = ("/sent/", "/static/")
 
 
@@ -108,9 +110,11 @@ def logout():
 def home(request: Request, department: str = ""):
     cards = core.cards("closed IS NULL")
     names = sorted({c["department"] for c in cards if c["department"]})
+    missing = sum(1 for c in cards if not c["department"])
     if department:
         cards = [c for c in cards if (c["department"] or "waiting") == department]
-    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department, "alerts": core.alerts()})
+    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department, "alerts": core.alerts(),
+                                       "flags": core.open_flags(), "missing": missing})
 
 
 @app.get("/map")
@@ -121,7 +125,7 @@ def city_map(request: Request):
         if c["area"] in core.AREAS:
             a = areas.setdefault(c["area"], {"name": c["area"], "at": core.AREAS[c["area"]], "reports": 0, "rising": c["area"] in rising, "cards": []})
             a["reports"] += len(c["reports"])
-            a["cards"].append({"id": c["id"], "reports": len(c["reports"]), "department": c["department"] or "Waiting for a department"})
+            a["cards"].append({"id": c["id"], "reports": len(c["reports"]), "department": c["department"] or core.MISSING})
     return page(request, "map.html", {"areas": sorted(areas.values(), key=lambda a: -a["reports"])})
 
 
@@ -133,7 +137,7 @@ def card(request: Request, card_id: int):
     with db.connect() as con:
         depts = core.departments(con)
     maybe = [] if found[0]["closed"] else core.maybe_same(card_id, found[0]["area"])
-    return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe})
+    return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id)})
 
 
 @app.post("/cards/{card_id}/join")
@@ -192,18 +196,74 @@ def sent(request: Request, number: str):
     found = core.track(number)
     if not found:
         raise HTTPException(404, "No report with this tracking number")
-    return page(request, "sent.html", {"report": found}, headers={"Cache-Control": "no-store"})
+    return page(request, "sent.html", {"report": found, "reasons": core.FLAG_REASONS}, headers={"Cache-Control": "no-store"})
+
+
+def track_page(request, number, error=None, status=200):
+    found = core.track(number) if number.strip() else None
+    if number.strip() and not found and not error:
+        error, status = "We could not find this tracking number. Please check it and try again.", 404
+    return page(request, "track.html", {"number": number, "report": found, "error": error, "areas": core.AREAS,
+                                        "reasons": core.FLAG_REASONS, "note_length": core.FLAG_NOTE_LENGTH},
+                status, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/track")
 def track(request: Request, number: Annotated[str, Query(max_length=40)] = ""):
     """Public: a citizen types their tracking number and sees where their report stands. No model call."""
-    found = core.track(number) if number.strip() else None
-    error = None
-    if number.strip() and not found:
-        error = "We could not find this tracking number. Please check it and try again."
-    return page(request, "track.html", {"number": number, "report": found, "error": error},
-                404 if error else 200, headers={"Cache-Control": "no-store"})
+    return track_page(request, number)
+
+
+# Citizen actions: at most CITIZEN_TRIES per visitor in CITIZEN_WINDOW seconds, right or wrong, so the forms cannot be
+# used to guess tracking numbers or to flood officers. Each report also has its own limits in core. No model call.
+CITIZEN_TRIES = 10
+CITIZEN_WINDOW = 60 * 60
+_citizen_tries: dict[str, list[float]] = {}
+
+
+def citizen_try_allowed(client):
+    now = time.time()
+    if len(_citizen_tries) > 10_000:  # keep memory bounded
+        _citizen_tries.clear()
+    recent = [t for t in _citizen_tries.get(client, []) if t > now - CITIZEN_WINDOW]
+    _citizen_tries[client] = recent
+    if len(recent) >= CITIZEN_TRIES:
+        return False
+    recent.append(now)
+    return True
+
+
+def citizen_action(request, number, action):
+    """Only someone who has the tracking number can act on that report."""
+    client = request.client.host if request.client else "unknown"
+    if not citizen_try_allowed(client):
+        return track_page(request, number, "Too many changes from this device. Please wait an hour and try again.", 429)
+    try:
+        action()
+    except core.CannotCorrect as e:
+        return track_page(request, number, str(e), 409)
+    return RedirectResponse(f"/track?{urlencode({'number': core.clean_number(number)})}#yours", 303)
+
+
+@app.post("/track/correct")
+def correct_area(request: Request, number: Annotated[str, Form(max_length=40)], area: Annotated[str, Form(max_length=100)]):
+    """The citizen fixes the area of their own report, until an officer marks it fixed."""
+    return citizen_action(request, number, lambda: core.correct_area(number, area))
+
+
+@app.post("/track/flag")
+def flag(request: Request, number: Annotated[str, Form(max_length=40)], reason: Annotated[str, Form(max_length=20)],
+         note: Annotated[str, Form(max_length=core.FLAG_NOTE_LENGTH)] = ""):
+    """The citizen says something is wrong. An officer decides; the citizen never changes the department or grouping."""
+    return citizen_action(request, number, lambda: core.flag(number, reason, note))
+
+
+@app.post("/flags/{flag_id}/handled")
+def flag_handled(flag_id: int):
+    card = core.handle_flag(flag_id)
+    if card is None:
+        raise HTTPException(404, "No such flag")
+    return RedirectResponse(f"/cards/{card}", 303)
 
 
 def departments_page(request, status=200, **extra):
