@@ -45,11 +45,11 @@ def map_checks(page, name):
     info = page.evaluate("""() => {
       const c = document.querySelector('#map canvas');
       let painted = 0;
-      if (c && c.width) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) painted++; }
+      if (c && c.width) { const d = c.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) painted++; }
       return {canvas: !!c, canvas_size: c ? [c.width, c.height] : null, painted_pixels: painted,
               markers: document.querySelectorAll('#map path.leaflet-interactive').length,
               tiles_loaded: [...document.querySelectorAll('#map img.leaflet-tile')].filter(i => i.complete && i.naturalWidth).length,
-              map_size: [document.querySelector('#map').clientWidth, document.querySelector('#map').clientHeight]};
+              map_size: document.querySelector('#map') ? [document.querySelector('#map').clientWidth, document.querySelector('#map').clientHeight] : null};
     }""")
     info["name"] = name
     REPORT.setdefault("maps", []).append(info)
@@ -66,7 +66,8 @@ def run_map(page, prefix, mobile):
         (marks.first.tap if mobile else marks.first.click)(force=True)
         page.wait_for_timeout(600)
         popup = page.locator(".leaflet-popup-content")
-        REPORT.setdefault("popups", []).append({"where": prefix, "text": popup.inner_text() if popup.count() else None})
+        colour = page.evaluate("() => { const w = document.querySelector('.leaflet-popup-content-wrapper'); return w ? getComputedStyle(w).backgroundColor : null }")
+        REPORT.setdefault("popups", []).append({"where": prefix, "text": popup.inner_text() if popup.count() else None, "background": colour})
         if not popup.count():
             note("problem", where=f"{prefix}map_all", popup="no count shown after tap/click")
         shot(page, f"{prefix}map_tapped", full=False)
@@ -142,6 +143,15 @@ def run(width, height, mobile, prefix):
         shot(page, f"{prefix}home_emergency")
         if card_links:
             visit(page, card_links[0], f"{prefix}card")
+            to_map = page.locator('a[href^="/map?card="]')
+            if not to_map.count():
+                note("problem", where=f"{prefix}card", link="no link to this issue on the map")
+            else:
+                with page.expect_navigation():
+                    to_map.first.click()
+                page.wait_for_load_state("networkidle")
+                map_checks(page, f"{prefix}map_from_card")
+                shot(page, f"{prefix}map_from_card", full=False)
         run_map(page, prefix, mobile)
         visit(page, "/search", f"{prefix}search_empty")
         page.fill("input[name=question], textarea[name=question]", "kachra nahi utha")

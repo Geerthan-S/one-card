@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% block title %}Map{% endblock %}
 {% block main %}<link rel="stylesheet" href="/static/leaflet/leaflet.css">
-<form method="get" action="/map" id="heat-form"><label for="group">Issue</label>
+<form method="get" action="/map" id="heat-form"><div><label for="group">Issue</label>
 <select id="group" name="group" onchange="this.form.submit()"><option value="">All issues</option>
-{% for g in heat.groups %}<option value="{{ g.id }}"{% if chosen and chosen.id == g.id %} selected{% endif %}>{{ g.label }} · {{ g.department }}</option>{% endfor %}</select>
-<label for="department">Department</label>
-<select id="department" name="department" onchange="this.form.submit()"><option value="">All</option><option value="waiting"{% if department == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == department %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
-<label for="urgency">Urgency</label>
-<select id="urgency" name="urgency" onchange="this.form.submit()"><option value="">All</option>{% for level, label in [('emergency', 'Emergency'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+{% for g in heat.groups %}<option value="{{ g.id }}"{% if chosen and chosen.id == g.id %} selected{% endif %}>{{ g.label }} · {{ g.department }}</option>{% endfor %}</select></div>
+<div><label for="department">Department</label>
+<select id="department" name="department" onchange="this.form.submit()"><option value="">All</option><option value="waiting"{% if department == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == department %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div><label for="urgency">Urgency</label>
+<select id="urgency" name="urgency" onchange="this.form.submit()"><option value="">All</option>{% for level, label in [('emergency', 'Emergency'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
 <noscript><button>Show</button></noscript></form>
 {% if asked is not none and not chosen %}<p class="note">That {{ 'card' if asked_card else 'issue' }} has no open reports with these filters. Showing all issues.</p>{% endif %}
 <p>{% if chosen %}Heat map of where <strong dir="auto">{{ chosen.label }}</strong> is worst ({{ chosen.department }}, <a href="/cards/{{ chosen.cards[0] }}">open card</a>).{% else %}Heat map of where open reports are worst, all issues together.{% endif %}
@@ -36,7 +36,7 @@ const HeatLayer = L.Layer.extend({
     const m = this._map, size = m.getSize(), corner = m.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setPosition(this.canvas, corner);
     this.canvas.width = size.x; this.canvas.height = size.y;
-    const ctx = this.canvas.getContext("2d"), top = Math.max(1, ...this.points.map(p => p.heat));
+    const ctx = this.canvas.getContext("2d", {willReadFrequently: true}), top = Math.max(1, ...this.points.map(p => p.heat));
     const r = Math.max(28, Math.min(90, 7 * (m.getZoom() - 8)));
     for (const p of this.points) {
       const at = m.latLngToContainerPoint(p.at), g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, r);
@@ -67,6 +67,7 @@ for (const w of shown) {
   for (const id of w.cards.slice(0, 5)) {
     box.append(Object.assign(document.createElement("a"), {href: `/cards/${id}`, textContent: `Card ${id}`}), " ");
   }
+  if (w.cards.length > 5) line(`and ${w.cards.length - 5} more ${w.cards.length - 5 === 1 ? "card" : "cards"} in this area`);
   const ring = rising.has(w.name);
   L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
     .bindPopup(box).addTo(map);

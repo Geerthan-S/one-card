@@ -123,8 +123,15 @@ def home(request: Request, department: str = "", urgency: str = ""):
 
 
 @app.get("/map")
-def city_map(request: Request, group: int | None = None, card: int | None = None, department: str = "", urgency: str = ""):
+def _whole_number(text: str) -> int | None:
+    """A query value as a number, or None when it is blank or not a number (the filter form sends group= for All issues)."""
+    text = text.strip()
+    return int(text) if text.isdigit() else None
+
+
+def city_map(request: Request, group: str = "", card: str = "", department: str = "", urgency: str = ""):
     """Officer heat map: open reports per ward, for all groups or for one. Real counts only, no model call."""
+    group, card = _whole_number(group), _whole_number(card)
     rising = sorted({area for a in core.alerts() for area, _ in a["areas"]})
     heat = core.heat_map(department, urgency)
     chosen = None
