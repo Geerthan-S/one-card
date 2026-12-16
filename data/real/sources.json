@@ -1,0 +1,64 @@
+{
+  "_note": "Read by scripts/load_real_data.py. Each enabled source is loaded if its file exists, skipped with a note if not. Paths are relative to the repo. Only real people's text belongs here: generated or translated rows are refused. Fill the columns of a disabled source after looking at it with: python scripts/load_real_data.py --inspect PATH",
+  "sources": [
+    {
+      "name": "mac_corpus",
+      "enabled": true,
+      "path": "data/corpus.jsonl",
+      "format": "corpus_jsonl",
+      "_comment": "The Mac's cleaned file from scripts/build_corpus.py (34,834 real rows). Only kind=real rows are taken; the citizen_nlu rows are annotator-written and CC BY-NC-SA 4.0 (non-commercial), so they are never counted as real.",
+      "licence_by_source": {
+        "i_change_my_city": ["CC BY-SA 2.0 (not shown on the OpenCity page; confirm)", "https://data.opencity.in/dataset/i-change-my-city-data"],
+        "railway_transit": ["CC BY 4.0", "https://doi.org/10.17632/h96wg5h3x7.2"],
+        "citizen_complaints": ["CC BY 4.0", "https://doi.org/10.17632/w2cp7h53s5.1"],
+        "killer_roads": ["CC BY 4.0", "https://doi.org/10.17632/dm6s252524.1"],
+        "railway_complaints": ["MIT (as stated by the uploader)", "https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets"]
+      },
+      "department_by_source": {
+        "railway_transit": "railways",
+        "railway_complaints": "railways",
+        "killer_roads": "roads"
+      }
+    },
+    {
+      "name": "snam_transport",
+      "enabled": true,
+      "path": "data/real/snam_transport/snam_transport.csv",
+      "format": "csv",
+      "text_col": "text",
+      "category_col": "department_or_category",
+      "sub_category_col": "sub_category",
+      "language_col": "language",
+      "split_col": "split",
+      "licence": "GPL-3.0",
+      "url": "https://github.com/sohampoddar26/indian-transport-snam",
+      "real": true
+    },
+    {
+      "name": "mac_search_25k",
+      "enabled": false,
+      "path": "data/raw/search_25k.csv",
+      "format": "csv",
+      "_comment": "Geerthan's 25,000-row search result. Columns unknown: run --inspect, then fill text_col (required) and the rest, set licence/url from the dataset's own page, set real to true only if the rows are real people's posts, and set enabled to true.",
+      "text_col": null,
+      "category_col": null,
+      "language_col": null,
+      "licence": null,
+      "url": null,
+      "real": null
+    },
+    {
+      "name": "bangla_psg",
+      "enabled": false,
+      "path": "data/raw/bangla_psg/BanglaPSG.csv",
+      "format": "csv",
+      "_comment": "BanglaPSG, Bangla public service grievances from Facebook, YouTube, Reddit and Instagram (Bangladesh). Download on the Mac from the Mendeley page (if it asks for a sign-in or new terms, skip it), run --inspect, fill text_col and category_col, then enable.",
+      "text_col": null,
+      "category_col": null,
+      "language_col": null,
+      "licence": "CC BY 4.0",
+      "url": "https://doi.org/10.17632/kcr8zfmtvb.1",
+      "real": true
+    }
+  ]
+}

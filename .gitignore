@@ -8,3 +8,6 @@ __pycache__/
 .DS_Store
 data/raw/
 data/corpus.jsonl
+
+# real corpus built by scripts/load_real_data.py (large, rebuilt on the Mac)
+data/real/real_corpus.csv
