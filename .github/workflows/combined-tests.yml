@@ -17,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
       - run: uv run pytest -q
 
   postgres:
@@ -36,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
       - run: uv run pytest -q tests/test_onecard.py tests/test_command_centre.py tests/test_tracking.py tests/test_tracking_app.py tests/test_search.py tests/test_urgency_app.py tests/test_login_and_cap.py tests/test_heat_map.py
 
   screens:
@@ -44,8 +48,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv run --with playwright==1.49.1 python -m playwright install --with-deps chromium
-      - run: uv run --with playwright==1.49.1 python tests/screens.py screens
+        with:
+          python-version: "3.12"
+      - run: uv run --with playwright python -m playwright install --with-deps chromium
+      - run: uv run --with playwright python tests/screens.py screens
       - uses: actions/upload-artifact@v4
         with:
           name: screens-combined

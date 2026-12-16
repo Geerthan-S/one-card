@@ -16,7 +16,7 @@ Branch `cloud-night` was built in the cloud on the night of 16 Dec 2026 while th
 | Vercel | `pyproject.toml`, `vercel.json` (new), `onecard/db.py`, `tests/test_vercel.py` (new) | Entrypoint for Vercel; database in `/tmp` there, tables made on first use, optional `DB_SEED` |
 | Docs | `README.md`, `docs/demo_script.md`, `docs/merge_notes.md`, `.env.example` | |
 
-No change to the grouping rule or its limit (`SAME_INCIDENT` is still 0.80), to `results.json` or to `results_grouping.json`.
+No change to the grouping rule or its limit at the time (`SAME_INCIDENT` was 0.80). The later combined-night branch took main's rule instead: the average complaint is taken away before grouping, with limit 0.42 (see the README).
 
 ## Steps on the Mac
 

@@ -1,6 +1,6 @@
 # Putting One Card online
 
-Two ways: **Railway** (paid, keeps data) or **Vercel** (free Hobby plan, data is temporary; see the Vercel section). One Card is one FastAPI process with a SQLite file, so it needs a host that runs a container and keeps a disk between restarts. Railway does both from this repo's `Dockerfile` and `railway.json`.
+Two ways: **Vercel with Neon Postgres** (free plans, keeps data) or **Railway** (paid, SQLite on a volume). One Card is one FastAPI process. It uses Postgres when `DATABASE_URL` is set and a SQLite file otherwise, so on Railway it needs a volume. Railway does both from this repo's `Dockerfile` and `railway.json`.
 
 Nothing here has been deployed and no account was made. The Docker image was not built on the cloud machine that wrote this (it could not reach the package index), so do one local build first if you can.
 
@@ -9,41 +9,44 @@ Nothing here has been deployed and no account was made. The Docker image was not
 - `uv run pytest` passes on your Mac.
 - Optional check: `docker build -t one-card .` then `docker run -p 8000:8000 --env-file .env -v onecard-data:/data one-card` and open http://localhost:8000/report.
 
-## Vercel (free), step by step
+## Vercel with Neon Postgres (recommended), step by step
 
 Vercel runs the app as a serverless function. `pyproject.toml` names the app (`[tool.vercel] entrypoint = "onecard.app:app"`), Vercel installs the packages from `pyproject.toml` and `uv.lock`, and `vercel.json` keeps tests, data and docs out of the bundle and lets one request run for up to 60 seconds.
 
-1. In Vercel, import `Geerthan-S/one-card`. The framework should show as FastAPI. Leave the build settings empty.
-2. Settings > Git > Production Branch: `cloud-night` (until it is merged into main). Other branches get preview links, which Vercel puts behind a Vercel login by default.
-3. Settings > Environment Variables, for Production:
+With `DATABASE_URL` set, the app keeps everything in Postgres: reports, cards, the vector cache, the daily call count and the per-sender limits. Without it, it falls back to a temporary SQLite file in `/tmp` (see "Without Postgres" below).
+
+1. Make a free Postgres database on Neon (Vercel > Storage > Neon works too). Copy its connection string; it looks like `postgresql://user:password@host/dbname?sslmode=require`.
+2. In Vercel, import `Geerthan-S/one-card`. The framework should show as FastAPI. Leave the build settings empty.
+3. Settings > Git > Production Branch: `combined-night` until it is merged into `main`, then `main`. Other branches get preview links, which Vercel puts behind a Vercel login by default.
+4. Settings > Environment Variables, for Production:
 
    | Name | Value |
    |---|---|
+   | `DATABASE_URL` | the Neon connection string |
    | `PARAM_API_KEY` | your Param 2 key |
    | `OFFICER_USERNAME` | optional, default `officer` |
    | `OFFICER_PASSWORD` | 12 or more characters |
-   | `SESSION_SECRET` | 32 or more random characters |
-   | `PARAM_DAILY_CAP` | a whole number; see the limits below |
-   | `DB_SEED` | optional, see "Demo data on Vercel" |
+   | `SESSION_SECRET` | 32 or more random characters: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` |
+   | `PARAM_DAILY_CAP` | `300` while the site is public |
 
-   Leave `DB_PATH` and `COOKIE_SECURE` unset; on Vercel the database goes to `/tmp` and the login cookie is always marked secure.
-4. Redeploy, then open `/healthz` (should say ok), `/report` and `/login`.
+   Leave `DB_PATH`, `DB_SEED` and `COOKIE_SECURE` unset; on Vercel the login cookie is always marked secure.
+5. Redeploy, then open `/healthz` (should say ok), `/report` and `/login`. The first request makes the tables, so it can take a few seconds.
 
-### What works differently on Vercel
+### What to know on Vercel with Postgres
 
-- **Reports are temporary.** Only `/tmp` can be written. Each server instance has its own `/tmp`, and it is emptied when the instance stops, which can happen after a few idle minutes. A report sent to one instance may not show on another. Every page shows a "Test site" note while this is so. Fine for a demo, not for real use.
-- **The daily limit is per instance.** The call count lives in the same temporary database, so it restarts with the instance and two instances count apart. Set `PARAM_DAILY_CAP` lower than on Railway (for example 300) and also set a spending limit on the Param 2 side if it has one.
-- **Login lockout is per instance.** The 10 wrong tries in 15 minutes are counted in memory, so a new instance starts again from zero.
-- **The vector cache starts empty** on each new instance, so the same text can cost a Param 2 call again.
+- **One daily limit for the whole site.** Every instance counts calls in the same `model_calls` table, so `PARAM_DAILY_CAP` holds across instances.
+- **Sender limits are shared too.** 30 reports and 20 login tries per address per 10 minutes, counted in the `attempts` table. The 10-wrong-passwords lockout in `auth.py` is still counted per instance, in memory.
+- **The vector cache is shared**, so a repeated text costs no second Param 2 call on any instance.
 - Param 2 calls wait at most 30 seconds plus two retries, inside the 60-second limit.
+- To start the demo with data, send a few reports through `/report` (one Param 2 call each, fewer for repeats), or load demo data into Neon from your Mac (needs `data/raw`): run `PYTHONPATH=. uv run python scripts/build_corpus.py`, then `DATABASE_URL='<neon url>' PYTHONPATH=. uv run --env-file .env python scripts/sample_data.py`, and set `SAMPLE_DATA=1` in Vercel so the sample-data banner shows. I have not run that against Neon, so check the cards page afterwards.
 
-### Demo data on Vercel
+### Without Postgres
 
-`DB_SEED` names a SQLite file in the repo that each new instance copies to `/tmp` before its first request. Build it on the Mac with `scripts/sample_data.py` (README, "Demo data"), save it at the repo root, for example as `demo_seed.sqlite3`, add it with `git add -f demo_seed.sqlite3` (the `.gitignore` skips SQLite files) and set `DB_SEED=demo_seed.sqlite3`. Do not put it under `data/`, which is left out of the bundle. It holds the masked sample complaints, so check you are happy for it to sit in the repo, which goes public at submission.
+If `DATABASE_URL` is not set, the app uses SQLite in `/tmp`. Each instance has its own `/tmp`, emptied when the instance stops, so reports are temporary, the daily limit and vector cache are per instance, and every page shows a "Test site" note. `DB_SEED` can name a SQLite file in the repo that each new instance copies to `/tmp` before its first request (build it with `scripts/sample_data.py`, save it at the repo root, `git add -f` it, and check you are happy for the masked sample complaints to sit in a repo that goes public).
 
 ## Railway, step by step
 
-1. In Railway, make a new project from the GitHub repo `Geerthan-S/one-card` and pick the branch you want online (main after merging `cloud-night`). Railway finds `railway.json` and builds the `Dockerfile`.
+1. In Railway, make a new project from the GitHub repo `Geerthan-S/one-card` and pick the branch you want online (main after merging `combined-night`). Railway finds `railway.json` and builds the `Dockerfile`.
 2. Add a **volume** to the service and mount it at `/data`. The database lives at `/data/onecard.sqlite3`. Without a volume, every redeploy starts empty.
 3. Add these **variables** to the service:
 

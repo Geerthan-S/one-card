@@ -55,8 +55,8 @@ On the card page, under each report, a folded "How this was decided" line that o
 
 1. Text as received → text after phone numbers and emails were removed.
 2. One Param 2 call, its time in ms (already stored as `handle_ms`).
-3. **Department:** the top 3 departments with their similarity as bars, the limit (0.60) drawn as a line, and which won. If none passed the limit: "waited for an officer".
-4. **Card:** similarity to the card it joined (or "new card"), against the joining limit (0.80).
+3. **Department:** the top 3 departments with their similarity as bars, the limit (0.62) drawn as a line, and which won. If none passed the limit: "waited for an officer".
+4. **Card:** similarity to the card it joined (or "new card"), against the joining limit (0.42, after the average complaint is taken away).
 5. **Urgency:** level and the reason already stored (`urgency_why`).
 
 This shows routing working on any report a judge types, proves no hidden model (every number is a dot product), and answers "result quality" and "clarity" directly.
