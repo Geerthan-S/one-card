@@ -367,3 +367,99 @@ def alerts():
             found.append({"reports": len(new), "usual": round(usual, 1), "scripts": scripts.most_common(), "text": new[0]["text"],
                           "areas": Counter(r["area"] for r in new).most_common(), "cards": sorted({r["card_id"] for r in new})})
     return sorted(found, key=lambda a: -a["reports"])
+
+
+# Ask in any language: an officer types a question in any language or script and gets the stored reports closest in meaning.
+# One Param 2 call per new question (purpose "search"); a repeated question comes from the cache. Stored reports are never
+# embedded again: their saved vectors are reused.
+SEARCH_RESULTS = 20  # most reports shown for one question
+SEARCH_LENGTH = 300  # longest question, in characters
+MEANING_MAP_REPORTS = 2000  # newest reports drawn on the meaning map
+
+
+def _report_rows(con, department="", area=""):
+    """Stored reports with their card details. department: a name, "waiting" for none, or "" for all."""
+    where, args = ["1"], []
+    if department == "waiting":
+        where.append("cards.department_id IS NULL")
+    elif department:
+        where.append("departments.name=?")
+        args.append(department)
+    if area:
+        where.append("cards.area=?")
+        args.append(area)
+    return con.execute(f"""SELECT complaints.id, complaints.text, complaints.script, complaints.vector, cards.id AS card, cards.area,
+          cards.closed, departments.name AS department, date(complaints.created, '+330 minutes') AS received
+        FROM complaints JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
+        WHERE {' AND '.join(where)} ORDER BY complaints.id DESC""", args).fetchall()
+
+
+def _stack(rows, size):
+    """Rows whose saved vector has the given length, and those vectors as one matrix."""
+    kept = [r for r in rows if len(r["vector"]) == size * 4]
+    vectors = np.stack([np.frombuffer(r["vector"], np.float32) for r in kept]) if kept else np.zeros((0, size), np.float32)
+    return kept, vectors
+
+
+def search_text(question):
+    """What Param 2 reads for a question: the same steps as a report, so both sides of the comparison match."""
+    return model_text(mask(question))
+
+
+def search(question, department="", area="", limit=SEARCH_RESULTS):
+    """Reports closest in meaning to the question, whatever language or script either is in.
+
+    One Param 2 call for the question (none if it was asked before); filters are applied to saved vectors, so they cost nothing.
+    Returns {"vector": the question's vector, "results": [{id, text, script, card, area, department, closed, received, score}]}.
+    """
+    vector = embed([search_text(question)], "search")[0]
+    with connect() as con:
+        rows, vectors = _stack(_report_rows(con, department, area), len(vector))
+    scores = vectors @ vector
+    order = np.argsort(-scores, kind="stable")[:limit]
+    results = [{"id": rows[i]["id"], "text": rows[i]["text"], "script": rows[i]["script"], "card": rows[i]["card"],
+                "area": rows[i]["area"], "department": rows[i]["department"], "closed": bool(rows[i]["closed"]),
+                "received": rows[i]["received"], "score": round(float(scores[i]), 3)} for i in order]
+    return {"vector": vector, "results": results}
+
+
+def projection(vectors):
+    """A fixed 2D layout by meaning: the two main directions of the vectors (PCA by SVD in numpy, no model call).
+
+    Returns (centre, axes). The sign of each axis is fixed so the same reports always give the same picture.
+    """
+    centre = vectors.mean(axis=0)
+    if len(vectors) < 2:
+        return centre, np.eye(2, vectors.shape[1], dtype=np.float32)
+    _, _, rows = np.linalg.svd(vectors - centre, full_matrices=False)
+    axes = np.zeros((2, vectors.shape[1]), np.float32)
+    axes[:len(rows[:2])] = rows[:2]
+    for axis in axes:
+        biggest = np.argmax(np.abs(axis))
+        if axis[biggest] < 0:
+            axis *= -1
+    return centre, axes
+
+
+def meaning_map(question_vector=None, limit=MEANING_MAP_REPORTS):
+    """Points for the meaning map, from saved vectors only. Reports about the same problem sit close together, whatever the script.
+
+    Returns {"points": [{id, x, y, script, text, card}], "question": [x, y] or None}. Coordinates are scaled to 0..1.
+    """
+    with connect() as con:
+        rows = _report_rows(con)[:limit]
+    if not rows:
+        return {"points": [], "question": None}
+    size = len(question_vector) if question_vector is not None else Counter(len(r["vector"]) for r in rows).most_common(1)[0][0] // 4
+    rows, vectors = _stack(rows, size)
+    if not rows:
+        return {"points": [], "question": None}
+    centre, axes = projection(vectors)
+    flat = (vectors - centre) @ axes.T
+    asked = None if question_vector is None else ((np.asarray(question_vector, np.float32) - centre) @ axes.T)[None, :]
+    low, span = flat.min(axis=0), np.ptp(flat, axis=0)  # scaled by the reports alone, so a question never moves them
+    span[span == 0] = 1
+    flat, asked = (flat - low) / span, None if asked is None else np.clip((asked[0] - low) / span, 0, 1)
+    points = [{"id": r["id"], "x": round(float(x), 4), "y": round(float(y), 4), "script": r["script"],
+               "text": r["text"][:140], "card": r["card"]} for r, (x, y) in zip(rows, flat)]
+    return {"points": points, "question": None if asked is None else [round(float(asked[0]), 4), round(float(asked[1]), 4)]}

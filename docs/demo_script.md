@@ -1,6 +1,6 @@
 # One Card: demo video script (about 2 minutes 50 seconds)
 
-Built around the five judging points: **usefulness, serves India, end to end, result quality, clarity**. It follows the README: what it can do, why it's useful for India, how complaints reach the right department, and what comes next. The organisers had not given a video length when this was written; if theirs is shorter, cut in this order: the Map line in scene 3, the early warning in scene 4, Each scene says what is on screen and what to say. Numbers come from `results.json` and `results_grouping.json`; if you re-run the scores, update them here.
+Built around the five judging points: **usefulness, serves India, end to end, result quality, clarity**. It follows the README: what it can do, why it's useful for India, how complaints reach the right department, and what comes next. The organisers had not given a video length when this was written; if theirs is shorter, cut in this order: the Ask in any language line in scene 3, the early warning in scene 4, Each scene says what is on screen and what to say. Numbers come from `results.json` and `results_grouping.json`; if you re-run the scores, update them here.
 
 Before recording: start the app with the sample data (README, "Demo data"), log in once in a second browser window as the officer, and keep one report ready to paste in Hindi, one in Marathi, both about the same problem in the same ward. The generated set (`data/generated/realistic_complaints.csv`, group g04, Jayanagar stray dogs) has a Hindi and a Marathi example; say on camera that they are generated.
 
@@ -28,7 +28,7 @@ Before recording: start the app with the sample data (README, "Demo data"), log 
 
 **Then:** pick a department in the filter at the top of the Cards page. "Each department sees its own queue. Reports that fit no department wait instead of going to the wrong desk."
 
-**Then:** show the Map page. "The map shows where reports are piling up across the city."
+**Then:** open Ask in any language, type "kachra nahi utha" and press Search. "An officer asks in their own words, and One Card finds every garbage report, in Hindi, Tamil or English. On the meaning map, reports about the same problem sit together whatever the language." (This replaces the Map page here, so the video keeps the same length.)
 
 ## 4. Early warning and a new department (1:20 to 1:50) · usefulness
 

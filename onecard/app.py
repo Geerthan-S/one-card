@@ -293,6 +293,40 @@ def new_department(request: Request, name: Annotated[str, Form(max_length=80)], 
     return departments_page(request, status, error=error, name=name, text=text)
 
 
+def search_page(request, question="", department="", area="", found=None, error=None, status=200):
+    """Ask in any language. The meaning map reuses saved vectors only; the question's own vector places it on the map."""
+    with db.connect() as con:
+        names = [d["name"] for d in core.departments(con)]
+    picture = core.meaning_map(found["vector"] if found else None)
+    neighbours = [r["id"] for r in found["results"]] if found else []
+    return page(request, "search.html", {"question": question, "department": department, "area": area, "names": names,
+                                         "areas": sorted(core.AREAS), "results": found["results"] if found else None,
+                                         "picture": picture, "neighbours": neighbours, "error": error,
+                                         "length": core.SEARCH_LENGTH}, status)
+
+
+@app.get("/search")
+def search_form(request: Request):
+    """Officers only (not in PUBLIC_PATHS). Shows the meaning map; makes no model call."""
+    return search_page(request)
+
+
+@app.post("/search")
+def search(request: Request, question: Annotated[str, Form(max_length=core.SEARCH_LENGTH)],
+           department: Annotated[str, Form(max_length=80)] = "", area: Annotated[str, Form(max_length=100)] = ""):
+    """One Param 2 call for a new question (purpose "search"), none for a repeated one. A POST, so another site cannot spend calls."""
+    question = question.strip()
+    if len(question) < 2:
+        return search_page(request, question, department, area, error="Please type what you are looking for.", status=422)
+    if area and area not in core.AREAS:
+        return search_page(request, question, department, "", error="Please choose an area from the list.", status=422)
+    try:
+        found = core.search(question, department, area)
+    except ModelUnavailable as e:
+        return search_page(request, question, department, area, error=str(e), status=503)
+    return search_page(request, question, department, area, found)
+
+
 @app.get("/ledger")
 def ledger(request: Request):
     with db.connect() as con:

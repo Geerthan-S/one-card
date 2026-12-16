@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Model calls{% endblock %}
-{% block main %}<p>The only model is Param 2 Embedding. {{ total }} calls so far; the latest 200 are below. Repeated texts are reused and cost no call.</p>
+{% block main %}<p>The only model is Param 2 Embedding. {{ total }} calls so far; the latest 200 are below. Repeated texts are reused and cost no call. “search” is an officer's question on Ask in any language; its meaning map makes no call.</p>
 <p class="note">Today (India time): <strong>{{ today }}</strong> {{ 'call' if today == 1 else 'calls' }}{% if cap is not none %} of a daily limit of {{ cap }}{% endif %}.</p>
 <div class="scroll"><table><tr><th>Time (UTC)</th><th>For</th><th>Texts</th><th>Time taken</th><th>Result</th></tr>
 {% for c in calls %}<tr><td>{{ c.created }}</td><td>{{ c.purpose }}</td><td>{{ c.texts }}</td><td>{{ c.ms }} ms</td><td>{{ c.result }}</td></tr>{% endfor %}</table></div>{% endblock %}

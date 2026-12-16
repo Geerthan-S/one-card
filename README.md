@@ -13,6 +13,7 @@ Built for the BharatGen Embeddathon, 16-17 December 2026, on **Param 2 Embedding
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
 - **Warn early.** A problem that suddenly gets reports in two or more scripts raises an early warning across areas.
+- **Ask in any language.** An officer types a question in their own words, like "kachra nahi utha", and gets the matching reports whatever language or script they came in, with one Param 2 call. A meaning map shows every report placed by meaning, with no model call.
 
 The numbers in Indian languages come from AI translations of real complaints, not from complaints people wrote in those languages. "Limitations, what we did, and the fix" below says what that means and how it gets fixed.
 
@@ -24,6 +25,7 @@ India's complaints come in many languages, but a city office works one queue per
 - **Param 2 sends each report to a department.** It compares the report with each department's two-sentence description; a report that fits none waits instead of going to the wrong desk.
 - **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (91% recall on AI translations of real complaints, `results_grouping.json`).
 - **Each department sees its own queue.** The officer dashboard filters open cards by department, plus a "Waiting for a department" list, with early warnings at the top.
+- **Officers can search in their own language.** A word search for "kachra" misses reports in Tamil, Marathi or English. Ask in any language finds them with one question (see below).
 
 ## Sending complaints to the right department
 
@@ -41,6 +43,7 @@ India's complaints come in many languages, but a city office works one queue per
 1. **A login per department.** Each department's officers sign in and see only their own queue, with a city-level view for supervisors.
 2. **An alert to the department's desk.** When a new card reaches a department, or an early warning fires, a mail or SMS goes to that department's desk with the card's link.
 3. **A link to the city's existing grievance system.** Each card is filed in the city's current grievance portal under that department, through the portal's own interface where it has one, so officers keep one inbox and the citizen can follow it there.
+4. **"How was this fixed before?"** When an officer opens a new card, One Card would show the closest complaints already marked fixed, which department fixed them and how long it took. It would compare the new card's saved vectors with those of fixed cards, the same comparison Ask in any language makes, so it needs no other model and no new Param 2 call. Not built, because the real data we have has no fix history yet: it needs a city's record of which department closed each complaint and when.
 
 ## How it works
 
@@ -55,6 +58,23 @@ India's complaints come in many languages, but a city office works one queue per
 
 The two similarity limits are in `onecard/core.py`.
 
+## Ask in any language
+
+**What it is.** An officers-only page (`/search`, "Ask in any language" in the menu). The officer types a question in any language or script, for example "kachra nahi utha" (Hindi typed in English letters: "the garbage was not picked up"), and One Card lists the stored reports closest in meaning, whatever language or script they were written in. Each result shows the report, its script, area (ward), department, a link to its card, and the similarity score. The officer can narrow the list by department or area.
+
+**Why it matters in India.** A ward officer who wants every garbage complaint this week gets them in Hindi, Marathi, Tamil and English, in their own scripts and typed in English letters. A word search for "kachra" finds only the reports that use that exact word. Here one question finds them all, because Param 2 places texts with the same meaning close together across Indian languages. The officer does not need to know the languages the citizens wrote in.
+
+**How it works.**
+
+1. The question gets the same steps as a report: phone numbers, emails and @handles are removed, and Tamil typed in English letters is turned into Tamil script by fixed rules. It is sent as it is, with no instruction in front, the same format as every other text (see "Model calls").
+2. Param 2 Embedding turns the question into one vector: **one call per new question**, purpose `search`, through `call_model` and the daily cap. Asking the same question again reuses the cache and costs no call.
+3. The question's vector is compared by dot product with the vectors already saved for every report. Stored reports are never sent to the model again, so changing the filters costs nothing.
+4. The 20 closest reports are shown, highest similarity first.
+
+**Meaning map.** Below the search, every stored report (the newest 2,000) is a dot on a flat picture, placed by meaning, so a Hindi and a Tamil report about the same problem sit side by side. The two directions of the picture are the two main directions of the saved vectors (principal component analysis, computed with numpy), so drawing it makes **no model call**. Dots are coloured by script, hovering or tapping one shows its text, and after a search the matching reports are ringed in gold and the question is a star. A flat picture can only show part of the distance between vectors, so the search list, which uses the full vectors, is the one to act on.
+
+**Limits.** The search has not been scored on its own, and there is no cut-off: the list always shows the 20 closest, so the lower ones may not match. "Script" is how a report is written, not a check of its language.
+
 ## Model calls (complete list)
 
 The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no reranker. Every call goes through one function, `call_model` in `onecard/embed.py`, and is logged on the Model calls page. Repeated texts are reused from a cache and cost no call. If the API says it is busy or has a server fault (HTTP 429, 500, 502 or 503), the call is tried at most twice more, and each try is logged and counted.
@@ -66,6 +86,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | A citizen sends a report | `core.add_complaint`, purpose `complaint` | Find the card it belongs to and its department | The report with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules | 1 |
 | A report is sent and the department descriptions are not cached yet | `core.add_complaint`, purpose `department` | Compare the report with each department | Each department's two-sentence description | 1 for all |
 | An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it | Its description | 1 |
+| An officer searches on Ask in any language | `core.search`, purpose `search` | Find the stored reports closest in meaning to the question | The officer's question, with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules. Stored reports are not sent: their saved vectors are reused | 1 per new question; 0 for a repeated one |
 | `scripts/evaluate.py` is run | purpose `evaluation` | Routing score | Test complaints and department descriptions | 1 for every 32 texts |
 | `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions and other real complaints | 1 for every 32 texts |
 | `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on the 50 generated test complaints | Those complaints and department descriptions | 1 for every 32 texts |
@@ -77,6 +98,8 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count.
 
 During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged). We also ran comparison scripts that are not in this repo, through the same logged code, to choose the spelling rules and the joining rule.
+
+The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
 Opening the map loads map pictures from OpenStreetMap. No report text is sent there.
 
@@ -143,6 +166,10 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **Limitation:** Reports that name a place or add other details may start their own card.
 **What we did:** The app shows officers the cards it thinks are the same problem, and they can join them.
 **Fix:** Score the join suggestions on real repeated reports, and lower the limit where precision holds.
+
+**Limitation:** Ask in any language has no tested cut-off and has not been scored on its own.
+**What we did:** It always shows the 20 closest reports with their similarity, sorted, so the officer sees how close each one is.
+**Fix:** Score it on real officer questions with known matching reports, and set a cut-off on a dev half.
 
 **Limitation:** The map covers Bengaluru wards only.
 **What we did:** We kept Bengaluru because the real complaint data is from there, and the ward positions come from it (`onecard/areas.json`).
