@@ -7,8 +7,8 @@
 <tr><td>Stress test: many similar complaints in one area</td><td>{{ pc(grouping.test_all_in_one_area.precision) }}</td><td>{{ pc(grouping.test_all_in_one_area.recall) }}</td></tr></table></div>
 {% set real = grouping.test.recall_by_language %}{% set gen = generated.grouping.recall_by_language if generated else {} %}
 <h3>By language: India's ten most spoken first</h3>
-<p>Share of matching reports found on the same card (like the app). Real-data test: translations of real complaints. Generated set: see below.</p>
-<div class="scroll"><table><tr><th>Language</th><th>Real-data test</th><th>Generated set</th></tr>
+<p>Share of matching reports found on the same card (like the app). First column: real Bengaluru complaints translated by an AI tool, not complaints written by people in that language. Generated set: see below.</p>
+<div class="scroll"><table><tr><th>Language</th><th>Translated real complaints</th><th>Generated set</th></tr>
 {% for code, name in [('hi','Hindi'),('hi-Latn','Hindi typed in English letters'),('bn','Bengali'),('mr','Marathi'),('te','Telugu'),('ta','Tamil'),('ta-Latn','Tamil typed in English letters'),('gu','Gujarati'),('ur','Urdu'),('kn','Kannada'),('or','Odia'),('ml','Malayalam')] %}
 <tr><td>{{ name }}</td><td>{{ pc(real[code]) if code in real else 'Not tested yet' }}</td><td>{{ pc(gen[code]) if code in gen else ('Not scored yet' if not generated else 'No pairs') }}</td></tr>{% endfor %}
 </table></div>

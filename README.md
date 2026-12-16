@@ -90,7 +90,7 @@ Scores (`PARAM_DAILY_CAP=off` lifts the daily cap for these runs):
 
 The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia and Malayalam**, plus Hindi and Tamil typed in English letters. The citizen form asks "What is wrong?" in all ten. Other languages that Param 2 reads also work and are listed after them.
 
-| Language | Real-data grouping test (recall) | Generated set |
+| Language | Grouping test on AI translations of real complaints (recall) | Generated set |
 |---|---|---|
 | Hindi | 94% | 9 messages, not scored yet |
 | Hindi typed in English letters | 90% | included above |
@@ -105,7 +105,24 @@ The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Te
 | Odia | not tested yet | 3, not scored yet |
 | Malayalam | not tested yet | 3, not scored yet |
 
-Real-data figures come from `results_grouping.json` (English, the original text, is 94%). Marathi, Gujarati, Urdu, Odia and Malayalam have no real-data test yet. The Results page shows the same table and fills in the generated column once `scripts/evaluate_generated.py` has run.
+The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 94%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The Results page shows the same table and fills in the generated column once `scripts/evaluate_generated.py` has run.
+
+## Language coverage
+
+Where each of the ten languages stands today. "Real complaints" means text written by real people in that language. Generated rows (`data/generated/`, `source=generated`) are always labelled generated and never counted as real. Data sources were checked on 16 Dec 2026; the list is in `docs/data_sources.md` on branch `cloud-data`.
+
+- **Hindi:** no score on real Hindi complaints yet. Scored on AI translations of real complaints, and in the generated set (score to fill after Mac scoring). Real Hindi tweets may be inside the Mendeley tweet sets on the Mac; counted when the loader runs there.
+- **Bengali:** no score on real Bengali complaints yet. Scored on AI translations, and in the generated set (to fill after Mac scoring). Real data found: BanglaPSG (CC BY 4.0), public-service complaints from **Bangladesh, not India**; to be downloaded and scored on the Mac.
+- **Marathi:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found: the one bilingual civic set needs a paid IEEE DataPort login and does not say if its rows are real, and L3Cube's Marathi tweets are non-commercial and mostly political.
+- **Telugu:** no real complaint data found. Scored on AI translations and in the generated set (to fill after Mac scoring).
+- **Tamil:** no real complaint data found. Scored on AI translations (and typed Tamil), and in the generated set (to fill after Mac scoring).
+- **Gujarati:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
+- **Urdu:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
+- **Kannada:** no real complaint data found. Scored on AI translations and in the generated set (to fill after Mac scoring).
+- **Odia:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
+- **Malayalam:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
+
+Why the gap: most city and state grievance portals publish counts and categories but not the complaint text, and the openly licensed sets we found are mostly English. How it would be closed: complaint text from a state or city grievance portal shared under an open licence or a data agreement, or a partner (a city office or civic group) sharing masked complaints with consent. Until then, scores for these languages rest on translations and generated rows, which are probably easier than real messages.
 
 ## Routing score
 
