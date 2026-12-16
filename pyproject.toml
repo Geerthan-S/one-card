@@ -1,0 +1,11 @@
+[project]
+name = "one-card"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "jinja2", "python-multipart", "httpx", "numpy"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

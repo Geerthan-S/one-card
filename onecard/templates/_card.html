@@ -1,0 +1,6 @@
+<article class="card">
+  <span class="big">{{ card.reports|length }}</span> {{ 'report' if card.reports|length == 1 else 'reports' }}
+  <h2><a href="/cards/{{ card.id }}">{{ card.area }} · {{ card.department or 'Waiting for a department' }}</a></h2>
+  {% for script, n in card.scripts %}<span class="chip">{{ script }} script: {{ n }}</span>{% endfor %}
+  <blockquote dir="auto">{{ card.reports[0].text }}</blockquote>
+</article>

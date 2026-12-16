@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}{{ card.area }}: {{ card.reports|length }} {{ 'report' if card.reports|length == 1 else 'reports' }}{% endblock %}
+{% block main %}<p>Department: <strong>{{ card.department or 'Waiting for a department' }}</strong></p>
+{% for r in card.reports %}<blockquote dir="auto">{{ r.text }}<br><small>{{ r.script }} script · {{ r.created }} UTC</small></blockquote>{% endfor %}{% endblock %}

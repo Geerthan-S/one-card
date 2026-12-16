@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Cards{% endblock %}
+{% block main %}<p>Reports of the same problem in the same area share one card. Largest first.</p>
+{% for card in cards %}{% include "_card.html" %}{% else %}<p>No reports yet. <a href="/report">Add the first one</a>.</p>{% endfor %}{% endblock %}
