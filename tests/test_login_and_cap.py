@@ -55,6 +55,7 @@ def test_officer_pages_send_visitors_to_login(anon, path):
         "/cards/1/fixed",
         "/reports/1/split",
         "/departments",
+        "/flags/1/handled",
     ],
 )
 def test_officer_actions_refused_without_login(anon, path):
@@ -74,7 +75,7 @@ def test_officer_actions_refused_without_login(anon, path):
 
 
 @pytest.mark.parametrize(
-    "path", ["/report", "/results", "/ledger", "/login", "/healthz"]
+    "path", ["/report", "/track", "/results", "/ledger", "/login", "/healthz"]
 )
 def test_citizen_pages_stay_open(anon, path):
     assert anon.get(path).status_code == 200

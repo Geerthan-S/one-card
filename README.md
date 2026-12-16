@@ -191,7 +191,7 @@ Open http://127.0.0.1:8000/report to report a problem, and http://127.0.0.1:8000
 
 Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in and the officer pages stay locked.
 
-**Who sees what.** Anyone can open Report a problem, Results and Model calls. Cards, Map, Departments and every card action need the officer login. The login lasts 12 hours, changing the password logs everyone out, and after 10 wrong tries in 15 minutes a computer must wait.
+**Who sees what.** Anyone can open Report a problem, Track my complaint, Results and Model calls. On the Track pages a citizen sees only their own report, and only with its tracking number, which they need to fix its area or flag it. Cards, Map, Departments, citizen flags and every card action need the officer login. The login lasts 12 hours, changing the password logs everyone out, and after 10 wrong tries in 15 minutes a computer must wait.
 
 Hosting: see [docs/deploy.md](docs/deploy.md): Railway (with the `Dockerfile` and `railway.json`, keeps data) or Vercel's free plan (with `vercel.json`; reports there are temporary).
 
