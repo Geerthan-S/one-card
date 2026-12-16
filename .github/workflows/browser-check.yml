@@ -1,0 +1,43 @@
+# TEMPORARY: runs the app in Chromium with a stand-in for Param 2 and saves screenshots. Removed before merging.
+name: browser-check
+on:
+  push:
+    branches: [cloud-finalize]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      DB_PATH: /tmp/check.sqlite3
+      PARAM_API_KEY: not-a-real-key-stand-in-only
+      OFFICER_USERNAME: officer
+      OFFICER_PASSWORD: browser-check-password
+      SESSION_SECRET: ssssssssssssssssssssssssssssssssssssssss
+      SAMPLE_DATA: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Tests
+        run: uv run pytest -q 2>&1 | tail -15 | tee pytest.txt
+      - run: uv pip install playwright && uv run playwright install --with-deps chromium
+      - run: uv run python .github/browser_check/fake.py seed
+      - name: Serve and shoot
+        run: |
+          uv run python .github/browser_check/fake.py serve > server.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/healthz && break; sleep 1; done
+          uv run python .github/browser_check/shoot.py shots | tee shoot.txt || true
+          cp server.log pytest.txt shoot.txt shots/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
+      - name: Save screenshots to the cloud-screens branch
+        run: |
+          cd shots
+          git init -q -b cloud-screens && git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "Browser check screenshots for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cloud-screens
