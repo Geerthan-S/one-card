@@ -35,6 +35,7 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 
     uv run --env-file .env uvicorn onecard.app:app
     uv run pytest
+    PYTHONPATH=. uv run python scripts/build_corpus.py
 
 ## Limits
 
@@ -42,6 +43,21 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
 - Names and street addresses inside a report are not masked.
 - Cards show the script a report is written in, not its language.
 - Tamil typed in English letters matches poorly so far.
+
+## Data
+
+`scripts/build_corpus.py` cleans, masks and de-duplicates the files in `data/raw` (not in this repo). It makes no model call. It keeps 302,598 texts:
+
+- **19,583 real tweets**, nearly all in English letters. Many are not complaints.
+- **283,015 requests written by annotators** in nine Indian languages. These are not real citizens' messages, and some sentences read badly.
+
+| Source | Licence |
+|---|---|
+| Meesala and Subramanian, [Social media related transit reviews](https://doi.org/10.17632/h96wg5h3x7.2) | CC BY 4.0 |
+| Agarwal, Mittal and Sureka, [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) | CC BY 4.0 |
+| Agarwal, Mittal and Sureka, [Killer Road Complaint Tweets](https://doi.org/10.17632/dm6s252524.1) | CC BY 4.0 |
+| faizmubeen, [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) | MIT, as stated by the uploader |
+| NeuralSpace, [citizen_nlu](https://huggingface.co/datasets/neuralspace/citizen_nlu) | CC BY-NC-SA 4.0, non-commercial |
 
 ## How it was made
 
