@@ -233,22 +233,28 @@ What it would take to put One Card in front of a city, once the fixes above are 
 7. **Licences.** Drop `citizen_nlu`, confirm the I Change My City licence, and keep the GPL-3.0 transport data separate from any closed code.
 8. **Send cards straight to the department.** A mail or SMS alert to each department's desk when a card or an early warning reaches it, and each card filed in the city's current grievance system under that department, through its own interface where it has one, so officers keep one inbox. (See "Sending complaints to the right department".)
 
-## Future scope (not built yet)
+## Future scope
 
-Ideas for after the hackathon. None of this is in the app today.
+Ideas for after the hackathon.
 
-> **Highlight: complaints from X and WhatsApp (not built yet).** Citizens already complain to officials on X. A public research set, [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) (CC BY 4.0), holds complaint tweets posted to four Government of India accounts: @RailMinIndia, @IncomeTaxIndia, @DelhiPolice and @dtpTraffic. Two other real sets we list under Data hold thousands more: 4,535 [Indian Railways complaint tweets](https://huggingface.co/datasets/faizmubeen/indian_railways_complaint_tweets) and 648 [Indian transport grievance tweets](https://github.com/sohampoddar26/indian-transport-snam) (the 648 are in this repo). One Card could take these where citizens already post them, for example a post tagging One Card's account ("@OneCardIndia garbage not picked up in Adyar"; the handle is only an example) or a WhatsApp message.
+> **Highlight: complaints from X and WhatsApp.**
 >
-> **Method:**
-> 1. **Accounts.** An official One Card handle on X and a WhatsApp Business number.
+> **What it is.** A citizen tweets or sends a WhatsApp message about a problem, for example a post tagging One Card's account ("@OneCardIndia garbage not picked up in Adyar"; the handle is only an example), and it lands in One Card like a report from the web form. Citizens already complain to officials on X: the IIIT Delhi set [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) (Agarwal, Mittal and Sureka, CC BY 4.0) is made of complaint tweets posted to four Government of India accounts, @RailMinIndia, @IncomeTaxIndia, @DelhiPolice and @dtpTraffic.
+>
+> **How it will work.**
+> 1. The tweet or WhatsApp message reaches One Card's server.
+> 2. Numbers, emails and handles are masked, as on the form.
+> 3. One Param 2 embedding call turns the message into a vector, the same single call a form report gets.
+> 4. That vector sends it to a department, groups it onto a card with the same problem in the same area (in any language), and rates its urgency, with no other model.
+> 5. One Card replies on the same channel with a tracking number and a link to Track my complaint.
+>
+> **How we will implement it.**
+> 1. **Accounts.** An official One Card handle on X (with access to X's API) and a verified WhatsApp Business number.
 > 2. **Intake.** X's API (the mentions endpoint, or a filtered stream on the handle) and the WhatsApp Cloud API webhook pass each incoming text to the same intake as the web form, with the area taken from the text or asked for in a reply.
-> 3. **Same Param 2 path.** Each post or message is one report: one Param 2 call for department, grouping and urgency, exactly as the form does, with no other model.
-> 4. **Reply with a tracking link.** One Card answers on the same channel with the tracking number and a link to Track my complaint.
-> 5. **Safeguards.** Rate limits per account, spam and repeats caught by the existing grouping (a copied post joins the same card), the same masking of numbers, emails and handles as the form, nothing stored beyond what the form keeps, and each platform's terms followed.
->
-> Not built because reading mentions on X needs X's paid API tier, and WhatsApp needs a verified business number; neither is set up for this entry.
+> 3. **Replies.** The X API and the WhatsApp Cloud API send the tracking link back.
+> 4. **Safeguards.** Rate limits per account, spam and repeats caught by the existing grouping (a copied post joins the same card), nothing stored beyond what the form keeps, and each platform's terms followed.
 
-- **Outbreak radar (not built yet).** The same meaning in different languages across cities, for example stagnant water reported in Tamil in Chennai, mosquitoes in Bengali in Kolkata and overflowing drains in Marathi in Mumbai, could be linked by Param 2 to flag a public-health risk such as dengue early.
+- **Outbreak radar.** The same meaning in different languages across cities, for example stagnant water reported in Tamil in Chennai, mosquitoes in Bengali in Kolkata and overflowing drains in Marathi in Mumbai, could be linked by Param 2 to flag a public-health risk such as dengue early.
 
 ## Run it
 
