@@ -1,4 +1,4 @@
-# 40 real Bengaluru complaints (en, from I Change My City via OpenCity), chosen by hand from a random draw.
+# 40 real Bengaluru complaints (en, from I Change My City via OpenCity), chosen by hand from a random draw. One house number was removed.
 # The other seven versions were written by an AI tool (Claude) and have not been checked by native speakers.
 # hi-Latn and ta-Latn are Hindi and Tamil typed in English letters.
 
@@ -163,7 +163,7 @@ hi-Latn: Road khod di aur tar nahi daala. Traffic slow chal raha hai aur bahut d
 ta-Latn: Roada thondi pottutu thaar podala. Traffic slow ah pogudhu, ore thoosi
 
 == streetlight 1
-en: Streetlight issue. 19/3 srinivas estet street lights are not working form last 3months please check about this and complit as soon as posible
+en: Streetlight issue. srinivas estet street lights are not working form last 3months please check about this and complit as soon as posible
 ta: ஸ்ரீனிவாஸ் எஸ்டேட்ல 3 மாசமா தெரு விளக்கு எரியல. பார்த்துட்டு சீக்கிரம் சரி பண்ணுங்க.
 hi: श्रीनिवास एस्टेट में पिछले 3 महीने से स्ट्रीट लाइट नहीं जल रही। कृपया जांच करके जल्दी ठीक करें।
 te: శ్రీనివాస్ ఎస్టేట్‌లో గత 3 నెలలుగా వీధి దీపాలు పనిచేయడం లేదు. దయచేసి చూసి త్వరగా పూర్తి చేయండి.

@@ -75,7 +75,7 @@ On 306 real Bengaluru complaints, nearly all in English (`scripts/evaluate.py`, 
 
 Precision: of the pairs put on one card, how many belong together. Recall: of the pairs that belong together, how many share a card. Pairs of two "other" complaints are left out, because nobody has marked which of them match.
 
-- Recall is 86% to 91% for English and the five Indian scripts, 87% for Hindi typed in English letters and **56% for Tamil typed in English letters**.
+- Recall is 85% to 91% for English and the five Indian scripts, 87% for Hindi typed in English letters and **54% for Tamil typed in English letters**.
 - For seven of the eight versions, the closest text in another language was always the same complaint. For typed Tamil it was 90%, up from 80% before the spelling rules.
 - **The translations were written by an AI tool (Claude)**, which also wrote the typed-Tamil spelling rules. No native speaker has checked them. Translations of one text are more alike than reports by different people, so real scores would probably be lower.
 - **We changed the test and the rule after seeing scores, so the test half was not fully unseen.** At first each area held only the test complaints. On sample data the old rule (closest card centre) then put 16 unrelated complaints on one card, because big mixed cards looked similar to everything. We added the 40 other complaints and switched to average similarity. The rule and the limit were chosen on the other half only.
@@ -91,7 +91,7 @@ The `citizen_nlu` rows do not line up between languages, so they are not used as
 
 | Source | Licence |
 |---|---|
-| Janaagraha, [I Change My City complaints log 2019-2022](https://data.opencity.in/dataset/i-change-my-city-data), via OpenCity | Not confirmed yet |
+| Janaagraha, [I Change My City complaints log 2019-2022](https://data.opencity.in/dataset/i-change-my-city-data), via OpenCity | CC BY-SA 2.0 according to a web search, not yet confirmed on the dataset page |
 | Meesala and Subramanian, [Social media related transit reviews](https://doi.org/10.17632/h96wg5h3x7.2) | CC BY 4.0 |
 | Agarwal, Mittal and Sureka, [Citizen Centric Complaints and Grievances on Twitter](https://doi.org/10.17632/w2cp7h53s5.1) | CC BY 4.0 |
 | Agarwal, Mittal and Sureka, [Killer Road Complaint Tweets](https://doi.org/10.17632/dm6s252524.1) | CC BY 4.0 |
