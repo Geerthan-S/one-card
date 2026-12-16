@@ -119,3 +119,7 @@ The browser-check thread is still fixing 7 things on `cloud-finalize` (map filte
 - Scene 3: open the command centre first ("48 messages became 9 cards"), then the card, then "How this was decided" on the Marathi report.
 - Record on the Mac server, not Vercel.
 - Every number said on camera comes from the screen or a results file.
+
+## Built (17 Dec, about 3:20 AM IST)
+
+Items 1 to 4 are on `cloud-night`: command centre home (KPI strip, queue with "open for" times, side column with early warning, flags, map link and speed), "How this was decided" on every report (saved at filing in `complaints.decision`, no extra call), the shared styling pass, and a Chromium check at desktop and phone width. 211 tests passed in GitHub Actions. Items 5 and 6 (latest reports list, public landing page) are not built.
