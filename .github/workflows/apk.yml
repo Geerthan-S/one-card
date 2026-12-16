@@ -1,0 +1,70 @@
+# Builds a debug Android APK that opens the deployed One Card site.
+# No signing keys and no secrets: a debug build only.
+name: Android APK
+
+on:
+  push:
+    branches: [cloud-apk]
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Site the app opens (https address)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Use a different site address (optional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.site_url != '' }}
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          case "$SITE_URL" in https://*) ;; *) echo "site_url must start with https://"; exit 1;; esac
+          jq --arg u "$SITE_URL" '.server.url = $u' capacitor.config.json > c.json && mv c.json capacitor.config.json
+
+      - name: Show the site the app will open
+        run: jq -r '.server.url' capacitor.config.json
+
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Add the Android project
+        run: npx cap add android
+
+      - name: Copy config into the Android project
+        run: npx cap sync android
+
+      - name: Build the debug APK
+        working-directory: apk/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Rename the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk one-card-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: one-card-debug-apk
+          path: apk/one-card-debug.apk
+          retention-days: 30
