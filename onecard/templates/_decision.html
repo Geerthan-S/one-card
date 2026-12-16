@@ -6,5 +6,5 @@
 <ol class="bars" aria-label="Closest departments">{% for name, score in d.departments[:3] %}<li><span class="name">{{ name }}</span><span class="bar" aria-hidden="true"><i style="width: {{ ((score if score > 0 else 0) * 100)|round(1) }}%"></i><b style="left: {{ (d.department_limit * 100)|round(1) }}%"></b></span><span class="score">{{ '%.2f'|format(score) }}</span></li>{% endfor %}</ol>
 <p><small>The gold line is the limit ({{ '%.2f'|format(d.department_limit) }}). Below it, a report waits for an officer instead of going to the wrong desk.</small></p>
 {% else %}<p><strong>Department:</strong> no departments existed when it was filed.</p>{% endif %}{% endif %}
-<p><small>{% if r.handle_ms %}One Param 2 call, {{ r.handle_ms|round|int }} ms from receiving the text to saving it. {% endif %}Every number is a similarity between Param 2 Embedding vectors (1 means the same meaning). No other model is used.</small></p>
+<p><small>{% if r.fresh == 0 %}No new Param 2 call: the same text was read before, so its saved vector was reused. {% elif r.handle_ms %}One Param 2 call, {{ r.handle_ms|round|int }} ms from receiving the text to saving it. {% endif %}Every number is a similarity between Param 2 Embedding vectors (1 means the same meaning). No other model is used.</small></p>
 </details>

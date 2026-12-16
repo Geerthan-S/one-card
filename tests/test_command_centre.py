@@ -173,3 +173,10 @@ def test_sent_page_says_where_the_report_went(client):
         follow_redirects=True,
     )
     assert r.status_code == 200 and "Water" in r.text
+
+
+def test_repeated_text_says_no_new_call(client):
+    card = core.add_complaint("No water since Monday", "Guindy")
+    core.add_complaint("No water since Monday", "Guindy")
+    page = client.get(f"/cards/{card}").text
+    assert "One Param 2 call" in page and "No new Param 2 call" in page

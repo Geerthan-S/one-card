@@ -346,7 +346,7 @@ def cards(where="1", args=()):
     with connect() as con:
         rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created,
               complaints.urgency, complaints.urgency_why,
-              complaints.decision, complaints.handle_ms
+              complaints.decision, complaints.handle_ms, complaints.fresh
             FROM cards JOIN complaints ON card_id=cards.id LEFT JOIN departments ON departments.id=department_id
             WHERE {where} ORDER BY complaints.id""", args).fetchall()
     out = {}
