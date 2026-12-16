@@ -2,7 +2,7 @@
 {% block main %}{% for a in alerts %}<section class="card alert" aria-label="Early warning"><strong>Early warning: {{ a.reports }} reports in one day</strong>, {{ 'usually ' ~ a.usual ~ ' a day' if a.usual else 'none in the week before' }}.
 <p>{% for area, n in a.areas %}<span class="chip">{{ area }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script }} script: {{ n }}</span>{% endfor %}</p>
 <blockquote dir="auto">{{ a.text }}</blockquote>
-{% for id in a.cards %}<a href="/cards/{{ id }}">Card {{ id }}</a> {% endfor %}</section>{% endfor %}
+{% for id in a.cards %}<a href="/cards/{{ id }}">Card {{ id }}</a> {% endfor %}{% if a.cards %}· <a href="/map?card={{ a.cards[0] }}">See it on the map</a>{% endif %}</section>{% endfor %}
 {% if flags %}<section class="card" aria-labelledby="flags-title"><h2 id="flags-title">Citizen flags ({{ flags|length }})</h2>
 <p><small>Citizens say something is wrong with their report. You decide what to change.</small></p><ul>
 {% for f in flags[:20] %}<li><a href="/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>

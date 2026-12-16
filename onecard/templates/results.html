@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% block title %}Results{% endblock %}
 {% macro pc(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
-{% block main %}<h2>Speed</h2>
+{% block main %}<h2>Sending to the right department</h2>
+<p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
+<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>
+<h2>Speed</h2>
 {% include "_speed.html" %}
 <p>Timed by the app itself for every report: no number here is estimated. It depends on the network to Param 2 and on this server, so it changes from run to run.</p>
 <h2>Grouping across languages</h2>
@@ -29,9 +32,6 @@
 <tr><td>{{ name }}</td><td>Waiting for data</td><td></td><td></td><td></td><td></td></tr>{% endfor %}
 </table></div>
 <p>"Would join one card": how often the sentence and its English twin score at or above the app's joining limit, so the app would put them on one card. The limit was not changed for this test.</p>
-<h2>Sending to the right department</h2>
-<p>{{ routing.test }} real Bengaluru complaints, nearly all in English, and five departments described in two sentences each.</p>
-<p>{{ pc(routing.routing_current.accuracy_no_limit) }} were closest to the right department. The app sent {{ pc(routing.routing_current.sent) }} to a department and {{ pc(routing.routing_current.right_when_sent) }} of those were right. The rest wait for an officer.</p>
 <h2>Urgency</h2>
 <p>Each report is rated routine, urgent or emergency. A danger word (fire, live wire, gas leak, injured and others, in India's ten most spoken languages and in Hindi and Tamil typed in English letters) makes it an emergency. Otherwise Param 2 compares the report's own vector with 30 example sentences, so rating adds no model call per report. Emergencies come first on the officer dashboard.</p>
 <p><strong>Not measured yet:</strong> how often the rating is right. An AI tool wrote the examples and the danger words, and no native speaker has checked them.</p>

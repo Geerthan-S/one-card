@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}{{ card.area }}: {{ card.reports|length }} {{ 'report' if card.reports|length == 1 else 'reports' }}{% endblock %}
 {% block main %}{% if corrected %}<p class="note">Citizens changed or flagged {{ corrected|length }} {{ 'report' if corrected|length == 1 else 'reports' }} on this card. Only an officer changes the department or the grouping. See below.</p>{% endif %}<p>Urgency: {% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %} <small>(the most pressing of its reports)</small></p>
-<p>Department: <strong>{{ card.department or missing_label }}</strong>{% if card.closed %} · Fixed on {{ card.closed[:10] }}{% endif %}</p>
+<p>Department: <strong>{{ card.department or missing_label }}</strong>{% if card.closed %} · Fixed on {{ card.closed[:10] }}{% else %} · <a href="/map?card={{ card.id }}">See this issue on the map</a>{% endif %}</p>
 <form method="post" action="/cards/{{ card.id }}/fixed"><input type="hidden" name="fixed" value="{{ 'false' if card.closed else 'true' }}"><button>{{ 'Open again' if card.closed else 'Mark as fixed' }}</button></form>
 {% if depts and not card.closed %}<form method="post" action="/cards/{{ card.id }}/department"><label for="department">Change department</label>
 <select id="department" name="department" required><option value="">Choose</option>{% for d in depts %}<option value="{{ d.id }}"{% if d.name == card.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select><button>Save</button></form>{% endif %}

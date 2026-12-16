@@ -76,3 +76,18 @@ def test_map_is_for_officers_only(filed):
     with TestClient(app) as anon:
         r = anon.get("/map", follow_redirects=False)
     assert r.status_code in (302, 303, 307, 401, 403)
+
+
+def test_filters_work_with_all_issues_picked(client, filed):  # noqa: F811
+    """The filter form sends group= and card= empty for "All issues"; that used to be an error page."""
+    r = client.get("/map?group=&department=&urgency=emergency")
+    shown = r.text.split("const shown")[1].split(";")[0]
+    assert r.status_code == 200 and '"name": "Adugodi"' in shown
+    assert '"reports": 3' not in shown  # Domlur has 3 open reports, but only the live wire is an emergency
+    assert client.get("/map?group=&card=&department=waiting&urgency=").status_code == 200
+    assert client.get("/map?group=abc").status_code == 200  # a broken link shows all issues, not an error
+
+
+def test_card_page_links_to_its_issue_on_the_map(client, filed):  # noqa: F811
+    page = client.get(f"/cards/{filed['water_adugodi']}").text
+    assert f'href="/map?card={filed["water_adugodi"]}"' in page
