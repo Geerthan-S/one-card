@@ -1,4 +1,5 @@
 import csv
+import functools
 import json
 import os
 import re
@@ -1072,6 +1073,12 @@ def projection(vectors):
         if axis[biggest] < 0:
             axis *= -1
     return centre, axes
+
+
+@functools.cache
+def example_map():
+    """The example map's 400 generated complaints, laid out once by scripts/example_map.py. Reads a file: no model call."""
+    return json.loads((Path(__file__).parent / "example_map.json").read_text())
 
 
 def meaning_map(question_vector=None, limit=MEANING_MAP_REPORTS):
