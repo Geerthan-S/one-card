@@ -2,7 +2,7 @@
 {% block main %}<section class="kpis" aria-label="Today at a glance">
 <div class="kpi lead"><span class="num">{{ stats.open_reports }}</span><span class="what">{{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'card' if stats.open_cards == 1 else 'cards' }}</span>
 <small>{% if stats.folded %}{{ stats.folded }} {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded into one card each.{% else %}Reports of the same problem in one area share a card.{% endif %}</small></div>
-<a class="kpi{% if stats.emergencies %} hot{% endif %}" href="/?urgency=emergency"><span class="num">{{ stats.emergencies }}</span><span class="what">{{ 'emergency' if stats.emergencies == 1 else 'emergencies' }} open</span><small>Cards with a danger word or rated as an emergency.</small></a>
+<a class="kpi{% if stats.emergencies %} hot{% endif %}" href="/?urgency=emergency"><span class="num">{{ stats.emergencies }}</span><span class="what">{{ 'needs' if stats.emergencies == 1 else 'need' }} officer check</span><small>Cards with a danger word or rated as an emergency.</small></a>
 <a class="kpi sky" href="/?department=waiting"><span class="num">{{ stats.routed }}<span class="of"> of {{ stats.open_cards }}</span></span><span class="what">sent to a department</span><small>{% if stats.waiting %}{{ stats.waiting }} {{ 'waits' if stats.waiting == 1 else 'wait' }} for an officer: no department was close enough.{% else %}None waiting for an officer.{% endif %}</small></a>
 <div class="kpi mint"><span class="what">{{ 'Scripts today' if stats.scripts_today else 'Scripts on open cards' }}</span>
 <p class="chips">{% for s in (stats.scripts_today or stats.scripts_open)[:6] %}<span class="chip">{{ s }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
@@ -12,10 +12,10 @@
 </section>
 <div class="cc">
 <section class="panel queue" aria-labelledby="queue-title"><h2 id="queue-title">Queue</h2>
-<p class="muted">Emergencies first, then urgent, then routine; largest first within each.
-<strong>{{ counts.emergency }}</strong> {{ 'emergency' if counts.emergency == 1 else 'emergencies' }}, <strong>{{ counts.urgent }}</strong> urgent, {{ counts.routine }} routine.</p>
+<p class="muted">Cards that need an officer check first, then urgent, then routine; largest first within each.
+<strong>{{ counts.emergency }}</strong> {{ 'needs' if counts.emergency == 1 else 'need' }} officer check, <strong>{{ counts.urgent }}</strong> urgent, {{ counts.routine }} routine.</p>
 <form method="get" action="/" class="filters"><div><label for="urgency">Urgency</label>
-<select id="urgency" name="urgency" onchange="this.form.submit()"><option value="">All</option>{% for level, label in [('emergency', 'Emergency'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<select id="urgency" name="urgency" onchange="this.form.submit()"><option value="">All</option>{% for level, label in [('emergency', 'Needs officer check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
 <div><label for="department">Department</label>
 <select id="department" name="department" onchange="this.form.submit()"><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
 <noscript><button>Show</button></noscript></form>

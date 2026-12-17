@@ -81,12 +81,32 @@ def departments(con):
     return con.execute("SELECT id, name, text FROM departments ORDER BY name").fetchall()
 
 
-def best_department(vector, depts, dept_vectors):
+# Plain words for the clearest cases, used only when no department reaches DEPARTMENT_FIT and only if the named
+# department is at least WORD_FIT close. Measured on real complaints: more are routed, and those sent are as often right.
+DEPARTMENT_WORDS = {
+    "Roads": r"pot ?holes?",
+    "Garbage": r"garbage|kachra|कचरा|குப்பை",
+    "Streetlights": r"street ?lights?",
+}
+WORD_FIT = 0.55
+
+
+def word_department(texts, vector, depts, dept_vectors):
+    """The one department the words name, or None when none or several do, or its meaning is too far off."""
+    named = [i for i, d in enumerate(depts) if d["name"] in DEPARTMENT_WORDS
+             and any(re.search(DEPARTMENT_WORDS[d["name"]], t, re.I) for t in texts)]
+    return depts[named[0]] if len(named) == 1 and dept_vectors[named[0]] @ vector >= WORD_FIT else None
+
+
+def best_department(vector, depts, dept_vectors, texts=()):
     if not depts:
         return None
     scores = dept_vectors @ vector
     i = int(scores.argmax())
-    return depts[i]["id"] if scores[i] >= DEPARTMENT_FIT else None
+    if scores[i] >= DEPARTMENT_FIT:
+        return depts[i]["id"]
+    named = word_department(texts, vector, depts, dept_vectors)
+    return named["id"] if named else None
 
 
 def specific(vectors):
@@ -144,7 +164,7 @@ def urgency_examples():
     return embed(urgency.EXAMPLE_TEXTS, "urgency examples")
 
 
-def decision_record(vector, depts, dept_vectors, card_score, joined):
+def decision_record(vector, depts, dept_vectors, card_score, joined, texts=()):
     """What the app saw when it filed a report, saved as JSON so the officer can see why it went where it went.
 
     Every number is a dot product of vectors already in hand: recording it makes no model call.
@@ -152,7 +172,8 @@ def decision_record(vector, depts, dept_vectors, card_score, joined):
     """
     scores = sorted(((d["name"], round(float(s), 3)) for d, s in zip(depts, dept_vectors @ vector)),
                     key=lambda x: -x[1]) if depts else []
-    return json.dumps({"departments": scores, "department_limit": DEPARTMENT_FIT,
+    named = word_department(texts, vector, depts, dept_vectors) if depts else None
+    return json.dumps({"word_department": named and named["name"], "departments": scores, "department_limit": DEPARTMENT_FIT,
                        "card_score": None if card_score is None else round(float(card_score), 3),
                        "card_limit": SAME_INCIDENT, "joined": bool(joined)})
 
@@ -191,10 +212,10 @@ def file_complaint(text, area):
         others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
         card, score = closest(others, specific(vector))
         joined = card is not None and score >= SAME_INCIDENT
-        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined)
+        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined, [text, read])
         if not joined:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id",
-                               (area, best_department(vector, depts, dept_vectors))).fetchone()[0]
+                               (area, best_department(vector, depts, dept_vectors, [text, read]))).fetchone()[0]
         # created is written here: databases made by the first version have no default for it.
         report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision) "
                              "VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",

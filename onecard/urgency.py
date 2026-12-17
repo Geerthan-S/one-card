@@ -262,7 +262,9 @@ def danger_word(*texts):
 # A level counts only if its closest example is at least this similar, otherwise the next level down is used.
 # Tuned on generated reports, not real ones (scripts/tune_urgency.py, results_urgency.json).
 URGENT_LIMIT = 0.79
-EMERGENCY_LIMIT = 0.66
+# Raised from the tuned 0.66: smoking, night construction and an abandoned car matched the examples at 0.66 to 0.68.
+# On the generated test set 0.69 rates one report fewer correctly.
+EMERGENCY_LIMIT = 0.69
 
 
 def closest(vector, example_vectors):
