@@ -43,7 +43,7 @@
     <p class="seg-key"><span><i class="s-ok"></i>Sent: <b>{{ stats.routed }}</b></span>
       <a href="/console?department=waiting"><i class="s-warn"></i>Waiting: <b>{{ stats.waiting }}</b></a></p>
     {% if by_department %}{% set top = by_department[0][1] %}<ol class="hbars" aria-label="Open cards per department">
-      {% for name, n in by_department %}<li><a href="/console?department={{ name|urlencode }}"><span class="name">{{ name }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></a></li>{% endfor %}</ol>{% endif %}
+      {% for name, n in by_department %}<li class="linked"><a href="/console?department={{ name|urlencode }}"><span class="name">{{ name }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></a></li>{% endfor %}</ol>{% endif %}
     {% else %}<p class="muted">No open cards yet.</p>{% endif %}
   </div>
 
@@ -158,7 +158,7 @@
   .seg-key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; margin: .45rem 0 .2rem } .seg-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: 0 }
   .seg-key a { color: var(--ink) }
   .hbars { list-style: none; padding: 0; margin: .5rem 0 } .hbars li, .hbars li > a { display: grid; grid-template-columns: minmax(0, 8.5rem) 1fr 2.4rem; gap: .5rem; align-items: center; font-size: .84rem; margin: .22rem 0 }
-  .hbars li > a { margin: 0; color: var(--ink); text-decoration: none } .hbars li > a:hover .name { text-decoration: underline }
+  .hbars li.linked { display: block } .hbars li > a { margin: 0; color: var(--ink); text-decoration: none } .hbars li > a:hover .name { text-decoration: underline }
   .hbars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .hbars b { text-align: right; font-variant-numeric: tabular-nums }
   .hbars .bar { height: 8px; background: #eef2f6; border-radius: 99px } .hbars .bar i { display: block; height: 100%; border-radius: 99px; background: var(--main) }
   .scripts .chips { margin: 0 0 .4rem } .scripts p { margin: .3rem 0 }
