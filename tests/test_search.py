@@ -1,3 +1,4 @@
+from pathlib import Path
 """Ask in any language and the meaning map. Param 2 is replaced by a stand-in; no real model call is made."""
 
 import numpy as np
@@ -230,3 +231,37 @@ def test_every_area_on_the_page_is_in_bengaluru(client, monkeypatch):  # noqa: F
     listed = re.findall(r"<option[^>]*>([^<]+)", page.split('id="area"')[1].split("</select>")[0])
     assert listed == ["All", *sorted(core.WARDS)]
     assert page.count("Bengaluru, ward not given") == 2 and "<td>NULL" not in page and "<td>Other" not in page
+
+
+def test_example_map_is_labelled_generated_and_makes_no_model_call(client, monkeypatch):
+    monkeypatch.setattr(embed, "request_vectors", lambda *a: pytest.fail("the example map must not call the model"))
+    r = client.get("/console/search")
+    assert r.status_code == 200
+    assert "Example: generated complaints, not real reports" in r.text
+    assert "Generated test complaints, written from the perspective of how real citizen complaints read." in r.text
+    assert "drawn from the ward field" in r.text
+    template = (Path(core.__file__).parent / "templates" / "search.html").read_text()
+    assert "`/console/cards/${p.card}`" in template and "`/cards/${p.card}`" not in template  # the meaning map's double-click
+    assert calls() == 0
+
+
+def test_example_map_data_covers_22_languages_and_groups_by_problem():
+    from collections import Counter
+    data = core.example_map()
+    points = data["points"]
+    assert len(points) == 400 and len({p["text"] for p in points}) == 400
+    per_language = Counter(p["language"] for p in points)
+    assert len(per_language) == 22 and set(per_language.values()) <= {18, 19}
+    assert set(Counter(p["problem"] for p in points)) == set(data["problems"]) == {"water", "garbage", "roads", "power", "drains"}
+    assert all(4 <= len({p["ward"] for p in points if p["problem"] == k}) <= 5 for k in data["problems"])
+    assert data["label"] == "Generated test complaints, written from the perspective of how real citizen complaints read."
+    assert data["purity"]["problem"] > 0.8 > data["purity"]["language"]
+    assert {(r["problem"], r["ward"]) for r in data["rings"]} == {(p["problem"], p["ward"]) for p in points}
+    assert all(0 <= p["x"] <= 1 and 0 <= p["y"] <= 1 for p in points)
+
+
+def test_example_map_complaints_never_reach_the_queue(client):
+    texts = {p["text"] for p in core.example_map()["points"]}
+    with db.connect() as con:
+        stored = {r[0] for r in con.execute("SELECT text FROM complaints")}
+    assert not texts & stored

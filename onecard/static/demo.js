@@ -145,7 +145,7 @@
   }
 
   function addPost(trace) {
-    timeline.querySelector(".empty")?.remove();
+    timeline.querySelectorAll(".empty, .example").forEach((n) => n.remove());
     const li = el("li", `post new lane-${trace.lane}`);
     const head = el("div", "post-head");
     head.append(el("span", "avatar", trace.post.handle.slice(0, 1).toUpperCase()), el("strong", "", `@${trace.post.handle}`), el("small", "", trace.post.created_ist));

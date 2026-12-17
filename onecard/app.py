@@ -548,7 +548,7 @@ def search_page(request, question="", department="", area="", found=None, error=
         archive_size, archive = 0, []
     return page(request, "search.html", {"question": question, "department": department, "area": area, "names": names,
                                          "areas": sorted(core.AREAS), "results": found["results"] if found else None,
-                                         "picture": picture, "neighbours": neighbours, "error": error,
+                                         "picture": picture, "neighbours": neighbours, "error": error, "example": core.example_map(),
                                          "archive_size": archive_size, "archive": archive,
                                          "length": core.SEARCH_LENGTH}, status)
 

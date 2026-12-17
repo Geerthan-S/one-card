@@ -58,7 +58,7 @@
     dot.setAttribute("tabindex", "0");
     const tip = document.createElementNS(ns, "title"); tip.textContent = `${p.script}: ${p.text}`; dot.append(tip);
     for (const e of ["mouseenter", "focus", "click"]) dot.addEventListener(e, () => show(p));
-    dot.addEventListener("dblclick", () => { location.href = `/cards/${p.card}`; });
+    dot.addEventListener("dblclick", () => { location.href = `/console/cards/${p.card}`; });
     svg.append(dot);
   }
   if (data.question) {
@@ -77,4 +77,80 @@
   }
 })();
 </script>
-{% else %}<p>No reports yet. <a href="/app/report">Report a problem</a> to see the map.</p>{% endif %}{% endblock %}
+{% else %}<p>No reports yet. <a href="/app/report">Report a problem</a> to see the map.</p>{% endif %}
+<h2 id="example-title">Example: generated complaints, not real reports</h2>
+<p class="note"><strong>{{ example.label }}</strong> These {{ example.points|length }} complaints were written for this map, in the 22 scheduled languages, about {{ example.problems|length }} problems in named Bengaluru wards. They are not in the queue or in any count.</p>
+<p>Each dot is one complaint, placed by Param 2's own reading of its meaning; colour shows its language. Complaints about the same problem gather together whatever the language: for each complaint, {{ '%.0f'|format(example.purity.problem * 100) }}% of its 10 nearest neighbours (by Param 2 vector) are about the same problem and {{ '%.0f'|format(example.purity.language * 100) }}% are in the same language. The dashed rings inside each group are drawn from the ward field written on each complaint, not from the model. Scroll or pinch to zoom, drag to move, tap a dot to read it.</p>
+<div id="example" role="img" aria-labelledby="example-title" aria-describedby="example-reading" style="border:1px solid var(--line);border-radius:14px;background:#fff;touch-action:none;overflow:hidden"></div>
+<p id="example-legend"></p>
+<p id="example-reading" class="note" aria-live="polite">Tap a dot to read the complaint.</p>
+<p><small>Laid out once by <code>scripts/example_map.py</code> (13 Param 2 calls, purpose "example map", on the Model calls page), with t-SNE in numpy, and saved to a file: opening this page makes no model call. A flat picture bends distances; the numbers above use the full vectors.</small></p>
+<script nonce="{{ request.state.nonce }}">
+(() => {
+  const data = {{ example|tojson }};
+  const palette = ["#F3C300", "#875692", "#F38400", "#A1CAF1", "#BE0032", "#C2B280", "#848482", "#008856", "#E68FAC", "#0067A5", "#F99379",
+                   "#604E97", "#F6A600", "#B3446C", "#DCD300", "#882D17", "#8DB600", "#654522", "#E25822", "#2B3D26", "#222222", "#17BECF"];
+  const languages = [...new Set(data.points.map(p => p.language))].sort();
+  const colour = l => palette[languages.indexOf(l) % palette.length];
+  const W = 1000, H = 640, pad = 40, ns = "http://www.w3.org/2000/svg";
+  const at = (x, y) => [pad + x * (W - 2 * pad), H - pad - y * (H - 2 * pad)];
+  const svg = document.createElementNS(ns, "svg"), g = document.createElementNS(ns, "g");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.width = "100%"; svg.style.height = "auto"; svg.style.display = "block";
+  svg.append(g);
+  const el = (name, attrs, parent = g) => { const e = document.createElementNS(ns, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+  for (const r of data.rings) {  // from the ward field
+    const [cx, cy] = at(r.x, r.y);
+    el("circle", {cx, cy, r: r.r * (W - 2 * pad), fill: "none", stroke: "#94a3b8", "stroke-dasharray": "4 3", "stroke-width": 1});
+    const t = el("text", {x: cx, y: cy - r.r * (W - 2 * pad) - 3, "text-anchor": "middle", "font-size": 10, fill: "#64748b"}); t.textContent = r.ward;
+  }
+  const reading = document.getElementById("example-reading");
+  for (const p of data.points) {
+    const [cx, cy] = at(p.x, p.y);
+    const dot = el("circle", {cx, cy, r: 4.5, fill: colour(p.language), "fill-opacity": .9, stroke: "#fff", "stroke-width": .6, tabindex: 0});
+    const tip = el("title", {}, dot); tip.textContent = `${p.language}, ${data.problems[p.problem]}, ${p.ward}: ${p.text}`;
+    const show = () => { reading.textContent = `${p.language} · ${data.problems[p.problem]} · ${p.ward}: ${p.text}`; };
+    dot.addEventListener("click", show); dot.addEventListener("focus", show);
+  }
+  const groups = {};
+  for (const p of data.points) (groups[p.problem] ||= []).push(p);
+  for (const [problem, ps] of Object.entries(groups)) {  // the problem's name over its group
+    const [cx, cy] = at(ps.reduce((s, p) => s + p.x, 0) / ps.length, Math.max(...ps.map(p => p.y)));
+    const t = el("text", {x: cx, y: Math.max(cy - 18, 16), "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#1e293b"});
+    t.textContent = data.problems[problem];
+  }
+  // Zoom and pan: the wheel and two fingers zoom, one finger or the mouse drags.
+  let view = {x: 0, y: 0, w: W, h: H};
+  const set = () => svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+  const toSvg = (cx, cy) => { const b = svg.getBoundingClientRect(); return [view.x + (cx - b.left) / b.width * view.w, view.y + (cy - b.top) / b.height * view.h]; };
+  const zoom = (factor, cx, cy) => {
+    const w = Math.min(W, Math.max(W / 12, view.w * factor)), k = w / view.w, [px, py] = toSvg(cx, cy);
+    view = {x: px - (px - view.x) * k, y: py - (py - view.y) * k, w, h: view.h * k}; set();
+  };
+  svg.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, {passive: false});
+  const pointers = new Map(); let pinch = null;
+  svg.addEventListener("pointerdown", e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (e.target === svg || e.target.tagName !== "circle") svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    const before = pointers.get(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) zoom(pinch / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      pinch = d;
+    } else if (pointers.size === 1) {
+      const r = svg.getBoundingClientRect();
+      view.x -= (e.clientX - before[0]) / r.width * view.w; view.y -= (e.clientY - before[1]) / r.height * view.h; set();
+    }
+  });
+  for (const end of ["pointerup", "pointercancel", "pointerleave"]) svg.addEventListener(end, e => { pointers.delete(e.pointerId); pinch = null; });
+  document.getElementById("example").append(svg);
+  const legend = document.getElementById("example-legend");
+  for (const l of languages) {
+    const chip = document.createElement("span"); chip.className = "chip";
+    const mark = document.createElement("span"); mark.textContent = "● "; mark.style.color = colour(l);
+    chip.append(mark, l); legend.append(chip);
+  }
+  const reset = document.createElement("button"); reset.type = "button"; reset.textContent = "Reset zoom";
+  reset.addEventListener("click", () => { view = {x: 0, y: 0, w: W, h: H}; set(); }); legend.append(" ", reset);
+})();
+</script>
+{% endblock %}
