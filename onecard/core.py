@@ -541,16 +541,46 @@ def handle_flag(flag_id):
     return row["card_id"] if row else None
 
 
+ROUTER = "One Card (new department added)"  # who case_events names when a new department takes a card
+MOVE_MARGIN = 0.02  # a card the app routed itself moves only if the new department fits it at least this much better
+
+
 def add_department(name, text):
-    """Adds a department and moves only the waiting cards that fit it. Returns how many moved."""
+    """Adds a department and moves the open cards it fits better. Returns how many moved.
+
+    Waiting cards move when the new department fits them (DEPARTMENT_FIT). Cards the app sent somewhere itself also
+    move when the new department fits them and fits better than their current one: a "no water" report that went
+    to Drains because there was no water department yet moves when one is added. A card an officer sent somewhere
+    by hand never moves. Every move is written to case_events, so the card's history says why.
+    Costs one model call for the new description; the other descriptions are cached, because every report uses them.
+    """
     with connect() as con:  # before the model call, so a repeated name costs none
         if con.execute("SELECT 1 FROM departments WHERE name=?", (name,)).fetchone():
             raise IntegrityError[0](f"department {name!r} already exists")
-    vector = embed([text], "department")[0]
+        depts = departments(con)
+    vectors = embed([text, *(d["text"] for d in depts)], "department")
+    vector, fits = vectors[0], {d["id"]: v for d, v in zip(depts, vectors[1:])}
     with connect(write=True) as con:
         dept = con.execute("INSERT INTO departments(name, text) VALUES(?,?) RETURNING id", (name, text)).fetchone()[0]
-        moved = [c for c, vs in card_vectors(con, "department_id IS NULL AND closed IS NULL").items() if unit(np.mean(vs, axis=0)) @ vector >= DEPARTMENT_FIT]
-        con.executemany("UPDATE cards SET department_id=? WHERE id=?", [(dept, c) for c in moved])
+        current = {r["id"]: r["department_id"] for r in con.execute("SELECT id, department_id FROM cards WHERE closed IS NULL")}
+        by_officer = {r[0] for r in con.execute("SELECT DISTINCT card_id FROM case_events WHERE kind='department' AND officer<>?", (ROUTER,))}
+        moved = []
+        for card, vs in card_vectors(con, "closed IS NULL").items():
+            meaning = unit(np.mean(vs, axis=0))
+            score, now_at = float(meaning @ vector), current.get(card)
+            if score < DEPARTMENT_FIT:
+                continue
+            if now_at is None:
+                moved.append((card, None))
+            elif card not in by_officer and now_at in fits and score >= float(meaning @ fits[now_at]) + MOVE_MARGIN:
+                moved.append((card, now_at))
+        con.executemany("UPDATE cards SET department_id=? WHERE id=?", [(dept, c) for c, _ in moved])
+        names = {d["id"]: d["name"] for d in depts}
+        at = now()
+        con.executemany("INSERT INTO case_events(card_id, complaint_id, created, officer, kind, text) VALUES(?,?,?,?,?,?)",
+                        [(c, None, at, ROUTER, "department",
+                          f"changed to {name}" + (f" (from {names[was]}: it fits {name} better)" if was else " (it was waiting for a department)"))
+                         for c, was in moved])
     return len(moved)
 
 

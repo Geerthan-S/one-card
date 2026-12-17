@@ -53,3 +53,49 @@ def test_no_water_waits_then_moves_to_water(city):
     assert department_of(card) is None
     assert core.add_department(*WATER_DEPARTMENT) == 1
     assert department_of(card) == "Water supply"
+
+
+
+# Stands in for the real Kannada report ("ಮೂರು ದಿನದಿಂದ ನಮ್ಮ ಬೀದಿಗೆ ನೀರು ಬಂದಿಲ್ಲ"): with Param 2 it scored above the limit
+# for Drains, so it never waited. Here it leans to water but is close enough to Drains to be sent there first.
+KANNADA = "ಮೂರು ದಿನದಿಂದ ನಮ್ಮ ಬೀದಿಗೆ ನೀರು ಬಂದಿಲ್ಲ"
+
+
+@pytest.fixture
+def kannada(city, monkeypatch):
+    def leaning(texts, key):
+        return [[0.9, 1.0, 0, 0, 0, 0, 0, 0.05] if KANNADA in t else v for t, v in zip(texts, fake_vectors(texts, key))]
+    monkeypatch.setattr(embed, "request_vectors", leaning)
+
+
+def test_no_water_report_that_went_to_drains_moves_when_water_is_added(kannada):
+    card = core.add_complaint(KANNADA, "Koramangala")
+    assert department_of(card) == "Drains"
+    assert core.add_department(*WATER_DEPARTMENT) == 1
+    assert department_of(card) == "Water supply"
+    history, _ = core.case_history(card)
+    assert [(e["officer"], e["kind"]) for e in history] == [(core.ROUTER, "department")]
+    assert "from Drains" in history[0]["text"]
+
+
+def test_drain_cards_stay_when_the_kannada_card_moves(kannada):
+    drain = core.add_complaint("Storm drain blocked near the bus stop, rain water overflowing onto the road", "HSR Layout")
+    card = core.add_complaint(KANNADA, "Koramangala")
+    core.add_department(*WATER_DEPARTMENT)
+    assert department_of(drain) == "Drains" and department_of(card) == "Water supply"
+
+
+def test_a_card_an_officer_routed_by_hand_never_moves(kannada):
+    card = core.add_complaint(KANNADA, "Koramangala")
+    core.add_event(card, "officer", "department", "changed to Drains")
+    assert core.add_department(*WATER_DEPARTMENT) == 0
+    assert department_of(card) == "Drains"
+
+
+def test_moving_cards_adds_no_model_call_beyond_the_new_description(kannada):
+    core.add_complaint(KANNADA, "Koramangala")
+    with db.connect() as con:
+        before = con.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0]
+    core.add_department(*WATER_DEPARTMENT)
+    with db.connect() as con:
+        assert con.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0] == before + 1
