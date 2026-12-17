@@ -1,43 +1,205 @@
-{% extends "base.html" %}{% block title %}Command centre{% endblock %}{% block wide %} wide{% endblock %}
-{% block main %}<section class="kpis" aria-label="Today at a glance">
-<div class="kpi lead"><span class="num">{{ stats.open_reports }}</span><span class="what">{{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'issue' if stats.open_cards == 1 else 'issues' }}</span>
-<small>{% if stats.folded %}{{ stats.folded }} {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area put together as one issue.{% else %}Reports of the same problem in one area are put together as one issue.{% endif %}</small></div>
-<a class="kpi{% if stats.emergencies %} hot{% endif %}" href="/console?urgency=emergency"><span class="num">{{ stats.emergencies }}</span><span class="what">{{ 'needs' if stats.emergencies == 1 else 'need' }} admin check</span><small>Issues with a danger word or rated as an emergency.</small></a>
-<a class="kpi sky" href="/console?department=waiting"><span class="num">{{ stats.routed }}<span class="of"> of {{ stats.open_cards }}</span></span><span class="what">sent to a department</span><small>{% if stats.waiting %}{{ stats.waiting }} {{ 'waits' if stats.waiting == 1 else 'wait' }} for an admin: no department was close enough.{% else %}None waiting for an admin.{% endif %}</small></a>
-<div class="kpi mint"><span class="what">{{ 'Scripts today' if stats.scripts_today else 'Scripts in open issues' }}</span>
-<p class="chips">{% for s in (stats.scripts_today or stats.scripts_open)[:6] %}<span class="chip">{{ s|script }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
-<small>How reports are written, not a language check. {{ stats.reports_today }} {{ 'report' if stats.reports_today == 1 else 'reports' }} today.</small></div>
-<div class="kpi mint fixed"><span class="num">{{ stats.fixed_today }}</span><span class="what">fixed today</span><small>Issues an admin marked fixed since midnight, India time.</small></div>
-<a class="kpi sky" href="/ledger"><span class="num">{{ stats.calls_today }}{% if cap is not none %}<span class="of"> of {{ cap }}</span>{% endif %}</span><span class="what">Param 2 calls today</span><small>The only model. Every call is listed.</small></a>
+{% extends "base.html" %}{% import "_icons.html" as ic %}{% block title %}Command centre{% endblock %}{% block wide %} wide cc-page{% endblock %}
+{#- Layout: header · four KPI cards · three small infographics · queue (left) with warnings and hotspots (right).
+    Every number is counted from the database on this request. Model details sit in "System information" at the bottom. -#}
+{% block sample %}{% endblock %}
+{% block header %}<header class="ph">
+  <div><h1>Command centre</h1><p class="sub">Monitor civic grievances and coordinate action.</p></div>
+  <div class="ph-actions">
+    {% if sample_data %}<details class="datanote"><summary>{{ ic.icon('info', 15) }}Sample data</summary>
+      <p>Real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem. Not live city conditions.</p></details>{% endif %}
+    <a class="btn primary" href="/console/intake">{{ ic.icon('plus', 16) }}New grievance</a>
+  </div>
+</header>{% endblock %}
+{% block main %}
+{%- set keep = {'department': chosen, 'status': status, 'source': source, 'due': due} -%}
+{%- macro tab_url(level) %}/console?{{ dict(keep, urgency=level)|dictsort|selectattr(1)|list|urlencode }}{% endmacro -%}
+{%- set active = [chosen, status, source, due, urgency]|select|list|length -%}
+
+<section class="kpis" aria-label="Today at a glance">
+  <div class="kpi k-brand"><span class="k-ic">{{ ic.icon('layers', 20) }}</span><span class="num">{{ stats.open_cards }}</span><span class="what">Separate issues</span><small>Open, grouped from citizen messages.</small></div>
+  <a class="kpi k-bad" href="/console?urgency=emergency"><span class="k-ic">{{ ic.icon('shield', 20) }}</span><span class="num">{{ stats.emergencies }}</span><span class="what">Need admin check</span><small>Danger word or rated an emergency.</small></a>
+  <a class="kpi k-warn" href="/console?department=waiting"><span class="k-ic">{{ ic.icon('inbox', 20) }}</span><span class="num">{{ stats.waiting }}</span><span class="what">Unassigned</span><small>Waiting for a department: none was close enough.</small></a>
+  <div class="kpi k-ok"><span class="k-ic">{{ ic.icon('check', 20) }}</span><span class="num">{{ stats.fixed_today }}</span><span class="what">Fixed today</span><small>Marked fixed since midnight, India time.</small></div>
 </section>
+
+<section class="row3" aria-label="How the work is spread">
+  <div class="panel flow" aria-labelledby="flow-title"><h2 id="flow-title">Many messages. One issue.</h2>
+    <div class="flow-row">
+      <div class="flow-end"><span class="stack" aria-hidden="true">{{ ic.icon('message', 18) }}{{ ic.icon('message', 18) }}{{ ic.icon('message', 18) }}</span>
+        <span class="num">{{ stats.open_reports }}</span><small>citizen {{ 'message' if stats.open_reports == 1 else 'messages' }}</small></div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="flow-end"><span class="stack one" aria-hidden="true">{{ ic.icon('layers', 22) }}</span>
+        <span class="num">{{ stats.open_cards }}</span><small>{{ 'issue' if stats.open_cards == 1 else 'issues' }}</small></div>
+    </div>
+    <p class="flow-sum"><span class="visually-hidden">{{ stats.open_reports }} {{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'issue' if stats.open_cards == 1 else 'issues' }}. </span>
+    {% if stats.folded %}<strong>{{ stats.folded }}</strong> {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded in{% if stats.open_reports %}: <strong>{{ '%.1f'|format(stats.folded / stats.open_reports * 100) }}%</strong> fewer items to handle{% endif %}.{% else %}No repeats yet: each report is its own issue.{% endif %}</p>
+  </div>
+
+  <div class="panel routing" aria-labelledby="route-title"><h2 id="route-title">Department routing</h2>
+    {% if stats.open_cards %}{% set pct = stats.routed / stats.open_cards * 100 %}
+    <p class="route-big"><span class="num">{{ '%.1f'|format(pct) }}%</span> sent to a department</p>
+    <div class="seg" role="img" aria-label="{{ stats.routed }} of {{ stats.open_cards }} issues sent to a department, {{ stats.waiting }} waiting">
+      <i class="s-ok" style="width: {{ pct }}%"></i><i class="s-warn" style="width: {{ 100 - pct }}%"></i></div>
+    <p class="seg-key"><span><i class="s-ok"></i>Sent: <b>{{ stats.routed }}</b></span>
+      <a href="/console?department=waiting"><i class="s-warn"></i>Waiting: <b>{{ stats.waiting }}</b></a></p>
+    {% if by_department %}{% set top = by_department[0][1] %}<ol class="hbars" aria-label="Open issues per department">
+      {% for name, n in by_department %}<li class="linked"><a href="/console?department={{ name|urlencode }}"><span class="name">{{ name }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></a></li>{% endfor %}</ol>{% endif %}
+    {% else %}<p class="muted">No open issues yet.</p>{% endif %}
+  </div>
+
+  <div class="panel scripts" aria-labelledby="scripts-title"><h2 id="scripts-title">{{ 'Written in, today' if stats.scripts_today else 'Written in, open issues' }}</h2>
+    <p class="chips">{% for s in (stats.scripts_today or stats.scripts_open)[:6] %}<span class="tag">{{ s|script }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
+    <p class="small muted">{{ stats.reports_today }} {{ 'report' if stats.reports_today == 1 else 'reports' }} today. This is the script a report is written in, not a language check.</p>
+    <p class="small"><a href="/console/search">{{ ic.icon('languages', 14) }} Ask in any language</a></p>
+  </div>
+</section>
+
 <div class="cc">
-<section class="panel queue" aria-labelledby="queue-title"><h2 id="queue-title">Queue</h2>
-<p class="muted">Issues that need an admin check first, then urgent, then routine; largest first within each.
-<strong>{{ counts.emergency }}</strong> {{ 'needs' if counts.emergency == 1 else 'need' }} admin check, <strong>{{ counts.urgent }}</strong> urgent, {{ counts.routine }} routine.</p>
-<form method="get" action="/console" class="filters"><div><label for="urgency">Urgency</label>
-<select id="urgency" name="urgency" data-autosubmit><option value="">All</option>{% for level, label in [('emergency', 'Needs admin check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-<div><label for="department">Department</label>
-<select id="department" name="department" data-autosubmit><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-<div><label for="status">Status</label>
-<select id="status" name="status" data-autosubmit><option value="">All</option>{% for s in statuses if s != 'Resolved' %}<option{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
-<div><label for="source">Came in through</label>
-<select id="source" name="source" data-autosubmit><option value="">All</option>{% for key, name in sources.items() %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
-<div><label for="due">Deadline</label>
-<select id="due" name="due" data-autosubmit><option value="">All</option><option value="overdue"{% if due == 'overdue' %} selected{% endif %}>Overdue</option><option value="escalated"{% if due == 'escalated' %} selected{% endif %}>Escalated</option></select></div>
-<noscript><button>Show</button></noscript></form>
-{% for card in cards %}{% include "_card.html" %}{% else %}<p>No open issues here. <a href="/app/report">Report a problem</a>.</p>{% endfor %}
-{% if total > cards|length %}<p class="muted">Showing the first {{ cards|length }} of {{ total }} issues.</p>{% endif %}</section>
+<section class="panel queue" aria-labelledby="queue-title">
+  <div class="q-head"><h2 id="queue-title">Action queue</h2>
+    <span class="muted small">Admin check first, then urgent, then routine; bigger issues first.</span></div>
+  <div class="tabs" role="navigation" aria-label="Priority">
+    {% for level, label in [('', 'All'), ('emergency', 'Needs admin check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}
+    {% set n = tabs['all' if not level else level] %}{% if level != 'unrated' or n or urgency == 'unrated' %}
+    <a href="{{ tab_url(level) }}"{% if urgency == level %} aria-current="page"{% endif %} class="tab t-{{ level or 'all' }}">{{ label }} <span class="count">{{ n }}</span></a>{% endif %}{% endfor %}
+  </div>
+  <form method="get" action="/console" class="toolbar">
+    {% if urgency %}<input type="hidden" name="urgency" value="{{ urgency }}">{% endif %}
+    <label for="department" class="visually-hidden">Department</label>
+    <select id="department" name="department" data-autosubmit><option value="">All departments</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+    <label for="status" class="visually-hidden">Status</label>
+    <select id="status" name="status" data-autosubmit><option value="">All statuses</option>{% for s in statuses if s != 'Resolved' %}<option{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+    <details class="more"{% if source or due %} open{% endif %}><summary>{{ ic.icon('filter', 15) }}More filters</summary>
+      <div class="more-grid"><div><label for="source">Came in through</label>
+      <select id="source" name="source" data-autosubmit><option value="">All</option>{% for key, name in sources.items() %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+      <div><label for="due">Deadline</label>
+      <select id="due" name="due" data-autosubmit><option value="">All</option><option value="overdue"{% if due == 'overdue' %} selected{% endif %}>Overdue</option><option value="escalated"{% if due == 'escalated' %} selected{% endif %}>Escalated</option></select></div></div></details>
+    <noscript><button>Show</button></noscript>
+  </form>
+  <p class="q-count small"><span><strong>{{ total }}</strong> {{ 'issue' if total == 1 else 'issues' }}{% if active %} · {{ active }} {{ 'filter' if active == 1 else 'filters' }} on{% endif %}</span>{% if active %}<a href="/console">Clear filters</a>{% endif %}</p>
+  {% if cards %}<div class="q-cols small" aria-hidden="true"><span>Priority</span><span>Grievance and area</span><span>Reports</span><span>Status</span><span>Open for</span><span></span></div>
+  <ol class="qlist">{% for card in cards %}{% include "_queue_row.html" %}{% endfor %}</ol>
+  {% else %}<p class="empty">No open issues here.{% if active %} <a href="/console">Clear filters</a>.{% else %} <a href="/app/report">Report a problem</a>.{% endif %}</p>{% endif %}
+  {% if total > cards|length %}<p class="muted small">Showing the first {{ cards|length }} of {{ total }} issues.</p>{% endif %}
+</section>
+
 <aside class="side">
-{% for a in alerts %}<section class="panel alert" aria-label="Early warning"><strong>Early warning: {{ a.reports }} reports in one day</strong>, {{ 'usually ' ~ a.usual ~ ' a day' if a.usual else 'none in the week before' }}.
-<p>{% for area, n in a.areas %}<span class="chip">{{ area }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script|script }}: {{ n }}</span>{% endfor %}</p>
-<blockquote dir="auto">{{ a.text }}</blockquote>
-{% if a.cards %}<a href="/console/cards/{{ a.cards[0] }}">Open this issue</a> · <a href="/console/map?card={{ a.cards[0] }}">See it on the map</a>{% endif %}</section>{% endfor %}
-{% if flags %}<section class="panel" aria-labelledby="flags-title"><h2 id="flags-title">Citizen flags ({{ flags|length }})</h2>
-<p><small>Citizens say something is wrong with their report. You decide what to change.</small></p><ul class="tight">
-{% for f in flags[:10] %}<li><a href="/console/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
-{% if flags|length > 10 %}<p><small>Showing the newest 10.</small></p>{% endif %}</section>{% endif %}
-{% if missing and chosen != 'waiting' %}<p class="note"><a href="/console?department=waiting">{{ missing_label }}: {{ missing }} {{ 'issue fits' if missing == 1 else 'issues fit' }} no department yet</a></p>{% endif %}
-<section class="panel"><h2>Where it is worst</h2><p>The heat map shows open reports by ward, with real counts when you tap an area.</p><p><a class="button" href="/console/map">Open the map</a></p></section>
-{% include "_speed.html" %}
+  {% for a in alerts %}{% set top = a.areas[0][1] if a.areas else 1 %}
+  <section class="panel warn" aria-label="Early warning">
+    <p class="w-title">{{ ic.icon('alert', 18) }}<strong>Early warning</strong></p>
+    <p class="w-main"><strong>{{ a.reports }} reports in one day</strong>, {{ 'usually ' ~ a.usual ~ ' a day' if a.usual else 'none in the week before' }}.</p>
+    <ol class="hbars" aria-label="Reports per area">{% for area, n in a.areas[:5] %}<li><span class="name">{{ area }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></li>{% endfor %}</ol>
+    {% if a.cards %}<p><a class="btn" href="/console/map?card={{ a.cards[0] }}">{{ ic.icon('map', 15) }}Investigate on the map</a></p>{% endif %}
+    <details class="more"><summary>Reports and scripts</summary>
+      <p>{% for script, n in a.scripts %}<span class="tag">{{ script|script }}: {{ n }}</span>{% endfor %}</p>
+      <blockquote dir="auto">{{ a.text }}</blockquote>
+      {% if a.cards %}<p><a href="/console/cards/{{ a.cards[0] }}">Open this issue</a></p>{% endif %}</details>
+  </section>
+  {% else %}<section class="panel calm"><p class="w-title">{{ ic.icon('check', 18) }}<strong>No early warnings</strong></p><p class="small muted">No sudden rise in reports in the last day.</p></section>{% endfor %}
+
+  {% if flags %}<section class="panel" aria-labelledby="flags-title"><h2 id="flags-title">{{ ic.icon('flag', 16) }} Citizen flags ({{ flags|length }})</h2>
+    <p class="small muted">Citizens say something is wrong with their report. You decide what to change.</p><ul class="tight">
+    {% for f in flags[:10] %}<li><a href="/console/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
+    {% if flags|length > 10 %}<p class="small muted">Showing the newest 10.</p>{% endif %}</section>{% endif %}
+
+  <section class="panel" aria-labelledby="areas-title"><h2 id="areas-title">{{ ic.icon('pin', 16) }} Areas needing attention</h2>
+    {% if areas %}{% set top = areas[0][1] %}<ol class="hbars" aria-label="Open reports per area">
+      {% for area, n in areas %}<li><span class="name">{{ area }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></li>{% endfor %}</ol>
+    <p class="small muted">Open reports per area. More reports means more people reported it, not always a bigger problem.</p>
+    {% else %}<p class="small muted">No open reports.</p>{% endif %}
+    <p><a class="btn" href="/console/map">{{ ic.icon('map', 15) }}Open the heat map</a></p>
+  </section>
+
+  <details class="panel sysinfo"><summary>{{ ic.icon('cpu', 16) }} System information</summary>
+    <p><a href="/ledger"><strong>{{ stats.calls_today }}{% if cap is not none %} of {{ cap }}{% endif %}</strong> Param 2 calls today</a>. The only model; every call is listed.</p>
+    {% include "_speed.html" %}
+  </details>
 </aside>
-</div>{% endblock %}
+</div>
+<style>
+  .cc-page { max-width: 92rem }
+  .cc-page main { background: transparent; border: 0; box-shadow: none; padding: 0 }
+  .ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0 0 1.1rem }
+  .ph h1 { margin: 0; font-size: 1.7rem; font-weight: 650 } .ph .sub { margin: .15rem 0 0; color: #64748b; font-size: .95rem }
+  .ph-actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .85rem; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink); font-weight: 600; font-size: .9rem; text-decoration: none }
+  .btn:hover { border-color: var(--main); color: var(--main) } .btn.primary { background: var(--main); border-color: var(--main); color: #fff } .btn.primary:hover { background: #0c4d51; color: #fff }
+  .datanote { position: relative; font-size: .85rem } .datanote summary { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; padding: .35rem .7rem; border-radius: 999px; background: #fff7e6; color: #8a4b00; border: 1px solid #f5d9a8; font-weight: 600; list-style: none }
+  .datanote summary::-webkit-details-marker { display: none }
+  .datanote p { position: absolute; right: 0; top: 2.4rem; z-index: 5; width: min(22rem, 80vw); margin: 0; padding: .7rem .85rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); color: var(--ink) }
+  .cc-page .panel { border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); padding: 1rem 1.1rem; margin-bottom: 1rem; border-color: #e2e8f0 }
+  .cc-page .panel h2 { font-size: 1rem; font-weight: 650; margin: 0 0 .6rem; display: flex; align-items: center; gap: .4rem }
+  .small { font-size: .85rem } .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .tag { display: inline-block; padding: .05rem .5rem; margin: .15rem .25rem .15rem 0; border-radius: 6px; background: #f1f5f9; border: 1px solid #e2e8f0; color: var(--ink); font-size: .8rem; white-space: nowrap }
+  .tag.hot { background: var(--bad-soft); border-color: #f4c7c3; color: var(--bad); font-weight: 600 }
+  /* KPI cards */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1rem }
+  .kpi { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: .8rem; align-items: center; min-height: 0;
+         padding: 1rem 1.1rem; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); color: var(--ink); text-decoration: none }
+  .kpi .k-ic { grid-row: 1 / 4; align-self: start; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px }
+  .kpi .num { font-size: 1.95rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; color: var(--ink) }
+  .kpi .what { font-weight: 600; font-size: .92rem } .kpi small { font-size: .8rem; color: #64748b; line-height: 1.35 }
+  .k-brand .k-ic { background: #e6f2f1; color: var(--main) } .k-bad .k-ic { background: var(--bad-soft); color: var(--bad) }
+  .k-warn .k-ic { background: #fff7e6; color: #b45309 } .k-ok .k-ic { background: #ecfdf3; color: #15803d }
+  .k-bad .num { color: var(--bad) } .k-ok .num { color: #15803d }
+  a.kpi:hover { border-color: var(--main) } a.kpi:hover .what { text-decoration: underline; text-underline-offset: .2em }
+  a.kpi::after { content: "View"; position: absolute; top: .9rem; right: 1rem; font-size: .75rem; color: #64748b }
+  /* infographics */
+  .row3 { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 1rem } .row3 .panel { margin-bottom: 1rem }
+  .flow-row { display: flex; align-items: center; justify-content: space-around; gap: .6rem; padding: .3rem 0 }
+  .flow-end { display: flex; flex-direction: column; align-items: center; text-align: center }
+  .flow-end .num { font-size: 1.8rem; font-weight: 650; line-height: 1.1; color: var(--ink) } .flow-end small { color: #64748b }
+  .stack { display: inline-flex; color: #64748b; margin-bottom: .2rem } .stack { gap: 3px } .stack.one { color: var(--main) }
+  .arrow { font-size: 1.6rem; color: var(--main) }
+  .flow-sum { margin: .5rem 0 0; font-size: .88rem; color: #3f4d4c; background: #e6f2f1; border-radius: 8px; padding: .45rem .65rem }
+  .route-big { margin: 0 0 .4rem } .route-big .num { font-size: 1.6rem; font-weight: 650; color: var(--main) }
+  .seg { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: #e2e8f0 } .seg i { display: block; height: 100% }
+  .s-ok { background: var(--main) } .s-warn { background: #d97706 }
+  .seg-key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; margin: .45rem 0 .2rem } .seg-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .35rem; vertical-align: 0 }
+  .seg-key a { color: var(--ink) }
+  .hbars { list-style: none; padding: 0; margin: .5rem 0 } .hbars li, .hbars li > a { display: grid; grid-template-columns: minmax(0, 8.5rem) 1fr 2.4rem; gap: .5rem; align-items: center; font-size: .84rem; margin: .22rem 0 }
+  .hbars li.linked { display: block } .hbars li > a { margin: 0; color: var(--ink); text-decoration: none } .hbars li > a:hover .name { text-decoration: underline }
+  .hbars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .hbars b { text-align: right; font-variant-numeric: tabular-nums }
+  .hbars .bar { height: 8px; background: #eef2f6; border-radius: 99px } .hbars .bar i { display: block; height: 100%; border-radius: 99px; background: var(--main) }
+  .scripts .chips { margin: 0 0 .4rem } .scripts p { margin: .3rem 0 }
+  /* queue + side */
+  .cc { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 1rem; align-items: start }
+  .q-head { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap } .q-head h2 { margin: 0 !important }
+  .tabs { display: flex; gap: .25rem; flex-wrap: wrap; margin: .7rem 0 .6rem; border-bottom: 1px solid #e2e8f0 }
+  .tab { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .7rem; margin-bottom: -1px; border-bottom: 2px solid transparent; color: #475569; font-weight: 600; font-size: .88rem; text-decoration: none }
+  .tab .count { background: #f1f5f9; border-radius: 99px; padding: 0 .45rem; font-size: .78rem; color: #334155; font-variant-numeric: tabular-nums }
+  .tab:hover { color: var(--ink) } .tab[aria-current="page"] { color: var(--main); border-bottom-color: var(--main) }
+  .tab.t-emergency .count { background: var(--bad-soft); color: var(--bad) } .tab.t-urgent .count { background: #fff7e6; color: #b45309 }
+  .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: flex-start }
+  .toolbar select { width: auto; max-width: 15rem; padding: .4rem .6rem; border-radius: 8px; border-color: #cbd5e1; font-size: .88rem }
+  .toolbar .more { flex-basis: 100% } .more summary { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--main) }
+  .more-grid { display: flex; gap: 1rem; flex-wrap: wrap } .more-grid label { margin-top: .4rem; font-size: .82rem }
+  .q-count { display: flex; justify-content: space-between; margin: .6rem 0 .3rem; color: #475569 }
+  .q-cols, .qrow > a { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr) 4.6rem 5.4rem 4.8rem .9rem; gap: .6rem; align-items: center }
+  .q-cols { padding: .35rem .6rem; color: #64748b; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid #e2e8f0 }
+  .qlist { list-style: none; padding: 0; margin: 0 }
+  .qrow { border-bottom: 1px solid #eef2f6 } .qrow > a { padding: .6rem; color: var(--ink); text-decoration: none; border-radius: 8px; min-height: 56px }
+  .qrow > a:hover { background: #f8fafc } .qrow > a:hover strong { color: var(--main); text-decoration: underline }
+  .prio { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; color: #475569 }
+  .prio i { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; flex: none }
+  .prio.p-emergency { color: var(--bad) } .prio.p-emergency i { background: var(--bad) } .prio.p-urgent { color: #b45309 } .prio.p-urgent i { background: #d97706 } .prio.p-routine i { background: var(--main) }
+  .what { min-width: 0; display: flex; flex-direction: column } .what strong { font-weight: 600; font-size: .92rem }
+  .preview { color: #64748b; font-size: .85rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow-wrap: anywhere }
+  .reports b { font-size: 1.05rem; font-variant-numeric: tabular-nums } .reports { font-size: .82rem; color: #475569 }
+  .status { font-size: .82rem; color: #334155 } .age { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; color: #64748b; white-space: nowrap } .go { color: #94a3b8 }
+  .nodept { color: #b45309; font-weight: 600 }
+  .empty { padding: 1.2rem; text-align: center; color: #64748b }
+  .warn { border-left: 4px solid var(--bad) !important } .w-title { display: flex; align-items: center; gap: .45rem; margin: 0 0 .3rem; color: var(--bad) } .w-main { margin: 0 0 .3rem }
+  .warn .hbars .bar i { background: var(--bad) } .warn blockquote { border-left-color: var(--bad) }
+  .calm .w-title { color: #15803d } .calm p { margin: .2rem 0 }
+  .sysinfo summary { cursor: pointer; font-weight: 650; display: flex; align-items: center; gap: .4rem } .sysinfo .note { margin-top: .6rem }
+  @media (max-width: 75rem) { .row3 { grid-template-columns: 1fr 1fr } .row3 .scripts { grid-column: 1 / -1 } }
+  @media (max-width: 64rem) { .kpis { grid-template-columns: 1fr 1fr } .cc { grid-template-columns: 1fr } }
+  @media (max-width: 48rem) {
+    .row3 { grid-template-columns: 1fr } .q-cols { display: none }
+    .qrow > a { grid-template-columns: 1fr auto; grid-template-areas: "prio age" "what what" "reports status"; row-gap: .25rem }
+    .prio { grid-area: prio } .what { grid-area: what } .reports { grid-area: reports } .status { grid-area: status; text-align: right } .age { grid-area: age } .go { display: none }
+  }
+  @media (max-width: 30rem) { .kpis { grid-template-columns: 1fr 1fr; gap: .6rem } .kpi { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; padding: .8rem } .kpi .k-ic { width: 32px; height: 32px; margin-bottom: .3rem } .kpi .num { font-size: 1.6rem } .kpi small { display: none } a.kpi::after { display: none } }
+</style>
+{% endblock %}

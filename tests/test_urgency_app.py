@@ -32,7 +32,7 @@ def test_dashboard_puts_emergencies_first_and_filters_by_urgency(officer):
     core.add_complaint("Live wire fell on the road", "Domlur")
     page = officer.get("/console").text
     assert page.index("Live wire fell on the road") < page.index("Please repaint the bench")
-    assert "1</strong> needs admin check" in page and "Speed:" in page
+    assert "Needs admin check <span class=\"count\">1</span>" in page and "Speed:" in page
     only = officer.get("/console", params={"urgency": "emergency"}).text
     assert "Live wire fell on the road" in only and "Please repaint the bench" not in only
     routine = officer.get("/console", params={"urgency": "routine"}).text
