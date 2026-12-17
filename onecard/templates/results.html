@@ -33,7 +33,7 @@
 <p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Officers can join cards or move a report to its own.</p>
 <p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; the README says how.</p>
 <h2>The 22 scheduled languages</h2>
-<p>Does Param 2 match the same sentence across India's 22 scheduled languages and English? Real sentences translated by people, from public sets (IN22-Gen, CC BY 4.0; FLORES-200, CC BY-SA 4.0). They are general text, not complaints, and none was written by an AI tool. Score: how often a sentence's closest match among the English (and Hindi) versions is its own translation.</p>
+<p>Does Param 2 match the same sentence across India's 22 scheduled languages and English? Real sentences translated by people, from public sets (IN22-Gen, CC BY 4.0; FLORES-200, CC BY-SA 4.0). They are general text, not complaints, and none was written by an AI tool. This is a translation-matching check, not proof that complaints are routed correctly in these languages. Score: how often a sentence's closest match among the English (and Hindi) versions is its own translation.</p>
 {% set scored = languages.languages if languages else {} %}
 {% if languages %}<p>Tested in {{ scored|length - (1 if 'en' in scored else 0) }} of the 22, on {{ languages.scored_on }}, with {{ languages.calls }} Param 2 calls.</p>{% endif %}
 <div class="scroll"><table><tr><th>Language</th><th>Score</th><th>To English</th><th>To Hindi</th><th>Would join one card</th><th>Sentences</th></tr>

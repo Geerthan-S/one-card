@@ -141,3 +141,16 @@ def test_speed_counter_uses_measured_times_only(ready):
         con.execute("UPDATE model_calls SET ms=500 WHERE texts > 1")  # the first call; the stand-in model answers in ~0 ms
     texts = len(urgency.EXAMPLE_TEXTS) + 1
     assert core.speed()["batches"] == {"calls": 1, "texts": texts, "per_second": round(texts * 2, 1)}
+
+
+def test_a_database_from_the_first_version_still_takes_reports(ready):
+    with db.connect(write=True) as con:  # the first version's table: created had no default
+        con.execute("DROP TABLE tracking")
+        con.execute("DROP TABLE complaints")
+        con.execute("CREATE TABLE complaints(id INTEGER PRIMARY KEY, card_id INTEGER NOT NULL, text TEXT NOT NULL, "
+                    "script TEXT NOT NULL, vector BLOB NOT NULL, created TEXT NOT NULL)")
+    db._ready.clear()
+    db.init()
+    core.add_complaint("No water since Monday", "Domlur")
+    with db.connect() as con:
+        assert con.execute("SELECT created FROM complaints").fetchone()[0]

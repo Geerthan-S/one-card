@@ -61,3 +61,15 @@ def test_results_page_shows_the_measured_speed(officer):
     page = officer.get("/results").text
     assert "4.0 complaints handled per second" in page and "250.0 ms on average" in page
     assert "Often wrong:" in page  # urgency accuracy is not claimed
+
+
+def test_results_page_calls_the_language_test_translation_matching(officer):
+    assert "translation-matching check, not proof" in officer.get("/results").text
+
+
+def test_how_decided_speaks_of_the_time_of_filing(officer):
+    """The card may have a department by the time an officer reads this, so the panel must not say the report still waits."""
+    core.add_department("Gardens", "Looks after trees and lawns. Cuts grass in public gardens.")
+    card = core.add_complaint("No water since Monday", "Domlur")
+    page = officer.get(f"/cards/{card}").text
+    assert "so it was left for an officer to choose" in page

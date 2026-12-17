@@ -8,10 +8,10 @@ Before recording: fresh sample data (see README), logged in as officer in one wi
 | 0:10 | Send 1, 2, 3 below | "Tamil. Hindi. Kannada." Pause on "2 other reports describe the same problem." |
 | 0:40 | Send 4, typed Tamil | "Most people type like this, in English letters. It still finds the card." |
 | 0:50 | Cards page | "One card, four reports. And an early warning, because it is happening in several areas at once." |
-| 1:05 | Map | "Red areas are the ones in the warning." |
+| 1:05 | Map | "Red rings mark the areas in the warning." |
 | 1:15 | Departments: add Water supply | "No department handles water yet. I describe one in two sentences. The waiting cards move by themselves, with no training." |
-| 1:30 | A storm-drain card in Water supply | "It is not always right. The officer changes it in one step." |
-| 1:40 | Results page | "Word matching finds 4% of these matches. Param 2 finds 99%. The page also says what to be careful about." |
+| 1:30 | A card's Change department box | "It is not always right. The officer changes it in one step." |
+| 1:40 | Results page | "Word matching finds 4% of these matches. Param 2 finds 95%. The page also says what to be careful about." |
 | 1:55 | Model calls page | "One model, Param 2 Embedding. Every call is listed here." |
 
 For the live demo use Hindi, Tamil or Kannada reports, and avoid Santali or Sindhi for the grouping part.

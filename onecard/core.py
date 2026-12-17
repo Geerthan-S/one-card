@@ -192,9 +192,10 @@ def file_complaint(text, area):
         if not joined:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id",
                                (area, best_department(vector, depts, dept_vectors))).fetchone()[0]
-        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, urgency, urgency_why, fresh, decision) "
-                             "VALUES(?,?,?,?,?,?,?,?) RETURNING id",
-                             (card, text, script_of(text), vector.tobytes(), level, why, int(fresh), decision)).fetchone()[0]
+        # created is written here: databases made by the first version have no default for it.
+        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision) "
+                             "VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",
+                             (card, text, script_of(text), vector.tobytes(), now(), level, why, int(fresh), decision)).fetchone()[0]
         while True:
             number = new_number()
             if not con.execute("SELECT 1 FROM tracking WHERE number=?", (number,)).fetchone():
