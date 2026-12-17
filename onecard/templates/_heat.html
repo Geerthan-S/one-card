@@ -1,4 +1,20 @@
 <script src="/static/leaflet/leaflet.js"></script>
+<style>
+  .hb-wrap { background: none; border: 0 }
+  .map-legend.off { display: none }
+  .hb { display: flex; align-items: center; justify-content: space-evenly; border-radius: 50%; color: #fff; border: 2px solid #fff; box-sizing: border-box; cursor: pointer }
+  .hb svg { flex: none } .hb.tie { padding: 0 8% }
+  .map-legend, .map-switch { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, .12); font: 12px/1.35 Inter, system-ui, sans-serif; color: #10201f }
+  .map-legend { padding: .45rem .65rem; max-width: 22rem; max-height: 40vh; overflow: auto; font-size: 11px }
+  .map-legend summary { cursor: pointer; font-weight: 700; font-size: 12px }
+  .map-legend ul { list-style: none; margin: .35rem 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .6rem }
+  .map-legend li { display: flex; align-items: center; gap: .4rem } .map-legend small { color: #64748b }
+  .lg-dot { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; flex: none }
+  .map-switch { display: flex; padding: 3px; gap: 2px }
+  .map-switch button { margin: 0; padding: .3rem .65rem; border: 0; border-radius: 7px; background: transparent; color: #334155; font: 600 12px Inter, system-ui, sans-serif; cursor: pointer }
+  .map-switch button[aria-pressed="true"] { background: #0b5c5e; color: #fff }
+  @media (max-width: 40rem) { .map-legend { max-width: 15rem } .map-legend ul { grid-template-columns: 1fr } }
+</style>
 <script nonce="{{ request.state.nonce }}">
 const listPlaces = {{ (request.state.officer is not none and request.url.path.startswith('/console'))|tojson }};
 const shown = {{ shown|tojson }}, rising = new Set({{ rising|tojson }}), groupName = {{ (chosen.label if chosen is defined and chosen else "")|tojson }};
@@ -39,13 +55,78 @@ const HeatLayer = L.Layer.extend({
     ctx.putImageData(img, 0, 0);
   },
 });
-new HeatLayer(shown).addTo(map);
+const heatLayer = new HeatLayer(shown);  // the older blue-to-red view, one switch away
+
+// Category map: one bubble per area, coloured by the department with most reports there (live + past counts).
+// Size and strength follow the area's total; a tie splits the bubble in half. Icons: Lucide-style line shapes (ISC).
+const ICONS = {
+  waves: '<path d="M2 7c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M2 12c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M2 17c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  feet: '<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0zM20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0z"/>',
+  trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
+  bug: '<path d="M9 7.1V6a3 3 0 1 1 6 0v1.1M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6 13H2M22 13h-4M3 21c0-2 1.7-4 3.8-4M21 21c0-2-1.7-4-3.8-4M3 5c0 2 1.6 4 3.5 4M21 5c0 2-1.6 4-3.5 4"/>',
+  volume: '<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  tree: '<path d="M12 2 6 10h3l-4 6h14l-4-6h3zM12 16v6"/>',
+  shield: '<path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/>',
+  toilet: '<path d="M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.6l.6 3H8l.6-3A5 5 0 0 1 4 13V4a2 2 0 0 1 2-2h1z"/>',
+  road: '<path d="M4 20 8 4M20 20 16 4M12 5v3M12 11v2M12 16v3"/>',
+  paw: '<circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="19" cy="10" r="2"/><circle cx="5" cy="10" r="2"/><path d="M8 18c0-3 2-5.5 4-5.5s4 2.5 4 5.5c0 1.5-1.5 2.5-4 2.5s-4-1-4-2.5z"/>',
+  bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+  cone: '<path d="M9.3 6h5.4M7.9 11h8.2M5 20l5-17h4l5 17zM3 20h18"/>',
+  drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+  dot: '<circle cx="12" cy="12" r="4"/>',
+};
+const DEPTS = [  // [name, colour, icon], in legend order
+  ["Drains", "#0891b2", "waves"], ["Electricity", "#ca8a04", "zap"], ["Footpaths", "#8c564b", "feet"], ["Garbage", "#15803d", "trash"],
+  ["Mosquitoes", "#9333ea", "bug"], ["Noise and pollution", "#db2777", "volume"], ["Parks and lakes", "#65a30d", "tree"],
+  ["Police and public safety", "#1e293b", "shield"], ["Public toilets", "#0d9488", "toilet"], ["Roads", "#475569", "road"],
+  ["Stray dogs", "#ea580c", "paw"], ["Streetlights", "#4338ca", "bulb"], ["Traffic and parking", "#dc2626", "cone"], ["Water supply", "#1d4ed8", "drop"],
+  [{{ missing_label|tojson }}, "#94a3b8", "inbox"], ["Other", "#a1a1aa", "dot"],
+];
+const STYLE = Object.fromEntries(DEPTS.map(([n, c, i]) => [n, {color: c, icon: i}]));
+const ALIAS = {"Water": "Water supply", "Power": "Electricity", "Drainage": "Drains", "Street lights": "Streetlights", "Animals": "Stray dogs",
+               "Pest control": "Mosquitoes", "Police and traffic": "Police and public safety"};
+const kind = (name) => STYLE[ALIAS[name] || name] ? (ALIAS[name] || name) : "Other";
+const svgIcon = (name, size) => {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  for (const [k, v] of Object.entries({viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"})) s.setAttribute(k, v);
+  s.innerHTML = ICONS[name];  // constant shapes only, never data
+  return s;
+};
+function summary(w) {  // {total, top: [names], n, all: [[name, n]...]} from the area's counts per department
+  const counts = {};
+  for (const [name, n] of Object.entries(w.by_department || {})) counts[kind(name)] = (counts[kind(name)] || 0) + n;
+  const all = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const total = all.reduce((t, [, n]) => t + n, 0), n = all.length ? all[0][1] : 0;
+  return {total, n, all, top: all.filter(([, k]) => k === n).slice(0, 2).map(([name]) => name)};
+}
+const areas = shown.map(w => ({w, s: summary(w)})).filter(a => a.s.total);
+const most = Math.max(1, ...areas.map(a => a.s.total));
+function bubble({s}) {
+  const z = map.getZoom(), scale = Math.max(.55, Math.min(1.5, (z - 8.5) / 3)), share = Math.sqrt(s.total / most);
+  const size = Math.round((12 + 34 * share) * scale), [a, b] = s.top.map(n => STYLE[n].color);
+  const el = document.createElement("div");
+  el.className = "hb" + (b ? " tie" : "");
+  Object.assign(el.style, {width: size + "px", height: size + "px", background: b ? `linear-gradient(90deg, ${a} 50%, ${b} 50%)` : a,
+                           opacity: (.6 + .4 * share).toFixed(2), boxShadow: `0 0 0 ${Math.round(size / 6)}px ${a}26`});
+  if (size >= 20) for (const name of s.top) el.append(svgIcon(STYLE[name].icon, Math.max(10, Math.round(size * (b ? .34 : .5)))));
+  return L.divIcon({html: el, className: "hb-wrap", iconSize: [size, size]});
+}
+const catLayer = L.layerGroup().addTo(map), bubbles = [];
+
 
 // Invisible click spots: the real count shows only when an area is clicked or tapped.
 for (const w of shown) {
   const box = document.createElement("div");
   box.append(Object.assign(document.createElement("strong"), {textContent: w.name}));
   const line = (text) => box.append(Object.assign(document.createElement("div"), {textContent: text}));
+  const s = summary(w);
+  if (s.total) {
+    line(s.top.length > 1 ? `Tied top categories: ${s.top.join(" and ")} (${s.n} each)` : `Top category: ${s.top[0]} (${s.n})`);
+    line(`Total complaints: ${s.total}`);
+    if (s.all.length > s.top.length) line(`Next: ${s.all.slice(s.top.length, s.top.length + 3).map(([n, k]) => `${n} ${k}`).join(", ")}`);
+  }
   if (w.reports || !w.past) line(`${w.reports} ${w.reports === 1 ? "complaint" : "complaints"}${groupName ? " in this issue" : " open"}`);
   if (w.reports || !w.past) line(`${w.emergencies} marked for admin check`);
   if (w.past) {
@@ -71,6 +152,45 @@ for (const w of shown) {
   const ring = rising.has(w.name);
   L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
     .bindPopup(box).addTo(map);
+  if (s.total) {
+    const tip = document.createElement("div");
+    tip.append(Object.assign(document.createElement("strong"), {textContent: w.name}), document.createElement("br"),
+      s.top.length > 1 ? `${s.top.join(" = ")}: ${s.n} each` : `${s.top[0]}: ${s.n}`, document.createElement("br"), `${s.total} complaints in all`);
+    const m = L.marker(w.at, {icon: bubble({s}), keyboard: true, title: w.name}).bindPopup(box).bindTooltip(tip, {direction: "top", offset: [0, -8]});
+    m.addTo(catLayer); bubbles.push([m, {s}]);
+  }
 }
+map.on("zoomend", () => { for (const [m, a] of bubbles) m.setIcon(bubble(a)); });
+
+// Legend: only the departments on this map, in the fixed order.
+const present = new Set(areas.flatMap(a => a.s.all.map(([n]) => n)));
+const Legend = L.Control.extend({ onAdd() {
+  const box = L.DomUtil.create("details", "map-legend");
+  box.open = window.innerWidth > 640;
+  box.append(Object.assign(document.createElement("summary"), {textContent: "Top category per area"}));
+  const list = document.createElement("ul");
+  for (const [name, color, icon] of DEPTS) if (present.has(name)) {
+    const li = document.createElement("li"), dot = document.createElement("span");
+    dot.className = "lg-dot"; dot.style.background = color; dot.append(svgIcon(icon, 11));
+    li.append(dot, name); list.append(li);
+  }
+  box.append(list, Object.assign(document.createElement("small"), {textContent: "Bigger, stronger bubble = more complaints. Half and half = a tie."}));
+  L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+  return box;
+}});
+if (present.size) new Legend({position: "bottomleft"}).addTo(map);
+map.on("popupopen", () => { const l = document.querySelector(".map-legend"); if (l) l.open = false; });  // the legend would cover the details
+// Switch between the category map and the older heat map.
+const Switch = L.Control.extend({ onAdd() {
+  const box = L.DomUtil.create("div", "map-switch");
+  const pick = (label, on) => { const b = Object.assign(document.createElement("button"), {type: "button", textContent: label}); b.setAttribute("aria-pressed", on); return b; };
+  const cat = pick("Categories", true), heat = pick("Heat", false);
+  const legend = () => document.querySelector(".map-legend");
+  cat.onclick = () => { map.removeLayer(heatLayer); catLayer.addTo(map); legend()?.classList.remove("off"); cat.setAttribute("aria-pressed", true); heat.setAttribute("aria-pressed", false); };
+  heat.onclick = () => { map.removeLayer(catLayer); heatLayer.addTo(map); legend()?.classList.add("off"); heat.setAttribute("aria-pressed", true); cat.setAttribute("aria-pressed", false); };
+  box.append(cat, heat); L.DomEvent.disableClickPropagation(box);
+  return box;
+}});
+new Switch({position: "topright"}).addTo(map);
 if (shown.length) map.fitBounds(shown.map(w => w.at), {padding: [40, 40], maxZoom: 14});
 </script>

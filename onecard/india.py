@@ -34,6 +34,7 @@ def points(department=""):
         p["waiting"] += r["waiting"]
         p["kinds"][r["department"] or CATEGORIES.get(r["category"], r["category"])] += r["n"]
     for p in found.values():
+        p["by_department"] = dict(p["kinds"])  # every count, for the category map
         p["kinds"] = [f"{name} {n}" for name, n in p["kinds"].most_common(4)]
     return sorted(found.values(), key=lambda p: (-p["real"], p["name"]))
 
@@ -44,6 +45,10 @@ def on_map(wards, department=""):
     for p in points(department):
         w = merged.setdefault(p["name"], {"name": p["name"], "at": p["at"], "reports": 0, "emergencies": 0, "cards": [], "issues": [], "heat": 0})
         w["past"] = {k: p[k] for k in ("real", "problems", "waiting", "kinds")}
+        counts = dict(w.get("by_department", {}))  # live and past reports together, per department
+        for name, n in p["by_department"].items():
+            counts[name] = counts.get(name, 0) + n
+        w["by_department"] = counts
         w["heat"] += p["real"]
     return list(merged.values())
 

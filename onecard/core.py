@@ -975,8 +975,11 @@ def heat_map(department="", urgency_level=""):
         wards = {}
         for c in most_pressing_first(group_cards):
             if c["area"] in AREAS:
-                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": [], "issues": []})
+                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": [], "issues": [],
+                                                 "by_department": {}})
                 w["reports"] += len(c["reports"])
+                name = c["department"] or MISSING  # reports per department, for the category map
+                w["by_department"][name] = w["by_department"].get(name, 0) + len(c["reports"])
                 w["emergencies"] += sum(r["urgency"] == "emergency" for r in c["reports"])
                 w["cards"].append(c["id"])
                 if len(w["issues"]) < 5:  # the map names these in words

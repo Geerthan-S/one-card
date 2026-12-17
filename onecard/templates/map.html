@@ -9,8 +9,8 @@
 <select id="urgency" name="urgency" data-autosubmit><option value="">All</option>{% for level, label in [('emergency', 'Needs admin check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
 <noscript><button>Show</button></noscript></form>
 {% if asked is not none and not chosen %}<p class="note">That issue has no open reports with these filters. Showing all issues.</p>{% endif %}
-<p>{% if chosen %}Heat map of where <strong dir="auto">{{ chosen.label }}</strong> is worst ({{ chosen.department }}, <a href="/console/cards/{{ chosen.cards[0] }}">open this issue</a>).{% else %}Heat map of where open reports are worst, all issues together.{% endif %}
-Hotter means more reports; a report that needs an admin check counts {{ emergency_heat }} times. Click or tap an area for its real count.{% if rising %} Red rings: early warning.{% endif %}</p>
+<p>{% if chosen %}Heat map of where <strong dir="auto">{{ chosen.label }}</strong> is worst ({{ chosen.department }}, <a href="/console/cards/{{ chosen.cards[0] }}">open this issue</a>).{% else %}Where open reports are, all issues together.{% endif %}
+Each bubble shows its area's most reported department; bigger means more reports. Click or tap an area for its real count. The Heat switch shows the older view, where a report that needs an admin check counts {{ emergency_heat }} times.{% if rising %} Red rings: early warning.{% endif %}</p>
 {% include "_past_note.html" %}
 {% with rings=rising %}{% include "_map_guide.html" %}{% endwith %}
 <div class="map-wrap"><div id="map" role="region" aria-label="Heat map of open reports"></div>
