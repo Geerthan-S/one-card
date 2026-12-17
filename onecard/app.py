@@ -292,6 +292,12 @@ def past_page(request: Request, place: Annotated[str, Query(max_length=150)]):
     return page(request, "past.html", {"place": place, "listed": india_data.LISTED, "reports": india_data.reports(place)})
 
 
+@app.get("/console/india")
+def moved_india(place: str = ""):
+    """The old address: map pages opened before the change still link to it."""
+    return RedirectResponse(f"/console/past?{urlencode({'place': place})}" if place else "/console/map", 303)
+
+
 @app.get("/console/photos/{report_id}")
 def report_photo(report_id: Id):
     """Officers only (not public). A citizen's photo, already re-saved without its hidden details."""

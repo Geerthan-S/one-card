@@ -82,3 +82,10 @@ def test_console_map_and_past_list_are_bengaluru_only_and_for_officers(loaded):
     listed = loaded.get("/console/past", params={"place": "Domlur"}).text
     assert "Dug road" in listed and "CC BY 4.0" in listed
     assert "Big potholes" not in loaded.get("/console/past", params={"place": "Patna, Bihar"}).text
+
+
+def test_the_old_read_them_address_still_works(loaded):
+    sign_in_officer(loaded)
+    r = loaded.get("/console/india", params={"place": "Domlur"})
+    assert r.status_code == 303 and "Dug road" in loaded.get(r.headers["location"]).text
+    assert loaded.get("/console/india").headers["location"] == "/console/map"
