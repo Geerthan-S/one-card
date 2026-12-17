@@ -98,10 +98,10 @@ def secure_cookies(request):
 
 
 def content_policy(nonce):
-    """Scripts from this site (with this response's nonce); map tiles from OpenStreetMap."""
+    """Scripts from this site (with this response's nonce); map tiles from CARTO."""
     return "; ".join([
         "default-src 'self'", f"script-src 'self' 'nonce-{nonce}'", "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://tile.openstreetmap.org",
+        "img-src 'self' data: blob: https://*.basemaps.cartocdn.com",
         "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"])
 
 
@@ -280,6 +280,7 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
         shown = india_data.on_map(shown)
     names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
     return page(request, "map.html", {"heat": heat, "india": india if india and india["states"] else None, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
+                                      "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                       "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
                                       "asked": group if card is None else card, "asked_card": card is not None})
 

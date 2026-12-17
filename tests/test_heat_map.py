@@ -69,9 +69,10 @@ def test_page_hides_counts_until_clicked_and_picks_an_issue(client, filed):  # n
     assert client.get("/console/map?urgency=emergency&department=waiting").status_code == 200
 
 
-def test_map_tiles_need_no_key(client):  # noqa: F811
+def test_map_tiles_use_the_carto_key(client, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("CARTO_API_KEY", "test-key\n")
     page = client.get("/console/map").text
-    assert "tile.openstreetmap.org/{z}/{x}/{y}.png" in page and "key=" not in page
+    assert ".png?key={key}" in page and 'encodeURIComponent("test-key")' in page
 
 
 def test_map_is_for_officers_only(filed):

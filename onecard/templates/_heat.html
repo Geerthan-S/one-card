@@ -3,7 +3,7 @@
 const listPlaces = {{ (request.state.officer is not none and request.url.path.startswith('/console'))|tojson }};
 const shown = {{ shown|tojson }}, rising = new Set({{ rising|tojson }}), groupName = {{ (chosen.label if chosen is defined and chosen else "")|tojson }};
 const map = L.map("map").setView([12.97, 77.59], 11);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"}).addTo(map);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}", {key: encodeURIComponent({{ carto_key|tojson }}), referrerPolicy: "strict-origin-when-cross-origin", subdomains: "abcd", maxZoom: 19, attribution: "&copy; OpenStreetMap contributors &copy; CARTO"}).addTo(map);
 
 // A small heat layer: soft blobs drawn in grey, then coloured blue to yellow to red by how much heat piles up.
 const HeatLayer = L.Layer.extend({
@@ -65,5 +65,16 @@ for (const w of shown) {
   L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
     .bindPopup(box).addTo(map);
 }
-if (shown.length) map.fitBounds(shown.map(w => w.at), {padding: [40, 40], maxZoom: 14});
+const show = (places) => map.fitBounds(places.map(w => w.at), {padding: [40, 40], maxZoom: 14});
+// The map opens on Bengaluru, where most complaints are; the buttons switch between the city and all of India.
+const city = shown.filter(w => map.distance(w.at, [12.97, 77.59]) < 40000), views = document.getElementById("map-views");
+if (views && city.length && city.length < shown.length) {
+  const count = (places) => places.reduce((n, w) => n + w.reports + (w.past ? w.past.real + w.past.generated : 0), 0).toLocaleString("en-IN");
+  for (const [name, places] of [["Bengaluru", city], ["All India", shown]]) {
+    const button = Object.assign(document.createElement("button"), {type: "button", textContent: `${name}: ${count(places)} complaints`});
+    button.addEventListener("click", () => show(places));
+    views.append(button, " ");
+  }
+}
+if (shown.length) show(city.length ? city : shown);
 </script>

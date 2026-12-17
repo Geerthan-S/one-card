@@ -202,7 +202,7 @@ def test_landing_has_two_doors(anon):
 def test_security_headers(anon):
     r = anon.get("/app/login")
     policy = r.headers["content-security-policy"]
-    for part in ("default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "https://tile.openstreetmap.org"):
+    for part in ("default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "basemaps.cartocdn.com"):
         assert part in policy
     assert "google" not in policy and "gstatic" not in policy
     nonce = policy.split("'nonce-")[1].split("'")[0]
