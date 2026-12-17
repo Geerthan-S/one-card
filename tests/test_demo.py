@@ -270,3 +270,9 @@ def test_menu_names_the_channels(client):
     page = client.get("/channels/government-portals").text
     assert "Integration in X &amp; Threads (simulated)" in page
     assert '<a href="/channels/government-portals" aria-current="page">' in page
+
+
+def test_login_page_says_why_it_asks_and_where_the_sample_data_comes_from(client):
+    page = client.get("/app/login").text
+    assert "Why we ask: your name and number are saved with each complaint you report" in page
+    assert "I Change My City log, 2019 to 2022" in page and "OpenCity" in page and "CC BY-SA 2.0" in page
