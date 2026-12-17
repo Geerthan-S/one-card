@@ -64,6 +64,13 @@ def test_every_top_ten_language_has_danger_words():
     assert {"hi", "bn", "mr", "te", "ta", "gu", "ur", "kn", "or", "ml"} <= set(urgency.DANGER_WORDS)
 
 
+def test_a_level_below_its_limit_moves_down():
+    best = {"routine": 0.5, "urgent": 0.7, "emergency": 0.8}
+    assert urgency.pick(best, 0.0, 0.0) == "emergency"
+    assert urgency.pick(best, 0.6, 0.9) == "urgent"
+    assert urgency.pick(best, 0.75, 0.9) == "routine"
+
+
 def test_highest_ignores_unrated():
     assert urgency.highest(["routine", None, "urgent"]) == "urgent"
     assert urgency.highest([None]) is None

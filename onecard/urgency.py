@@ -241,15 +241,36 @@ def danger_word(*texts):
     return None
 
 
-def level_by_examples(vector, example_vectors):
-    """(level, score): the level whose closest example is most similar to the report's unit vector."""
+# A level counts only if its closest example is at least this similar, otherwise the next level down is used.
+# Tuned on generated reports, not real ones (scripts/tune_urgency.py, results_urgency.json).
+URGENT_LIMIT = 0.79
+EMERGENCY_LIMIT = 0.66
+
+
+def closest(vector, example_vectors):
+    """{level: similarity of the report's unit vector to that level's closest example}."""
     sims = example_vectors @ vector
-    best = {
+    return {
         level: float(max(s for s, lv in zip(sims, EXAMPLE_LEVELS) if lv == level))
         for level in LEVELS
     }
-    level = max(LEVELS, key=lambda lv: best[lv])
-    return level, best[level]
+
+
+def pick(best, urgent_limit, emergency_limit):
+    """The closest level, moved down if it does not reach its limit."""
+    level = max(LEVELS, key=best.get)
+    if level == "emergency" and best[level] < emergency_limit:
+        level = max(LEVELS[:2], key=best.get)
+    if level == "urgent" and best[level] < urgent_limit:
+        level = "routine"
+    return level
+
+
+def level_by_examples(vector, example_vectors):
+    """(level, score, nearest): the level given, and the closest level of examples with its similarity."""
+    best = closest(vector, example_vectors)
+    nearest = max(LEVELS, key=best.get)
+    return pick(best, URGENT_LIMIT, EMERGENCY_LIMIT), best[nearest], nearest
 
 
 def judge(texts, vector, example_vectors):
@@ -257,8 +278,9 @@ def judge(texts, vector, example_vectors):
     word = danger_word(*texts)
     if word:
         return "emergency", f"danger word: {word}"
-    level, score = level_by_examples(vector, np.asarray(example_vectors))
-    return level, f"closest to the {level} examples ({score:.2f})"
+    level, score, nearest = level_by_examples(vector, np.asarray(example_vectors))
+    why = f"closest to the {nearest} examples ({score:.2f})"
+    return level, why if level == nearest else f"{why}, not close enough to count as {nearest}"
 
 
 def highest(levels):

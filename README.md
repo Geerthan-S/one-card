@@ -23,7 +23,7 @@ The two grouping rows are for the `old` grouping rule, which the app runs. The `
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
 - **Warn early.** A problem that suddenly gets reports in two or more scripts raises an early warning across areas.
-- **Put emergencies first.** Each report is rated routine, urgent or emergency, from a danger-word list in India's ten most spoken languages and from Param 2 comparing the report with 30 example sentences, reusing the report's own vector, so it adds no call. On 280 generated, labelled test reports the rating matched the label for **54%** (152); calling everything routine gets 46% (`results_urgency.json`). The danger words were written by an AI tool and not checked by native speakers.
+- **Put emergencies first.** Each report is rated routine, urgent or emergency, from a danger-word list in India's ten most spoken languages and from Param 2 comparing the report with 30 example sentences, reusing the report's own vector, so it adds no call. How often it is right was checked on 280 labelled reports. Generated test complaints, written from the perspective of how real citizen complaints read. They are not from real people. They were generated because no labelled real urgency data was available. They were split by a fixed seed, stratified by level, into 140 to tune on and 140 to test on once. On the test half the rating matched the label for **64%** (89 of 140); calling everything routine gets 46% (`results_urgency.json`). The cost: only 6 of 40 urgent reports there were rated urgent. The danger words were written by an AI tool and not checked by native speakers.
 - **Heat map of where each issue is worst; click an area for its real count.** On the officer Map page, pick an issue (the same problem grouped across wards from the vectors already stored, so no extra call) or see all issues together; areas glow hotter with more open reports, and an emergency-rated report counts three times. Counts show only when an officer clicks or taps an area, and come straight from the database. Filters by department and urgency.
 - **Show its own speed.** The dashboard and the Results page show complaints handled per second, timed by the app on every report.
 - **Ask in any language.** An officer types a question in their own words, like "kachra nahi utha", and gets the matching reports whatever language or script they came in, with one Param 2 call. A meaning map shows every report placed by meaning, with no model call.
@@ -66,7 +66,7 @@ India's complaints come in many languages, but a city office works one queue per
 2. Param 2 Embedding turns the text into one vector. Grouping compares vectors directly (the default `old` rule); with `GROUPING_RULE=new` it first subtracts the average complaint (`onecard/common.npy`), so that what all complaints share does not count as a match.
 3. The report joins the open card in the same area whose reports are most similar on average, or starts a new one.
 4. A new card goes to the department whose two-sentence description is closest, or waits if none fits. Adding a department moves the waiting cards that fit it.
-5. The report gets an **urgency**: emergency if it holds a danger word (fire, live wire, gas leak, injured and others; `onecard/urgency.py`), otherwise routine, urgent or emergency by which of 30 example sentences its vector is closest to. A card takes its most pressing report's urgency. Both the words and the examples were written by an AI tool (Claude) and no native speaker has checked them.
+5. The report gets an **urgency**: emergency if it holds a danger word (fire, live wire, gas leak, injured and others; `onecard/urgency.py`), otherwise routine, urgent or emergency by which of 30 example sentences its vector is closest to, if it is close enough (urgent needs 0.79, emergency 0.66; below that the next level down is used). A card takes its most pressing report's urgency. Both the words and the examples were written by an AI tool (Claude) and no native speaker has checked them.
 6. Officers log in, then see the cards, emergencies first and then by size, on a map of Bengaluru wards, and can mark a card as fixed. They can filter by urgency and by department, join cards the app suggests as the same problem, move a wrong report to its own card, and change the department.
 7. An **early warning** appears when a problem gets at least 5 reports in a day, in at least two scripts, and at least three times its usual day. It looks across areas. These numbers are our choice and have not been tested on real outbreaks.
 
@@ -108,7 +108,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | `scripts/evaluate.py` is run | purpose `evaluation` | Routing score | Test complaints and department descriptions | 1 for every 32 texts |
 | `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions, the different-wordings set and other real complaints | 1 for every 32 texts |
 | `scripts/build_common.py` is run | purpose `evaluation` | Rebuild the average complaint (`onecard/common.npy`) that grouping subtracts; already saved in the repo, so only needed to remake it | 320 real complaints the grouping test never uses | 1 for every 32 texts: 10 |
-| `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on the 50 generated test complaints | Those complaints and department descriptions | 1 for every 32 texts |
+| `scripts/evaluate_generated.py` is run | purpose `evaluation` | Score on 50 messages that are not from real people. Generated test complaints, written from the perspective of how real citizen complaints read. | Those complaints and department descriptions | 1 for every 32 texts |
 | `scripts/sample_data.py` is run | purposes `sample data`, `department`, `complaint` | Demo data | Sample complaints, then department descriptions | 1 for every 32 complaints, 1 for each department |
 | `scripts/check_drains.py` is run | purpose `drain check` | Check that drain complaints go to Drains and "no water" reports wait for the water department | Six generated drain complaints, the ten sample "no water" reports and the demo department descriptions | 1 |
 | `scripts/embed_corpus.py` is run (Mac, real data) | purpose `corpus embedding` | Vectors for the real corpus, cached so `score_by_language.py` reuses them | Real complaints from `data/real/sources.json`; it prints the calls needed first and stops at `--max-calls` | 1 for every 32 texts not yet cached |
@@ -157,10 +157,10 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **Fix:** Get masked complaint text from a state or city grievance portal, or a civic partner, under a data agreement, and score each language on it.
 
 **Limitation:** Marathi, Gujarati, Urdu, Odia and Malayalam are not in the grouping test.
-**What we did:** They are in the 50 generated test complaints, scored apart from the real scores (`results_generated.json`).
+**What we did:** They are in a set of 50 messages that are not from real people. Generated test complaints, written from the perspective of how real citizen complaints read. They are scored apart from the real scores (`results_generated.json`).
 **Fix:** Have native speakers write test complaints in each, and score them with `scripts/evaluate_grouping.py`.
 
-**Limitation:** The translations and the generated complaints were written by an AI tool (Claude), and no native speaker has checked them.
+**Limitation:** The translations and the generated complaints were written by an AI tool (Claude), and no native speaker has checked them. The generated ones are not from real people. Generated test complaints, written from the perspective of how real citizen complaints read.
 **What we did:** Both are labelled everywhere they appear, and translations of one text are expected to be easier than real reports, which we say next to the scores.
 **Fix:** Have one native speaker per language check them, and replace any line that does not read like a real complaint.
 
@@ -180,7 +180,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** The demo now has a Drains department whose wording leaves out the word "water", checked in tests with a stand-in for the model.
 **Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit again on the city's full list of departments.
 
-**Limitation:** The urgency rating is often wrong. On 280 generated, labelled test reports the rating matched the label for **54%** (152); calling everything routine gets 46% (`results_urgency.json`). By true level it got emergency 67% (47 of 70), urgent 88% (70 of 80) and routine 27% (35 of 130): most routine reports are rated urgent. The test reports are generated, not real, so this is not accuracy on real complaints. On the 160 reports in the demo database, which have no labels, it rated 8 emergency, 125 urgent and 27 routine; no accuracy can be claimed for those. The danger words and the 30 example sentences were written by an AI tool (Claude) and not checked by native speakers, and a danger word makes a report an emergency even in a sentence like "accident-prone road".
+**Limitation:** The urgency rating is often wrong, and it misses most urgent reports. Generated test complaints, written from the perspective of how real citizen complaints read. They are not from real people. They were generated because no labelled real urgency data was available. The 280 labelled ones were split by a fixed seed, stratified by level, into a dev half and a test half of 140 each. The two similarity limits were tuned on the dev half only (`scripts/tune_urgency.py`), and the test half was scored once: **64%** (89 of 140) matched the label, against 46% for calling everything routine and 51% for the earlier rule without limits (`results_urgency.json`). By true level on the test half: emergency 23 of 35, urgent **6 of 40**, routine 60 of 65. The gain comes from no longer calling routine reports urgent, and the price is that most urgent ones are now rated routine. This is not accuracy on real complaints. On the 160 reports in the demo database, which have no labels, it rated 7 emergency, 26 urgent and 127 routine; no accuracy can be claimed for those. The danger words and the 30 example sentences were written by an AI tool (Claude) and not checked by native speakers, and a danger word makes a report an emergency even in a sentence like "accident-prone road".
 **What we did:** Each report shows why it got its rating (the danger word, or which examples were closest and how close), and emergencies only change the order of the dashboard; nothing is hidden or closed.
 **Fix:** Have officers mark the right urgency on a few hundred real reports, score the rating on them, and have native speakers check the danger words.
 
@@ -188,7 +188,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** The warning needs all three at once, so one busy area or one language alone does not set it off.
 **Fix:** Replay a past year of a city's complaint log day by day and check which warnings would have fired.
 
-**Limitation:** The generated set is small and was written by an AI tool.
+**Limitation:** The generated set of 50 is small, was written by an AI tool and is not from real people. Generated test complaints, written from the perspective of how real citizen complaints read.
 **What we did:** We scored it on its own (`results_generated.json`): 93% of joined pairs belong together and 100% of matching pairs are found; 96% are closest to the right department, 72% are sent, and all of those are right.
 **Fix:** Score messages that people really wrote in these languages.
 
@@ -451,11 +451,11 @@ The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Te
 | Odia | not tested yet | 3, 100% |
 | Malayalam | not tested yet | 3, 100% |
 
-The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 96%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The generated column is from `results_generated.json`: the number of messages, then how many matching pairs in that language were joined (only 12 problems repeat, so this is a small check).
+The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 96%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The generated column is not from real people. Generated test complaints, written from the perspective of how real citizen complaints read. It comes from `results_generated.json`: the number of messages, then how many matching pairs in that language were joined (only 12 problems repeat, so this is a small check).
 
 ## Language coverage
 
-Where each of the ten languages stands today. "Real complaints" means text written by real people in that language. Generated rows (`data/generated/`, `source=generated`) are always labelled generated and never counted as real. Data sources were checked on 16 Dec 2026; the list is in `docs/data_sources.md`.
+Where each of the ten languages stands today. "Real complaints" means text written by real people in that language. Generated rows (`data/generated/`, `source=generated`) are not from real people, are always labelled generated and never counted as real. Generated test complaints, written from the perspective of how real citizen complaints read. Data sources were checked on 16 Dec 2026; the list is in `docs/data_sources.md`.
 
 - **Hindi:** no score on real Hindi complaints yet. Scored on AI translations of real complaints, and in the generated set (see the table above). Real Hindi tweets may be inside the Mendeley tweet sets on the Mac; counted when the loader runs there.
 - **Bengali:** no score on real Bengali complaints yet. Scored on AI translations, and in the generated set (see the table above). Real data found: BanglaPSG (CC BY 4.0), public-service complaints from **Bangladesh, not India**; to be downloaded and scored on the Mac.
@@ -565,7 +565,7 @@ The `citizen_nlu` rows do not line up between languages, so they are not used as
 
 **Generated test complaints, written from the perspective of how real citizen complaints read.** `data/generated/realistic_complaints.csv` holds 50 short, informal messages with typos and mixed words, in India's ten most spoken languages: Hindi 9 (3 of them typed in English letters), Marathi 7, Bengali 5, Telugu 5, Tamil 5 (2 typed in English letters), Kannada 5, Gujarati 4, Urdu 4, Odia 3 and Malayalam 3. No English. They are set in Bengaluru wards from the app, across the five departments. 12 problems are each reported 2 to 4 times in different languages, to test grouping across languages; two of those share a ward with a different problem.
 
-- They were written by an AI tool (Claude) and no native speaker has checked them. They are not real reports.
+- They were written by an AI tool (Claude) and no native speaker has checked them. They are not from real people.
 - Every row has `source=generated`. They are never added to the real data, its counts or the scores above.
 - Scored on their own (`results_generated.json`, `old` rule): 93% of joined pairs belong together and 100% of matching pairs are found; 96% of messages are closest to the right department, 72% are sent, and all of those are right. To rerun: `PYTHONPATH=. uv run --env-file .env python scripts/evaluate_generated.py`; the Results page shows it in its own section.
 

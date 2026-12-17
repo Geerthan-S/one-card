@@ -60,4 +60,4 @@ def test_results_page_shows_the_measured_speed(officer):
         con.execute("UPDATE complaints SET handle_ms=250")
     page = officer.get("/results").text
     assert "4.0 complaints handled per second" in page and "250.0 ms on average" in page
-    assert "Not measured yet:" in page  # urgency accuracy is not claimed
+    assert "Often wrong:" in page  # urgency accuracy is not claimed
