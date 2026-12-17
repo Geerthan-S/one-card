@@ -14,15 +14,16 @@ def unit(*x):
 
 ROWS = [("i_change_my_city", "Domlur", "Garbage", "bin not cleared", "Latin", unit(1, 0, 0)),
         ("i_change_my_city", "Hebbal", "Roads", "pothole on main road", "Latin", unit(0, 1, 0)),
-        ("killer_roads", "", "", "flyover half built", "Latin", unit(0, .8, .2))]
+        ("killer_roads", "", "", "flyover half built", "Latin", unit(0, .8, .2)),  # not from Bengaluru: stored, never shown
+        ("i_change_my_city", "NULL", "", "street dogs", "Latin", unit(0, 0, 1))]
 
 
 def check():
     core.archive_load(ROWS)
     assert core.archive_size() == 3
-    assert [r["text"] for r in core.archive_search(unit(0, 1, 0), limit=2)] == ["pothole on main road", "flyover half built"]
+    assert [r["text"] for r in core.archive_search(unit(0, 1, 0), limit=2)] == ["pothole on main road", "bin not cleared"]
     assert [r["area"] for r in core.archive_search(unit(0, 1, 0), area="Domlur")] == ["Domlur"]
-    assert [r["text"] for r in core.archive_search(unit(1, 0, 0), department="waiting")] == ["flyover half built"]
+    assert [r["text"] for r in core.archive_search(unit(1, 0, 0), department="waiting")] == ["street dogs"]
     with db.connect() as con:
         assert con.execute("SELECT COUNT(*) FROM complaints").fetchone()[0] == 0
 

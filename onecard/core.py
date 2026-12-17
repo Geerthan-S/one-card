@@ -909,6 +909,7 @@ def meaning_map(question_vector=None, limit=MEANING_MAP_REPORTS):
 # Past complaints: searched, never queued, grouped or mapped, so no other page reads them. In Postgres the search runs
 # inside the database (pgvector), so only the closest rows come back. scripts/load_archive.py fills the table.
 ARCHIVE_RESULTS = 20
+ARCHIVE_SHOWN = "area<>''"  # Bengaluru only: the tweets from elsewhere in India were loaded with no area
 
 
 def archive_load(rows):
@@ -932,14 +933,14 @@ def _pg_vector(vector):
 def archive_size():
     exists = "SELECT to_regclass('archive') IS NOT NULL" if db.postgres() else "SELECT COUNT(*) FROM sqlite_master WHERE name='archive'"
     with connect() as con:
-        return con.execute("SELECT COUNT(*) FROM archive").fetchone()[0] if con.execute(exists).fetchone()[0] else 0
+        return con.execute(f"SELECT COUNT(*) FROM archive WHERE {ARCHIVE_SHOWN}").fetchone()[0] if con.execute(exists).fetchone()[0] else 0
 
 
 def archive_search(vector, department="", area="", limit=ARCHIVE_RESULTS):
-    """Past complaints closest in meaning to a question vector. No model call."""
+    """Past Bengaluru complaints closest in meaning to a question vector. No model call."""
     if not archive_size():
         return []
-    where, args = ["1=1"], []
+    where, args = [ARCHIVE_SHOWN], []
     if department:
         where.append("department=?")
         args.append("" if department == "waiting" else department)
