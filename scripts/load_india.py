@@ -124,23 +124,25 @@ def save(rows, calls=()):
     update = "ON CONFLICT(ref) DO UPDATE SET grp=excluded.grp, vector=COALESCE(excluded.vector, india_reports.vector)"
     # Half precision keeps four digits, plenty for the 0.80 limit, in half the space.
     values = [tuple(None if r[c] is None else np.asarray(r[c], np.float16).tobytes() if c == "vector" else r[c] for c in COLUMNS) for r in rows]
-    with db.connect(write=True) as con:
-        before = con.execute("SELECT COUNT(*) FROM india_reports").fetchone()[0]
+    with db.connect(write=not db.postgres()) as con:
         if db.postgres():
             con.execute("CREATE TEMP TABLE incoming (LIKE india_reports INCLUDING DEFAULTS) ON COMMIT DROP")
             con.execute("ALTER TABLE incoming ALTER COLUMN id DROP NOT NULL, ALTER COLUMN id DROP DEFAULT")
             with con.con.cursor() as cur, cur.copy(f"COPY incoming({names}) FROM STDIN") as copy:
                 for v in values:
                     copy.write_row(v)
+            con.execute("SELECT pg_advisory_xact_lock(1)")  # the writers' lock, only now: the upload takes minutes and must not hold up new reports
+        before = con.execute("SELECT COUNT(*) FROM india_reports").fetchone()[0]
+        if db.postgres():
             con.execute(f"INSERT INTO india_reports({names}) SELECT {names} FROM incoming {update}")
         else:
             con.executemany(f"INSERT INTO india_reports({names}) VALUES({','.join('?' * len(COLUMNS))}) {update}", values)
         after = con.execute("SELECT COUNT(*) FROM india_reports").fetchone()[0]
-        copied = 0
-        for c in calls:
-            if not con.execute("SELECT 1 FROM model_calls WHERE created=? AND purpose=? AND texts=? AND ms=?", c[:4]).fetchone():
-                con.execute("INSERT INTO model_calls(created, purpose, texts, ms, result) VALUES(?,?,?,?,?)", c)
-                copied += 1
+        have = {tuple(r) for r in con.execute("SELECT created, purpose, texts, ms FROM model_calls WHERE purpose=?", (PURPOSE,))}
+        fresh = [c for c in calls if tuple(c[:4]) not in have]
+        if fresh:
+            con.executemany("INSERT INTO model_calls(created, purpose, texts, ms, result) VALUES(?,?,?,?,?)", fresh)
+        copied = len(fresh)
         if after > before or copied:  # the audit trail; card 0 is no card, so no card page shows it
             con.execute("INSERT INTO case_events(card_id, created, officer, kind, text) VALUES(0,?,?,?,?)",
                         (db.now(), "scripts/load_india.py", "load", f"{after - before} India reports added, {copied} Param 2 calls"))
