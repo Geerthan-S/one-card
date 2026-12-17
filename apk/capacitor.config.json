@@ -1,0 +1,10 @@
+{
+  "appId": "com.onecard.app",
+  "appName": "One Card",
+  "webDir": "www",
+  "server": {
+    "url": "https://one-card-inky.vercel.app/app",
+    "cleartext": false,
+    "allowNavigation": ["www.google.com", "recaptcha.google.com", "*.firebaseapp.com", "*.web.app"]
+  }
+}

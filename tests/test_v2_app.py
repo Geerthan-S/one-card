@@ -262,3 +262,12 @@ def test_app_home_needs_a_session_and_counts_my_complaints(anon):
     assert "Hello, Asha Test" in page and "You have not filed a complaint yet." in page
     send(anon)
     assert "You filed 1 complaint; 1 is not resolved yet." in anon.get("/app").text
+
+
+def test_landing_says_it_is_a_web_app_and_the_apk_is_optional(anon):
+    page = anon.get("/").text
+    assert "One Card is a web application." in page and "nothing to install" in page
+    assert 'href="/app">Open the web app</a>' in page and 'href="/console">Admin console</a>' in page
+    apk = page.index("Download the Android app (APK)")
+    assert apk > page.index("Open the web app")  # the web app comes first
+    assert "releases/latest/download/one-card.apk" in page and "allow installs from this source" in page

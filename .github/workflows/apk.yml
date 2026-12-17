@@ -1,0 +1,87 @@
+# Builds the One Card Android APK: a thin Capacitor wrapper that opens the live web app at /app.
+# Debug signing only, no keys and no secrets.
+# - Publishing a GitHub Release builds the APK and attaches it to that release as one-card.apk.
+# - Actions > Android APK > Run workflow builds it and keeps it as a run artifact for 30 days.
+name: Android APK
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Page the app opens (https address). Empty: the one in apk/capacitor.config.json"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # only used to attach the APK to the release that started this run
+    defaults:
+      run:
+        working-directory: apk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Use a different page address (optional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.site_url != '' }}
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          case "$SITE_URL" in https://*) ;; *) echo "site_url must start with https://"; exit 1;; esac
+          jq --arg u "$SITE_URL" '.server.url = $u' capacitor.config.json > c.json && mv c.json capacitor.config.json
+
+      - name: Show the page the app will open
+        run: jq -r '.server.url' capacitor.config.json
+
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Add the Android project
+        run: npx cap add android
+
+      - name: Allow location (the web page still asks, and Android asks the user)
+        run: |
+          m=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />#' "$m"
+          grep -q ACCESS_FINE_LOCATION "$m" || { echo "location permission was not added"; exit 1; }
+
+      - name: Copy config into the Android project
+        run: npx cap sync android
+
+      - name: Build the APK
+        working-directory: apk/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Rename the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk one-card.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: one-card-apk
+          path: apk/one-card.apk
+          retention-days: 30
+
+      - name: Attach the APK to the release
+        if: ${{ github.event_name == 'release' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" one-card.apk --clobber --repo "$GITHUB_REPOSITORY"

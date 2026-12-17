@@ -5,10 +5,15 @@
 <section class="hero grain"><span class="eyebrow">Civic complaints, in every Indian language</span>
 <h1>One problem, one card, handled once.</h1>
 <p class="lede">Report a civic problem in your own language. One Card puts every report of the same problem on one card, so it is handled once.</p>
+<div class="webapp"><p><strong>One Card is a web application.</strong> It runs in the browser on any phone or computer, with nothing to install: <a href="https://one-card-inky.vercel.app">one-card-inky.vercel.app</a></p>
+<p class="open"><a class="button" href="/app">Open the web app</a> <a class="button quiet" href="/console">Admin console</a></p></div>
 <div class="doors">
 <a class="door" href="/app/report"><strong>Citizen app</strong><span>Report a problem, add your voice, track your complaints. Sign in with your phone.</span><em>Open the citizen app</em></a>
 <a class="door" href="/console"><strong>Admin console</strong><span>For municipal admins: cards, map, departments. Username and password.</span><em>Open the console</em></a>
-</div></section>
+</div>
+<div class="apk"><span class="eyebrow">Optional</span>
+<p><a class="more" href="https://github.com/Geerthan-S/one-card/releases/latest/download/one-card.apk">Download the Android app (APK)</a></p>
+<p><small>The Android app only opens this same web app, so you do not need it. To install it, open the downloaded file on your phone. When Android asks, allow installs from this source (your browser or Files app) once, then tap Install.</small></p></div></section>
 <section class="band grain"><div class="facts">
 <div class="fact tan"><span class="eyebrow">The model</span><h2>Param 2 Embedding is the only model this site uses.</h2><a class="more" href="/ledger">Every call is listed</a></div>
 <div class="fact olive"><span class="eyebrow">The results</span><h2>How well it groups and routes, with its limits.</h2><a class="more" href="/results">Read the results</a></div>
@@ -25,6 +30,9 @@
   .door strong { font: 650 1.45rem/1.2 var(--oc-display); color: var(--oc-ink) }
   .door em { margin-top: auto; font-style: normal; font-weight: 600; color: var(--oc-blue); text-decoration: underline; text-underline-offset: .2em } .door em::after { content: " →" }
   .door:first-child { background: var(--oc-blue); border-color: var(--oc-blue) } .door:first-child strong, .door:first-child span, .door:first-child em { color: #fff }
+  .webapp { margin-top: 1.4rem; padding: 1rem 1.2rem; background: var(--oc-blue-tint); border: 1px solid var(--oc-blue-line); border-radius: var(--oc-r3) } .webapp p { margin: 0 }
+  .webapp .open { display: flex; flex-wrap: wrap; gap: .6rem } .webapp .open .button { min-height: 48px }
+  .apk { margin-top: 1.4rem; max-width: 46rem } .apk p { margin: .3rem 0 }
   .band { margin-top: 1.5rem; padding: 1.5rem; background-color: var(--oc-band); border-radius: var(--oc-r4) }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem }
   .fact { padding: 1.3rem 1.4rem; border-radius: var(--oc-r3) } .fact h2 { margin: 0 0 .8rem; font-size: 1.2rem }

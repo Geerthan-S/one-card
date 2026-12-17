@@ -1,5 +1,11 @@
 # One Card
 
+**One Card is a web application. It runs in the browser on any phone or computer, with nothing to install.**
+
+- **Open the web app:** [one-card-inky.vercel.app/app](https://one-card-inky.vercel.app/app) (citizen app: report, add your voice, track)
+- **Admin console:** [one-card-inky.vercel.app/console](https://one-card-inky.vercel.app/console) (username and password)
+- Optional: [Download the Android app (APK)](https://github.com/Geerthan-S/one-card/releases/latest/download/one-card.apk). It only opens the same web app. To install, open the file on the phone and, when Android asks, allow installs from this source (your browser or Files app) once. How it is built: [docs/release.md](docs/release.md).
+
 **When ten people report the same water cut in six Indian languages, the office sees ten problems. One Card shows one.**
 
 One Card takes citizen complaints in any Indian language and does three things with one Param 2 Embedding call per complaint:
