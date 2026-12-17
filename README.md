@@ -23,7 +23,7 @@ The two grouping rows are for the `old` grouping rule, which the app runs. The `
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
 - **Warn early.** A problem that suddenly gets reports in two or more scripts raises an early warning across areas.
-- **Put emergencies first.** Each report is rated routine, urgent or emergency, from a danger-word list in India's ten most spoken languages and from Param 2 comparing the report with 30 example sentences, reusing the report's own vector, so it adds no call. How often the rating is right is not measured yet.
+- **Put emergencies first.** Each report is rated routine, urgent or emergency, from a danger-word list in India's ten most spoken languages and from Param 2 comparing the report with 30 example sentences, reusing the report's own vector, so it adds no call. On 280 generated, labelled test reports the rating matched the label for **54%** (152); calling everything routine gets 46% (`results_urgency.json`). The danger words were written by an AI tool and not checked by native speakers.
 - **Heat map of where each issue is worst; click an area for its real count.** On the officer Map page, pick an issue (the same problem grouped across wards from the vectors already stored, so no extra call) or see all issues together; areas glow hotter with more open reports, and an emergency-rated report counts three times. Counts show only when an officer clicks or taps an area, and come straight from the database. Filters by department and urgency.
 - **Show its own speed.** The dashboard and the Results page show complaints handled per second, timed by the app on every report.
 - **Ask in any language.** An officer types a question in their own words, like "kachra nahi utha", and gets the matching reports whatever language or script they came in, with one Param 2 call. A meaning map shows every report placed by meaning, with no model call.
@@ -134,7 +134,7 @@ Only what this project measured or saw while building it. Where we did not measu
 - **Unrelated civic complaints already look about 60% alike.** So raw vectors need a high joining limit (0.80, the `old` rule), which misses some differently worded reports. Subtracting the average complaint (`onecard/common.npy`, from 320 real complaints the test never uses) lets a limit of 0.42 (the `new` rule) find 91% on a small set of 18 texts, where `old` finds 30%. The cost: when 20 similar complaints share one area, only 65% of joined pairs belong together. Two different problems on one street are the hard case, and officers can split cards.
 - **Compare with every report on a card, not with the card's average vector.** With the average vector, big mixed cards looked similar to everything and pulled in 16 unrelated complaints on sample data. Comparing with the card's reports one by one and averaging the scores fixed it.
 - **Speed.** During the build, a call took about 0.75 seconds (our run notes, used to plan the scoring runs, not a benchmark), and batches of up to 32 texts worked. The app now times every report and every call itself and shows complaints handled per second on the dashboard and the Results page. How time grows with batch size: not measured.
-- **Not measured yet:** scores on complaints people wrote in Indian languages, how often the urgency rating is right, and how department wording changes routing (the drains check, `scripts/check_drains.py`, has not been run with Param 2).
+- **Not measured yet:** scores on complaints people wrote in Indian languages, how often the urgency rating is right on real reports, and how department wording changes routing (the drains check, `scripts/check_drains.py`, has not been run with Param 2).
 
 ## Speed counter
 
@@ -180,7 +180,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** The demo now has a Drains department whose wording leaves out the word "water", checked in tests with a stand-in for the model.
 **Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit again on the city's full list of departments.
 
-**Limitation:** How often the urgency rating is right is not measured. The danger words and the 30 example sentences were written by an AI tool (Claude), and a danger word makes a report an emergency even in a sentence like "accident-prone road".
+**Limitation:** The urgency rating is often wrong. On 280 generated, labelled test reports the rating matched the label for **54%** (152); calling everything routine gets 46% (`results_urgency.json`). By true level it got emergency 67% (47 of 70), urgent 88% (70 of 80) and routine 27% (35 of 130): most routine reports are rated urgent. The test reports are generated, not real, so this is not accuracy on real complaints. On the 160 reports in the demo database, which have no labels, it rated 8 emergency, 125 urgent and 27 routine; no accuracy can be claimed for those. The danger words and the 30 example sentences were written by an AI tool (Claude) and not checked by native speakers, and a danger word makes a report an emergency even in a sentence like "accident-prone road".
 **What we did:** Each report shows why it got its rating (the danger word, or which examples were closest and how close), and emergencies only change the order of the dashboard; nothing is hidden or closed.
 **Fix:** Have officers mark the right urgency on a few hundred real reports, score the rating on them, and have native speakers check the danger words.
 
@@ -472,7 +472,7 @@ Why the gap: most city and state grievance portals publish counts and categories
 
 ## Languages tested
 
-**The 22 scheduled languages and English.** This test checks whether Param 2 matches the same sentence across all of them: each sentence should find its own English and Hindi translation among the others (top-1). It uses only real sentences that people translated by hand, from public sets: **IN22-Gen** (AI4Bharat, CC BY 4.0, all 22) and, where IN22 is not downloaded, **FLORES-200** (Meta AI, CC BY-SA 4.0, 19 of the 22: no Bodo, Dogri or Konkani). They are general text, not civic complaints. **Nothing in this test was written by an AI tool**, and no generated sentences are used: real public data exists for all 22, so none was needed.
+**The 22 scheduled languages and English.** This is a translation-matching check: the same sentence translated into each language should find its English original (and its Hindi translation) among the others (top-1). It does not prove that complaint routing works in these languages. Routing on real complaints was measured on 306 Bengaluru complaints, nearly all in English (`results.json`). It uses only real sentences that people translated by hand, from public sets: **IN22-Gen** (AI4Bharat, CC BY 4.0, all 22) and, where IN22 is not downloaded, **FLORES-200** (Meta AI, CC BY-SA 4.0, 19 of the 22: no Bodo, Dogri or Konkani). They are general text, not civic complaints. **Nothing in this test was written by an AI tool**, and no generated sentences are used: real public data exists for all 22, so none was needed.
 
 India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (the limit of the grouping rule in use, compared the same way the app compares), so the app would put them on one card. The limit was not changed for this test.
 
@@ -508,7 +508,7 @@ Tested in 19 of the 22 scheduled languages.
 | Konkani | waiting for data | | | | IN22-Gen (to download on the Mac) |
 <!-- languages-tested:end -->
 
-Where Param 2 is weaker: the closest match is right almost everywhere (Santali 96%), but a sentence and its English translation often score below the joining limit in Santali (38% above it), Sindhi (68%), Kashmiri (75%) and Manipuri (78%), so those would more often start separate cards.
+Where Param 2 is weaker: the closest match is right almost everywhere (Santali 96%), but in some languages the same text often falls below the 0.80 joining limit. Only 38% of Santali sentences, 68% of Sindhi, 75% of Kashmiri and 78% of Manipuri score at or above it against their English translation, so reports of the same complaint in these languages may start separate cards.
 
 ## Put it online (Vercel)
 

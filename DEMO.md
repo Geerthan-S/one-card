@@ -14,6 +14,8 @@ Before recording: fresh sample data (see README), logged in as officer in one wi
 | 1:40 | Results page | "Word matching finds 4% of these matches. Param 2 finds 99%. The page also says what to be careful about." |
 | 1:55 | Model calls page | "One model, Param 2 Embedding. Every call is listed here." |
 
+For the live demo use Hindi, Tamil or Kannada reports, and avoid Santali or Sindhi for the grouping part.
+
 Reports to paste:
 
 1. எங்க தெருவுல மூணு நாளா தண்ணி வரல

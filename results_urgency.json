@@ -1,0 +1,98 @@
+{
+ "data": "bharatgen-grievance-router/data/testset/testset.csv, rows with an urgency label; all marked synthetic (generated), not checked by native speakers",
+ "rule": "onecard.urgency.judge, the same rule the app uses",
+ "all": {
+  "right": 152,
+  "of": 280,
+  "accuracy": 0.543
+ },
+ "always_routine_baseline": 0.464,
+ "by_true_level": {
+  "routine": {
+   "right": 35,
+   "of": 130,
+   "accuracy": 0.269
+  },
+  "urgent": {
+   "right": 70,
+   "of": 80,
+   "accuracy": 0.875
+  },
+  "emergency": {
+   "right": 47,
+   "of": 70,
+   "accuracy": 0.671
+  }
+ },
+ "by_language": {
+  "bn": {
+   "right": 22,
+   "of": 45,
+   "accuracy": 0.489
+  },
+  "en": {
+   "right": 25,
+   "of": 45,
+   "accuracy": 0.556
+  },
+  "hi": {
+   "right": 32,
+   "of": 57,
+   "accuracy": 0.561
+  },
+  "or": {
+   "right": 10,
+   "of": 15,
+   "accuracy": 0.667
+  },
+  "pa": {
+   "right": 11,
+   "of": 15,
+   "accuracy": 0.733
+  },
+  "ta": {
+   "right": 32,
+   "of": 60,
+   "accuracy": 0.533
+  },
+  "te": {
+   "right": 20,
+   "of": 43,
+   "accuracy": 0.465
+  }
+ },
+ "decided_by_danger_word": {
+  "right": 9,
+  "of": 9,
+  "accuracy": 1.0
+ },
+ "decided_by_examples": {
+  "right": 143,
+  "of": 271,
+  "accuracy": 0.528
+ },
+ "confusion_true_then_rated": {
+  "routine": {
+   "urgent": 86,
+   "routine": 35,
+   "emergency": 9
+  },
+  "urgent": {
+   "urgent": 70,
+   "emergency": 7,
+   "routine": 3
+  },
+  "emergency": {
+   "urgent": 22,
+   "emergency": 47,
+   "routine": 1
+  }
+ },
+ "demo_database_unlabelled": {
+  "data": "copy of demo.sqlite3, rated with scripts/rate_urgency.py; no labels, so no accuracy",
+  "reports": 160,
+  "emergency": 8,
+  "urgent": 125,
+  "routine": 27
+ }
+}
