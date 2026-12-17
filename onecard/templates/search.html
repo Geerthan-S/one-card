@@ -30,7 +30,7 @@
 <script>
 (() => {
   const data = {{ picture|tojson }}, found = new Set({{ neighbours|tojson }});
-  const colours = ["#0f766e", "#0369a1", "#be185d", "#7c3aed", "#15803d", "#c2410c", "#0891b2", "#4338ca", "#a21caf", "#475569"];
+  const colours = ["#0b5c5e", "#0369a1", "#be185d", "#7c3aed", "#15803d", "#c2410c", "#0891b2", "#4338ca", "#a21caf", "#475569"];
   const scripts = [...new Set(data.points.map(p => p.script))].sort();
   const colour = s => colours[scripts.indexOf(s) % colours.length];
   const W = 1000, H = 560, pad = 24, ns = "http://www.w3.org/2000/svg";
