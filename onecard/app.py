@@ -15,7 +15,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import auth, citizen, core, db, embed, guard
+from onecard import auth, citizen, core, db, demo, embed, guard
 from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
 
@@ -59,6 +59,8 @@ templates.env.globals["csrf"] = lambda request: auth.csrf_token(request.state.cs
 citizen.page = page
 citizen.secure_cookies = lambda request: secure_cookies(request)
 app.include_router(citizen.router)
+demo.page = page
+app.include_router(demo.router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -73,7 +75,8 @@ async def bad_address(request: Request, error: RequestValidationError):
 # Who may open what. Fails closed: a path not listed here is for logged-in officers only.
 PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track",
                 "/console/login", "/console/logout", "/app/logout",
-                "/report", "/track", "/login", "/map", "/search", "/departments"}  # old addresses: they only redirect
+                "/report", "/track", "/login", "/map", "/search", "/departments",
+                "/demo", "/demo/", "/demo/post", "/demo/feed"}  # the social media demo: public, simulated  # old addresses: they only redirect
 PUBLIC_PREFIXES = ("/static/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
 CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine"}
 

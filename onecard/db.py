@@ -45,6 +45,10 @@ CREATE TABLE IF NOT EXISTS security_events(id {key}, created TEXT NOT NULL DEFAU
   officer TEXT, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS photos(complaint_id INTEGER PRIMARY KEY REFERENCES complaints(id) ON DELETE CASCADE,
   mime TEXT NOT NULL, data {blob} NOT NULL);
+CREATE TABLE IF NOT EXISTS demo_posts(id {key}, created TEXT NOT NULL DEFAULT {now}, handle TEXT NOT NULL,
+  text TEXT NOT NULL, norm TEXT NOT NULL, verdict TEXT NOT NULL, checks TEXT NOT NULL, reply TEXT,
+  complaint_id INTEGER REFERENCES complaints(id) ON DELETE SET NULL, card_id INTEGER, number TEXT);
+CREATE INDEX IF NOT EXISTS demo_posts_handle ON demo_posts(handle, created);
 """
 # Times are stored as UTC text "YYYY-MM-DD HH:MM:SS" in both databases, so text comparisons and ago() agree.
 SQLITE = {"key": "INTEGER PRIMARY KEY", "blob": "BLOB", "now": "CURRENT_TIMESTAMP", "float": "REAL",
