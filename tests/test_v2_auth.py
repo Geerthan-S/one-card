@@ -1,4 +1,4 @@
-"""v2 sign-in: the citizen form (name, number, the location they allow; no code), admin username + password,
+"""v2 sign-in: the citizen form (name, number, the location they allow; no code), one-click admin login,
 sessions, rate limits, CSRF, failing closed."""
 import pytest
 
@@ -16,7 +16,6 @@ SETTINGS = {"OFFICER_USERNAME": "officer", "OFFICER_PASSWORD": PASSWORD, "SESSIO
 def anon(tmp_path, monkeypatch):
     for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), **SETTINGS}.items():
         monkeypatch.setenv(k, v)
-    auth._failures.clear()
     with Client(app, follow_redirects=False) as c:
         yield c
 
@@ -115,21 +114,22 @@ def test_login_refuses_to_start_without_the_session_secret(anon, monkeypatch):
     assert citizens() == []
 
 
-# Admin login: username and password only
+# Admin login: one click while judges test
 
 
 def test_admin_login(anon):
-    r = anon.post("/console/login", data={"username": "officer", "password": PASSWORD, "next": "/console/map"})
+    r = anon.post("/console/login", data={"next": "/console/map"})
     assert r.status_code == 303 and anon.get("/console/map").status_code == 200
 
 
-def test_admin_sees_full_citizen_number_on_the_complaint_page_and_masked_in_lists(anon, monkeypatch):
+def test_the_console_never_shows_a_full_citizen_number(anon, monkeypatch):
     from onecard import core, embed
     monkeypatch.setattr(embed, "request_vectors", lambda texts, key: [[1.0, 0.0] for _ in texts])
     citizen = helpers.sign_in_citizen(anon, phone="+919876543210")
     card, _ = core.file_complaint("no water here", "Domlur", citizen)
     helpers.sign_in_officer(anon)
-    assert "+919876543210" in anon.get(f"/console/cards/{card}").text
+    page = anon.get(f"/console/cards/{card}").text
+    assert "+91 98xxxxxx10" in page and "9876543210" not in page
     assert "9876543210" not in anon.get("/console").text
 
 

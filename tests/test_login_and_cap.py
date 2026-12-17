@@ -25,16 +25,13 @@ def anon(tmp_path, monkeypatch):
     monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
-    auth._failures.clear()
     with TestClient(app, follow_redirects=False) as c:
         yield c
 
 
-def log_in(client, password=PASSWORD, username="officer", next="/console"):
-    """The admin login: username and password."""
-    return client.post(
-        "/console/login", data={"username": username, "password": password, "next": next}
-    )
+def log_in(client, next="/console"):
+    """The admin login: one button, no password while judges test."""
+    return client.post("/console/login", data={"next": next})
 
 
 # Officer login
@@ -109,22 +106,15 @@ def test_logout_ends_the_officer_session(anon):
     assert auth.officer_from_cookie(cookie) is None  # the old cookie is dead on the server too
 
 
-def test_wrong_password_or_name_is_refused(anon):
-    for name, password in [
-        ("officer", "wrong-password-xx"),
-        ("someone", PASSWORD),
-        ("officer", ""),
-    ]:
-        r = log_in(anon, password=password, username=name)
-        assert r.status_code in (401, 422) and auth.COOKIE not in r.headers.get(
-            "set-cookie", ""
-        )
-    assert anon.get("/console/map").status_code == 303
+def test_login_page_is_one_button_with_the_testing_note(anon):
+    page = anon.get("/console/login").text
+    assert "Login as admin" in page and "For testing and judging only" in page
+    assert 'name="username"' not in page and 'type="password"' not in page
 
 
 def test_login_is_locked_when_not_set_up(anon, monkeypatch):
     monkeypatch.setenv("OFFICER_PASSWORD", "short")
-    r = log_in(anon, password="short")
+    r = log_in(anon)
     assert r.status_code == 503 and "OFFICER_PASSWORD" in r.text
     assert anon.get("/console/login").status_code == 503
     monkeypatch.setenv("OFFICER_PASSWORD", PASSWORD)
@@ -149,12 +139,6 @@ def test_forged_old_or_stale_cookies_do_not_work(anon, monkeypatch):
     assert not opens(good)
 
 
-def test_too_many_wrong_passwords_wait(anon):
-    for _ in range(auth.FAIL_LIMIT):
-        assert log_in(anon, password="wrong-password-xx").status_code == 401
-    assert log_in(anon).status_code == 429
-
-
 @pytest.mark.parametrize(
     "target", ["https://evil.example", "//evil.example", "/\\evil.example", "evil"]
 )
@@ -165,7 +149,7 @@ def test_login_never_sends_officers_to_another_site(anon, target):
 def test_login_from_another_site_is_refused(anon):
     r = anon.post(
         "/console/login",
-        data={"username": "officer", "password": PASSWORD},
+        data={"next": "/console"},
         headers={"origin": "https://evil.example"},
     )
     assert r.status_code == 403

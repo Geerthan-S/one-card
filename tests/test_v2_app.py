@@ -26,7 +26,6 @@ def anon(tmp_path, monkeypatch):
     monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
-    auth._failures.clear()
     with Client(app, follow_redirects=False) as c:
         yield c
 

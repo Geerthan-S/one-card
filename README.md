@@ -37,7 +37,7 @@ Full results, the per-language tables and the 22-language check: [docs/results.m
 The live site is at https://one-card-inky.vercel.app. The front page (`/`) has two doors:
 
 - **Citizen app** (`/app`, mobile first): the citizen enters a name and a mobile number (any country, 10 digits alone means India), is asked to share the location, which is saved with those details if allowed, and goes straight in. There is no SMS code, so the number is not verified: typing one never opens an earlier account, and a citizen's complaints open in full only on the phone they were filed from, until logging out. `/app/report` files a complaint in any language with an optional photo and location (GPS with a draggable pin, or a pin or ward chosen by hand). Before it is sent, the app checks whether an open card nearby already has the same problem ("Someone already reported this": **Add my voice** or **File separately**). `/app/mine` lists what the citizen filed or backed; `/app/c/<tracking number>` shows the status and a timeline in India time, replies from the office, and **Reopen** (once, within 7 days of Resolved). Anyone with a tracking number sees the status only (`/app/track`); only the person who filed it sees their words, location and photo. `/app/privacy` says what is kept and why.
-- **Admin console** (`/console`): username and password. Command centre, cards, the map, departments and **Ask in any language**. On a card an admin can assign it, keep internal notes, write replies citizens see, and see who did what and when.
+- **Admin console** (`/console`): one click on **Login as admin**, with no username or password while judges test. This is not secure: anyone can open it. Real use needs a login for each admin. Command centre, cards, the map, departments and **Ask in any language**. On a card an admin can assign it, keep internal notes, write replies citizens see, and see who did what and when.
 
 **Results** (`/results`) and **Model calls** (`/ledger`, also at `/model-calls`) stay open to everyone. Old addresses (`/report`, `/track`, `/sent/…`, `/login`, `/map`, `/cards/…`, `/search`, `/departments`) redirect permanently to their new place.
 
@@ -61,7 +61,7 @@ Open http://127.0.0.1:8000/ for the two doors: the citizen app and the admin con
 | Setting | What it does |
 |---|---|
 | `PARAM_API_KEY` | Param 2 key |
-| `OFFICER_USERNAME`, `OFFICER_PASSWORD` | Admin console login. The password must be 12 or more characters. |
+| `OFFICER_USERNAME`, `OFFICER_PASSWORD` | Still needed: they name the admin and sign console cookies, though the login page does not ask for them while judges test. The password must be 12 or more characters. |
 | `SESSION_SECRET` | 32 or more random characters that sign every cookie and form token |
 | `PARAM_DAILY_CAP` | Most Param 2 calls per day, default 1000, `off` for none |
 | `CARTO_API_KEY` | CARTO Basemaps key for the map. Without it the tiles show a watermark |
@@ -69,7 +69,7 @@ Open http://127.0.0.1:8000/ for the two doors: the citizen app and the admin con
 | `SAMPLE_DATA` | `1` shows the sample-data banner |
 | `GROUPING_RULE` | `old` (default, used everywhere) or `new`; see [docs/results.md](docs/results.md#grouping-rule) |
 
-Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in to the console; without `SESSION_SECRET` no citizen can sign in. The login pages then show which settings are missing, and nobody gets in: there is no demo mode or bypass. Hosting on Vercel with Neon, or on Railway: [docs/deploy.md](docs/deploy.md). Demo data and scoring scripts: [evaluation/README.md](evaluation/README.md).
+Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in to the console; without `SESSION_SECRET` no citizen can sign in. The login pages then show which settings are missing, and nobody gets in: once they are set, the console opens with one click (testing only). Hosting on Vercel with Neon, or on Railway: [docs/deploy.md](docs/deploy.md). Demo data and scoring scripts: [evaluation/README.md](evaluation/README.md).
 
 ## Model calls (complete list)
 
@@ -117,7 +117,7 @@ Opening the map loads map pictures from CARTO (basemaps.cartocdn.com), drawn fro
 - **Purpose.** Complaint text is used only to handle the grievance: group it, send it to a department, rate its urgency, and let officers search it.
 - **Masked today.** Phone numbers, email addresses and @handles are removed before the text is sent to Param 2 or saved (`core.mask`). Notes on citizen flags are masked the same way.
 - **Not masked yet.** Names and house numbers inside a report. This is the next privacy fix.
-- **Citizen accounts.** The phone number (as typed, not verified), the name, and the location the citizen allowed at sign-in are kept on the citizen's record; each complaint keeps its own location and an optional photo, re-saved without its hidden details (GPS, camera, time). Admins see a citizen's phone number only on the card page of that citizen's complaint. Phone numbers, names, locations and tokens are never written to logs. Sessions are kept in the database as a hash only, so signing out ends them.
+- **Citizen accounts.** The phone number (as typed, not verified), the name, and the location the citizen allowed at sign-in are kept on the citizen's record; each complaint keeps its own location and an optional photo, re-saved without its hidden details (GPS, camera, time). While the console is open to everyone for testing, it shows citizens' phone numbers with most digits hidden. Phone numbers, names, locations and tokens are never written to logs. Sessions are kept in the database as a hash only, so signing out ends them.
 - **Where it is stored.** The masked text, its Param 2 vector, the area, the urgency and the tracking number are kept in the app's database: Postgres (Neon) on the live site, a SQLite file on a local machine. Vectors of repeated texts are cached under a SHA-256 hash of the text. A sender's network address is kept only as a keyed hash, for at most a day, to limit how often one sender can post. The text is sent to BharatGen's Param 2 API to make the vector.
 - **How long it is kept.** No retention period is set yet. It is to be agreed with the department that runs a pilot, and old reports deleted after it.
 - **The law.** India's Digital Personal Data Protection Act, 2023 applies to this text. The DPDP Rules 2025 were notified on 14 November 2025, with their duties phased in over 18 months, to about May 2027. Before a pilot, the department and the team would review One Card against the Act and the Rules: purpose, data minimisation, retention, security safeguards, and a notice on the form.

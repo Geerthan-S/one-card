@@ -32,12 +32,6 @@ def client_address(request):
     return request.client.host if request.client else "unknown"
 
 
-def forget(request, kind):
-    """A correct login clears this sender's tries, so it never counts toward the lockout."""
-    with db.connect(write=True) as con:
-        con.execute("DELETE FROM attempts WHERE sender=?", (f"{kind} {sign(client_address(request))}",))
-
-
 def too_many(request, kind, limit, minutes=10):
     """Counts this try. The address is stored only as a keyed hash, for at most a day."""
     return too_many_key(f"{kind} {sign(client_address(request))}", limit, minutes)

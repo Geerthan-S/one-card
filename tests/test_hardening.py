@@ -17,21 +17,20 @@ def client(tmp_path, monkeypatch):
     for k in ("PARAM_DAILY_CAP", "VERCEL", "RAILWAY_ENVIRONMENT", "DATABASE_URL", "OFFICER_USERNAME"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
-    auth._failures.clear()
     db.init()
     with TestClient(app) as c:
         yield c
 
 
-def log_in(c, password=PASSWORD, **headers):
-    """The officer login."""
+def log_in(c, **headers):
+    """The admin login."""
     set_officer()
-    return c.post("/console/login", data={"username": "officer", "password": password}, headers=headers, follow_redirects=False)
+    return c.post("/console/login", headers=headers, follow_redirects=False)
 
 
-def test_a_faked_forwarded_address_does_not_reset_the_login_lockout(client):
-    for i in range(auth.FAIL_LIMIT):
-        assert log_in(client, "wrong-password-xx", **{"x-forwarded-for": f"10.0.0.{i}"}).status_code == 401
+def test_a_faked_forwarded_address_does_not_reset_the_login_limit(client):
+    for i in range(60):
+        assert log_in(client, **{"x-forwarded-for": f"10.0.0.{i}"}).status_code == 303
     assert log_in(client, **{"x-forwarded-for": "10.9.9.9", "x-real-ip": "10.9.9.8"}).status_code == 429
 
 
@@ -43,11 +42,6 @@ def test_on_vercel_the_address_is_the_one_vercel_sets(monkeypatch):
     assert guard.client_address(Request) == "3.3.3.3"
     Request.headers = {"x-forwarded-for": "1.1.1.1, 2.2.2.2"}
     assert guard.client_address(Request) == "2.2.2.2"
-
-
-def test_correct_logins_do_not_count(client):
-    for _ in range(30):
-        assert log_in(client).status_code == 303
 
 
 def test_long_report_with_line_breaks(client):

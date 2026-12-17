@@ -20,7 +20,6 @@ def officer(tmp_path, monkeypatch):
     monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
-    auth._failures.clear()
     with TestClient(app) as c:
         sign_in_officer(c)
         sign_in_citizen(c)

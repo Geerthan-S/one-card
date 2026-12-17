@@ -95,9 +95,7 @@ with sync_playwright() as p:
                 quality=70,
             )
         page.goto("http://127.0.0.1:8765/console/login")
-        page.fill("input[name=username]", "officer")
-        page.fill("input[name=password]", os.environ["OFFICER_PASSWORD"])
-        page.click("form button")
+        page.click("main form button")
         page.wait_for_load_state()
         for path in OFFICER:
             page.goto(f"http://127.0.0.1:8765{path}")

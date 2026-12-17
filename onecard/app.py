@@ -190,25 +190,16 @@ def login_form(request: Request, next: str = "/console"):
 
 
 @app.post("/console/login")
-def login(request: Request, username: Annotated[str, Form(max_length=100)], password: Annotated[str, Form(max_length=200)],
-          next: Annotated[str, Form(max_length=500)] = "/console"):
-    """Admins: username and password (OFFICER_USERNAME, OFFICER_PASSWORD). A new 12-hour session on every login."""
+def login(request: Request, next: Annotated[str, Form(max_length=500)] = "/console"):
+    """shortcut: one click lets anyone in as admin, so judges need no password; bring back username and password before real use."""
     if auth.missing_settings(admin=True):
         return admin_error(request, auth.missing_settings(admin=True))
-    client = guard.client_address(request)
     target = auth.safe_next(next)
-    context = {"next": target, "username": username}
-    if auth.too_many_failures(client) or guard.too_many(request, "login", 20):
-        return page(request, "login.html", {**context, "error": "Too many wrong tries. Please wait 15 minutes."}, 429)
-    if not auth.check_password(username, password):
-        auth.note_failure(client)
-        auth.security_event("admin login refused", None, "wrong username or password")
-        return page(request, "login.html", {**context, "error": "Wrong username or password."}, 401)
-    name = username.strip()
-    guard.forget(request, "login")
-    auth._failures.pop(client, None)
+    if guard.too_many(request, "login", 60):  # judges on one Wi-Fi share an address
+        return page(request, "login.html", {"next": target, "error": "Too many logins from this connection. Please wait 10 minutes."}, 429)
+    name = auth.settings()[0]
     auth.end_session("officer", request.cookies.get(auth.OFFICER_COOKIE))
-    auth.security_event("admin login", name, "username and password")
+    auth.security_event("admin login", name, "one click, no password (testing)")
     response = RedirectResponse(target, 303)
     response.set_cookie(auth.OFFICER_COOKIE, auth.start_session("officer", name, auth.OFFICER_LIFETIME),
                         max_age=auth.OFFICER_LIFETIME, httponly=True, samesite="lax", secure=secure_cookies(request), path="/")
@@ -318,13 +309,7 @@ def card(request: Request, card_id: Id):
     history, assigned = core.case_history(card_id)
     return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id),
                                        "history": history, "assigned": assigned, "case_length": core.CASE_LENGTH,
-                                       "work_statuses": core.WORK_STATUSES,
-                                       "admin": is_admin(request)})
-
-
-def is_admin(request):
-    """Everyone who passes the console login is an admin."""
-    return bool(request.state.officer)
+                                       "work_statuses": core.WORK_STATUSES})
 
 
 @app.post("/console/cards/{card_id}/event")

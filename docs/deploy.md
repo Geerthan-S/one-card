@@ -37,7 +37,7 @@ With `DATABASE_URL` set, the app keeps everything in Postgres: reports, cards, t
 ### What to know on Vercel with Postgres
 
 - **One daily limit for the whole site.** Every instance counts calls in the same `model_calls` table, so `PARAM_DAILY_CAP` holds across instances.
-- **Sender limits are shared too.** 30 reports and 20 login tries per address per 10 minutes, counted in the `attempts` table. The 10-wrong-passwords lockout in `auth.py` is still counted per instance, in memory.
+- **Sender limits are shared too.** 30 reports and 60 admin logins per address per 10 minutes, counted in the `attempts` table.
 - **The vector cache is shared**, so a repeated text costs no second Param 2 call on any instance.
 - Param 2 calls wait at most 30 seconds plus two retries, inside the 60-second limit.
 - To start the demo with data, send a few reports through `/report` (one Param 2 call each, fewer for repeats), or load demo data into Neon from your Mac (needs `data/raw`): run `PYTHONPATH=. uv run python scripts/build_corpus.py`, then `DATABASE_URL='<neon url>' PYTHONPATH=. uv run --env-file .env python scripts/sample_data.py`, and set `SAMPLE_DATA=1` in Vercel so the sample-data banner shows. I have not run that against Neon, so check the cards page afterwards.

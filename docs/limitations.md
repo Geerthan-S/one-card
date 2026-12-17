@@ -54,9 +54,9 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 
 ### The app
 
-**Limitation:** There is one officer account for everyone, with no separate accounts or roles.
-**What we did:** The officer pages need a password, the login lasts 12 hours, and 10 wrong tries in 15 minutes make a computer wait.
-**Fix:** Separate accounts per officer, with roles per department and ward, so each department sees only its own queue.
+**Limitation:** The admin console has no password while judges test: anyone can open it, read complaints and change cards. There are no separate accounts or roles.
+**What we did:** The login page says so plainly, citizens' phone numbers are shown with most digits hidden, and the privacy page tells citizens.
+**Fix:** A username and password for each officer, with roles per department and ward, so each department sees only its own queue.
 
 **Limitation:** Names and street addresses inside a report are not masked.
 **What we did:** Phone numbers, email addresses and @handles are removed before the text is sent to Param 2 or saved.
@@ -88,16 +88,12 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** With `DATABASE_URL` set, as on the live site, reports, cards, the vector cache, the daily call count and the per-sender limits are all kept in Postgres, so they survive restarts and the daily cap of 300 Param 2 calls holds across server instances. Only without `DATABASE_URL` does the app fall back to a SQLite file in `/tmp`, and then it shows a "Test site" note on every page (`onecard/db.py`, `temporary()`). A `Dockerfile` and `railway.json` are ready for Railway (the image has not been built yet).
 **Fix:** A paid managed database with daily backups and monitoring, chosen with the pilot city.
 
-**Limitation:** The wrong-password count of the officer login (10 tries in 15 minutes) is kept in each server instance's memory.
-**What we did:** A second limit, 20 login tries and 30 reports per sender in 10 minutes, is kept in the database and holds across instances (`onecard/guard.py`).
-**Fix:** Move the first count into the database too, together with separate officer accounts.
-
 ## Limits
 
 - Similar problems in one area can land on one card, and some reports still start their own. The officer gets suggestions and can join or split cards.
 - Names and street addresses inside a report are not masked.
 - Cards show the script a report is written in, not its language.
-- All officers share one login.
+- The admin console has no password while judges test.
 
 
 ## Path to production

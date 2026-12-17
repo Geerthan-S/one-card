@@ -1,4 +1,4 @@
-"""Who is logged in: citizens (name + phone number, not checked) and admins (username + password).
+"""Who is logged in: citizens (name + phone number, not checked) and admins (one click while judges test; no password).
 
 Settings come from the environment, never from the code:
   OFFICER_USERNAME  (default "officer")
@@ -16,7 +16,6 @@ import hmac
 import os
 import re
 import secrets
-import time
 
 from onecard import db
 
@@ -28,11 +27,6 @@ CITIZEN_LIFETIME = 30 * 24 * 3600
 LIFETIME = OFFICER_LIFETIME = 12 * 3600
 MIN_PASSWORD = 12
 MIN_SECRET = 32
-
-# Wrong passwords: at most FAIL_LIMIT per client in FAIL_WINDOW seconds.
-FAIL_LIMIT = 10
-FAIL_WINDOW = 15 * 60
-_failures: dict[str, list[float]] = {}
 
 
 def settings():
@@ -71,15 +65,6 @@ def _key(kind):
     """Officer cookies are also keyed on the password, so changing it logs every officer out."""
     extra = os.environ.get("OFFICER_PASSWORD", "") if kind != "citizen" else ""
     return hmac.new(secret().encode(), f"onecard-{kind}\0{extra}".encode(), hashlib.sha256).digest()
-
-
-def check_password(username: str, password: str) -> bool:
-    found = settings()
-    if not found:
-        return False
-    user, real, _ = found
-    # Both comparisons always run, so timing does not tell which one failed.
-    return _same(username.strip(), user) & _same(password, real)
 
 
 # Sessions
@@ -188,22 +173,6 @@ def csrf_token(cookie):
 
 def csrf_ok(cookie, sent):
     return bool(secret() and cookie and sent) and hmac.compare_digest(sent, csrf_token(cookie))
-
-
-# Wrong passwords
-
-
-def too_many_failures(client: str, now=None) -> bool:
-    now = now or time.time()
-    recent = [t for t in _failures.get(client, []) if t > now - FAIL_WINDOW]
-    _failures[client] = recent
-    return len(recent) >= FAIL_LIMIT
-
-
-def note_failure(client: str, now=None):
-    _failures.setdefault(client, []).append(now or time.time())
-    if len(_failures) > 10_000:  # keep memory bounded
-        _failures.clear()
 
 
 def safe_next(path: str | None, default="/console") -> str:

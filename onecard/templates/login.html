@@ -2,6 +2,5 @@
 {% block main %}<p>For admins of the municipal office. Citizens use the <a href="/app/report">citizen app</a>.</p>
 <form method="post" action="/console/login"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
 <input type="hidden" name="next" value="{{ next }}">
-<label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="100" required value="{{ username }}">
-<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
-<button>Log in</button></form>{% endblock %}
+<button>Login as admin</button></form>
+<p><small>For testing and judging only: we have removed the username and password so judges can open the console in one click. This is not secure for a real product. In real-world production, every admin will have their own username and password.</small></p>{% endblock %}
