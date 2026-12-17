@@ -2,14 +2,17 @@
 
 Decides whether a post that tags @civichelp is blocked (not addressed to us, spam, too short, a repeat), held
 (a real-looking complaint without enough detail to act on), or accepted (an area plus at least one proof detail:
-a police or complaint reference, a police station, or when it happened). Accepted posts are then filed like any
+a complaint or police reference, a police station, or when it happened). The area is a Bengaluru ward, or one of the
+106 cities in cities.csv when no ward is named. Accepted posts are then filed like any
 report, with one Param 2 call. Nothing here calls Param 2 or any other model.
 
 The non-English words below were written by an AI coding tool and have not been checked by native speakers.
 """
 
+import csv
 import re
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from onecard.core import AREAS
 
@@ -34,6 +37,27 @@ WHEN_WORDS = ["today", "yesterday", "since", "days", "hours", "last night", "thi
               "आज", "कल", "दिन से", "இன்று", "நேற்று", "நாளா", "ಇಂದು", "ನಿನ್ನೆ", "ದಿನದಿಂದ"]
 # Longest names first, so "Jayanagar East" wins over "Jayanagar".
 AREA_PATTERNS = [(name, re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.I)) for name in sorted(AREAS, key=len, reverse=True)]
+UNSAFE_CITY_NAMES = {"gaya", "puri"}  # also common words in English letters: "gaya" (Hindi, went), "puri" (a food)
+ROMAN_ENDINGS = r"(?:la|le|lo|il|ile|ku|ke|me|mein)?"  # "Chennaila", "Delhime": place words often carry a case ending
+
+
+def _city_patterns():
+    """Cities from cities.csv, matched when no ward is named. Names in English letters must be whole words
+    (with an optional case ending); names in Indian scripts may carry any ending, since suffixes join the word."""
+    names = []
+    with open(Path(__file__).with_name("cities.csv"), encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            for name in {row["city"], row["native"], *row["aliases"].split("|")} - {""}:
+                if name.lower() not in UNSAFE_CITY_NAMES:
+                    names.append((row["city"], name))
+    patterns = []
+    for city, name in sorted(names, key=lambda n: len(n[1]), reverse=True):
+        end = rf"{ROMAN_ENDINGS}(?![a-z0-9_])" if name.isascii() else ""
+        patterns.append((city, re.compile(rf"(?<![\w]){re.escape(name)}{end}", re.I)))
+    return patterns
+
+
+CITY_PATTERNS = _city_patterns()
 
 
 @dataclass(frozen=True)
@@ -70,10 +94,15 @@ def normalise(text):
 
 
 def find_area(text):
-    for name, pattern in AREA_PATTERNS:
+    """A Bengaluru ward first (the finer place), then a city."""
+    for name, pattern in AREA_PATTERNS + CITY_PATTERNS:
         if pattern.search(text):
             return name
     return None
+
+
+def is_city(area):
+    return area is not None and area not in AREAS
 
 
 def _word_in(words, text):
@@ -102,10 +131,11 @@ def check(text, is_repeat=False):
     checks.append(Check("repeat", "Not a repeat", not is_repeat,
                         "Same post from the same account a few minutes ago" if is_repeat else "First time this post was sent", "hard"))
     area = find_area(text)
-    checks.append(Check("area", "Area named", area is not None, f"Ward: {area}" if area else "No ward from the city's list", "proof"))
+    area_detail = f"City: {area}" if is_city(area) else f"Ward: {area}" if area else "No ward or city named"
+    checks.append(Check("area", "Area named", area is not None, area_detail, "proof"))
     ref = FIR_RE.search(text) or REF_RE.search(text)
-    checks.append(Check("reference", "Police or complaint reference", ref is not None,
-                        f"Found '{short(ref.group(0))}'" if ref else "No FIR or complaint number", "proof"))
+    checks.append(Check("reference", "Complaint or police reference", ref is not None,
+                        f"Found '{short(ref.group(0))}'" if ref else "No complaint or reference number", "proof"))
     station = _word_in(STATION_WORDS, text)
     checks.append(Check("station", "Police station named", station is not None,
                         f"Mentions '{station.strip()}'" if station else "No police station named", "proof"))

@@ -28,10 +28,10 @@ RATE_MINUTES = 10
 REPLY_HANDLE = "civichelp"
 
 SAMPLES = [
-    {"id": "tamil", "lane": "accepted", "label": "Tamil: no water, FIR given",
-     "text": "@civichelp Jayanagar la 3 naala thanni varala. FIR 245/2026 Jayanagar police station la complaint kuduthom."},
-    {"id": "hindi", "lane": "accepted", "label": "Hindi: fallen wire, police complaint",
-     "text": "@civichelp हमारे Hebbal इलाके में कल से सड़क पर बिजली का तार गिरा है। थाना में शिकायत दी, complaint no. CSR-1182।"},
+    {"id": "tamil", "lane": "accepted", "label": "Tamil: no water, water board complaint no.",
+     "text": "@civichelp Jayanagar la 3 naala thanni varala. BWSSB la complaint kuduthom, complaint no. 245-2026."},
+    {"id": "hindi", "lane": "accepted", "label": "Hindi: fallen wire, electricity office complaint",
+     "text": "@civichelp हमारे Hebbal इलाके में कल से सड़क पर बिजली का तार गिरा है। BESCOM में शिकायत दी, complaint no. BESCOM-1182।"},
     {"id": "english", "lane": "accepted", "label": "English: garbage, complaint number",
      "text": "@civichelp Garbage not collected in Adugodi since 5 days. Complaint ref BBMP-77812 filed on 12/12/2026."},
     {"id": "vague", "lane": "held", "label": "Vague: no area, no proof",
@@ -47,12 +47,20 @@ LANE_OF = {"accepted": "accepted", "accepted_offline": "accepted", "held": "held
 
 REPLY_ACCEPTED = "Thank you. Your complaint is registered and sent to the {department} department. Tracking number: {number}."
 REPLY_NO_DEPARTMENT = "Thank you. Your complaint is registered. An admin will send it to the right department. Tracking number: {number}."
-REPLY_HELD = ("We need a little more to act on this. Please reply with your area and an FIR or complaint number, "
-              "or when it happened.")
+# A held post is asked only for what it lacks. Civic problems need no police report, so the reply never asks for an FIR.
+REPLY_HELD = "We need a little more to act on this. Please reply with {missing}."
+MISSING_AREA = "your area (the ward or city)"
+MISSING_PROOF = "when it started, or the complaint number the office gave you, if you already complained"
 REPLY_BLOCKED = "We could not accept this post: {reason}. If this is a real problem, post it again with the details."
 REPLY_OFFLINE = ("We received your post, but the matching system is offline right now, so it is not filed yet. "
                  "Please try again later.")
 NOT_PICKED_UP = "Not picked up: this post does not tag @civichelp."
+
+
+def held_reply(result):
+    """The reply to a held post: names only what is missing."""
+    missing = ([MISSING_AREA] if result.area is None else []) + ([MISSING_PROOF] if result.proof < guardrail.PROOF_NEEDED else [])
+    return REPLY_HELD.format(missing=", and ".join(missing or [MISSING_PROOF]))
 
 
 def filed_text(text):
@@ -215,7 +223,7 @@ async def demo_post(request: Request):
                      else REPLY_NO_DEPARTMENT.format(number=number))
             links = {"card": f"/console/cards/{card}", "track": f"/app/c/{number}"}
     elif verdict == "held":
-        reply = REPLY_HELD
+        reply = held_reply(result)
         steps.append({"id": "embed", "label": "Param 2 Embedding", "status": "skipped", "detail": "Not needed: held posts are not filed"})
     else:
         failed = result.first_failed()

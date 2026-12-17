@@ -79,6 +79,38 @@ def test_area_longest_name_wins_and_needs_whole_words():
     assert guardrail.find_area("Jayanagarx is not a ward") is None
 
 
+def test_a_city_counts_as_the_area_when_no_ward_is_named():
+    assert guardrail.find_area("No water in Chennai since yesterday") == "Chennai"
+    assert guardrail.find_area("Chennaila 3 naala thanni varala") == "Chennai"
+    assert guardrail.find_area("மதுரையில் தண்ணீர் இல்லை") == "Madurai"
+    assert guardrail.find_area("water cut in Jayanagar, Bangalore") == "Jayanagar"  # the ward wins
+    assert guardrail.find_area("aloo puri stall") is None and guardrail.find_area("wo gaya tha") is None
+    area = guardrail.check("@civichelp Velachery Chennai no water since 3 days").checks[4]
+    assert area.passed and area.detail == "City: Chennai"
+
+
+def test_a_civic_post_needs_no_police_report():
+    result = guardrail.check("@civichelp Garbage not collected in Chennai since 5 days, please clear it")
+    assert result.verdict == "accepted" and result.area == "Chennai"
+
+
+@pytest.mark.parametrize("text, asks, not_asked", [
+    ("@civichelp the road near my house is very bad, please do something", ["your area", "complaint number"], []),
+    ("@civichelp Chennai la road romba mosama irukku, please do something", ["complaint number"], ["your area"]),
+    ("@civichelp road very bad since 3 days near my house, please fix", ["your area"], ["complaint number"]),
+])
+def test_held_reply_asks_only_for_what_is_missing(text, asks, not_asked):
+    result = guardrail.check(text)
+    reply = demo.held_reply(result)
+    assert result.verdict == "held" and "FIR" not in reply
+    assert all(a in reply for a in asks) and not any(a in reply for a in not_asked)
+
+
+def test_no_sample_asks_for_an_fir():
+    assert not any("FIR" in s["text"] or "police" in s["text"].lower() for s in demo.SAMPLES if s["lane"] == "accepted")
+    assert guardrail.check(SAMPLE["tamil"]).checks[5].label == "Complaint or police reference"
+
+
 def test_tag_must_be_the_whole_handle():
     assert not guardrail.check("@civichelpdesk Jayanagar no water since 2 days, FIR 1/2026").checks[0].passed
     assert guardrail.check("@CivicHelp Jayanagar no water since 2 days, FIR 1/2026").verdict == "accepted"
@@ -119,7 +151,8 @@ def test_untagged_post_gets_no_reply(client):
 
 def test_held_post_asks_for_more_and_is_not_filed(client):
     data = post(client, SAMPLE["vague"]).json()
-    assert data["verdict"] == "held" and "FIR or complaint number" in data["reply"]["text"]
+    assert data["verdict"] == "held" and "your area" in data["reply"]["text"] and "complaint number" in data["reply"]["text"]
+    assert "FIR" not in data["reply"]["text"]
     assert calls() == 0 and complaints() == []
 
 
