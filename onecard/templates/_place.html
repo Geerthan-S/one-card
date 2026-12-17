@@ -10,7 +10,7 @@
 {% endfor %}<div{% if 'area' in missing %} class="missing"{% endif %}><label for="{{ prefix }}area">Area (village, ward or locality)</label>
 <input id="{{ prefix }}area" name="area" data-level="area" list="{{ prefix }}area-list" maxlength="100" value="{{ place.area }}" autocomplete="off"{% if 'area' in missing %} aria-invalid="true"{% endif %}>
 <datalist id="{{ prefix }}area-list">{% for o in place.options.area %}<option value="{{ o }}">{% endfor %}</datalist></div>
-</div><p><small>Leave any of these empty and One Card fills it from your message when it names the place. Places: Local Government Directory, Government of India.</small></p></fieldset>
+</div><p><small>{% if not prefix %}Leave any of these empty and One Card fills it from your message when it names the place. {% endif %}Places: Local Government Directory, Government of India.</small></p></fieldset>
 <script>
 (function () {
   const box = document.currentScript.previousElementSibling;
