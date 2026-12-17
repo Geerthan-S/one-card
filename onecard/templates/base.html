@@ -42,6 +42,7 @@
   nav a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--muted); font-weight: 500; font-size: .93rem; text-decoration: none }
   nav a:hover { background: rgba(0, 0, 0, .045); color: var(--ink) }
   nav form { margin: auto 0 0 } nav form button { margin: 0; width: 100% }
+  .navtop, .navlinks { display: contents } .menu { display: none }
   .shell { margin-left: 232px }
   footer { margin-top: 1rem; text-align: center }
   main { padding: 1.5rem 1.75rem 1.75rem; border-radius: 20px }
@@ -63,6 +64,11 @@
   small, .muted { color: var(--muted) }
   .note { background: var(--sky); border: 1px solid var(--sky-2); padding: .5rem .8rem; border-radius: 10px; font-size: .9rem; color: var(--ink) }
   .alert { border: 2px solid var(--bad-line); background: var(--bad-soft) }
+  fieldset.place { border: 1px solid var(--line-strong); border-radius: 12px; padding: .6rem .9rem .2rem; margin: .8rem 0 }
+  fieldset.place legend { font-weight: 600; padding: 0 .3rem }
+  .place-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .2rem .8rem }
+  p.alert { padding: .55rem .8rem; border-radius: 10px; color: var(--bad); font-weight: 600 }
+  .missing label { color: var(--bad); font-weight: 600 } .missing select, .missing input { border: 2px solid var(--bad-line); background: var(--bad-soft) }
   .urgency { font-weight: 700; text-transform: capitalize }
   .urgency.emergency { background: var(--bad); border-color: var(--bad); color: #fff }
   .urgency.urgent { background: var(--gold-soft); border-color: #f59e0b; color: var(--gold) }
@@ -118,18 +124,31 @@
   }
   @media (max-width: 60rem) {
     nav { position: static; width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px; overflow: visible; border-width: 0 0 1px }
-    nav strong { flex-basis: 100%; padding: 0 4px 6px } nav a { min-height: 40px; padding: 0 10px; font-size: .88rem } nav form { margin: 0 } nav form button { min-height: 40px; padding-block: .3rem }
+    .navtop { display: flex; flex-basis: 100%; align-items: center; justify-content: space-between }
+    .menu { display: inline-flex; margin: 0; min-height: 40px; padding-block: .3rem }
+    .navlinks { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 4px; padding-top: 6px }
+    .js nav:not(.open) .navlinks { display: none }
+    nav strong { padding: 0 4px } nav a { min-height: 40px; padding: 0 10px; font-size: .88rem } nav form { margin: 0 } nav form button { min-height: 40px; padding-block: .3rem }
     .shell { margin-left: 0 } .page { padding: 1rem .75rem 2rem }
   }
 </style>
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+<script>document.documentElement.classList.add("js")</script>
 <nav aria-label="Main">
-  <strong>One <span>Card</span></strong>
+  <div class="navtop"><strong>One Card</strong><button type="button" class="menu" aria-expanded="false" aria-controls="navlinks">Menu</button></div>
+  <div class="navlinks" id="navlinks">
   {% if not request.state.officer %}{{ link('/', 'Home') }}{% endif %}{{ link('/report', 'Report a problem') }}{{ link('/track', 'Track my complaint') }}
   {% if request.state.officer %}{{ link('/', 'Command centre') }}{{ link('/map', 'Map') }}{{ link('/departments', 'Departments') }}{{ link('/search', 'Ask in any language') }}{% endif %}
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}{{ link('/login', 'Officer login') }}{% endif %}
+  </div>
 </nav>
+<script>
+document.querySelector("nav .menu").addEventListener("click", function () {
+  var open = this.closest("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open);
+});
+</script>
 <div class="shell"><div class="page{% block wide %}{% endblock %}">
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
 {% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}

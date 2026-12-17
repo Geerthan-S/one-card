@@ -82,7 +82,7 @@ def test_confirmation_page_shows_own_report_and_where_it_went(anon):
     number = send(anon, "पानी नहीं आ रहा")
     page = anon.get(f"/sent/{number}").text
     assert "पानी नहीं आ रहा" in page and "Domlur" in page and "no water here" not in page
-    assert "Earlier complaints about the same problem in Domlur: <strong>1</strong>" in page
+    assert "Earlier complaints about the same problem in Karnataka › Bengaluru Urban › Bengaluru city (BBMP wards) › Domlur: <strong>1</strong>" in page
 
 
 def test_citizen_fixes_the_area_with_the_number(anon):
@@ -120,3 +120,35 @@ def test_too_many_citizen_actions_from_one_device_wait(anon):
         anon.post("/track/correct", data={"number": "OC-AAAA-AAAA", "area": "Domlur"})
     r = anon.post("/track/flag", data={"number": number, "reason": "other"})
     assert r.status_code == 429 and core.open_flags() == []
+
+
+def test_report_fills_the_place_from_the_message(anon):
+    r = anon.post("/report", data={"text": "Garbage not cleared for a week near the bus stand in Anekal, Bengaluru, at Adur village"})
+    assert r.status_code == 303
+    number = r.headers["location"].removeprefix("/sent/")
+    assert core.track(number)["area"] == "Karnataka › Bengaluru Urban › Anekal › Adur"
+
+
+def test_report_asks_in_red_for_what_the_message_does_not_say(anon):
+    r = anon.post("/report", data={"text": "Garbage not cleared for a week near the bus stand in Madurai"})
+    assert r.status_code == 422 and 'role="alert"' in r.text and "taluk and area" in r.text
+    assert '<option selected>Tamil Nadu</option>' in r.text and '<option selected>Madurai</option>' in r.text
+    r = anon.post("/report", data={"text": "No water since Monday"})
+    assert r.status_code == 422 and "state, district, taluk and area" in r.text
+
+
+def test_place_dropdowns_follow_the_choice_above(anon):
+    assert "Karnataka" in anon.get("/places").json()
+    assert "Bengaluru Urban" in anon.get("/places", params={"state": "Karnataka"}).json()
+    taluks = anon.get("/places", params={"state": "Karnataka", "district": "Bengaluru Urban"}).json()
+    assert "Anekal" in taluks and "Bengaluru city (BBMP wards)" in taluks
+    assert "Domlur" in anon.get("/places", params={"state": "Karnataka", "district": "Bengaluru Urban",
+                                                    "taluk": "Bengaluru city (BBMP wards)"}).json()
+    assert anon.get("/places", params={"state": "Nowhere"}).json() == []
+
+
+def test_place_guess_does_not_misfire():
+    from onecard import places
+    assert places.guess("Street light not working since Monday") == dict.fromkeys(places.LEVELS, "")
+    assert places.guess("No water in Jayanagar for 3 days")["area"] == "Jayanagar"
+    assert places.guess("Road damaged in Pune, Maharashtra")["district"] == "Pune"

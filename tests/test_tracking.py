@@ -19,7 +19,7 @@ except ImportError:  # httpx is only used for real Param 2 calls, which these te
     stub.HTTPStatusError = type("HTTPStatusError", (stub.HTTPError,), {})
     sys.modules["httpx"] = stub
 
-from onecard import core, db  # noqa: E402
+from onecard import core, db, places  # noqa: E402
 
 TOPICS = [("water", "पानी", "தண்ணி"), ("wire",), ("garbage",)]
 
@@ -110,6 +110,8 @@ def test_tracking_makes_no_model_call(city, monkeypatch):
 
 PAGES = jinja2.Environment(loader=jinja2.FileSystemLoader(Path(core.__file__).parent / "templates"), autoescape=True)
 PAGES.filters["script"] = core.script_label  # registered in onecard/app.py too
+PAGES.filters["place"] = places.full
+PAGES.globals["place_form"] = places.form
 
 
 def render(name, temporary=False, **context):
@@ -167,7 +169,7 @@ def test_citizen_sees_own_words_area_department_and_earlier_count(city):
     assert (status["text"], status["area"], status["department"], status["earlier"], status["others"]) == \
         ("पानी नहीं आ रहा", "Domlur", "Water supply", 1, 2)
     html = render("sent.html", report=status)
-    assert "पानी नहीं आ रहा" in html and "Water supply" in html and "Earlier complaints about the same problem in Domlur: <strong>1</strong>" in html
+    assert "पानी नहीं आ रहा" in html and "Water supply" in html and "Earlier complaints about the same problem in Karnataka › Bengaluru Urban › Bengaluru city (BBMP wards) › Domlur: <strong>1</strong>" in html
     assert "1 since yours" in html and "Monday" not in html and "தண்ணி" not in html
 
 

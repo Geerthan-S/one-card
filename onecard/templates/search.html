@@ -6,8 +6,8 @@
 <div style="display:flex;gap:1rem;flex-wrap:wrap">
 <div style="flex:1;min-width:12rem"><label for="department">Department</label>
 <select id="department" name="department"><option value="">All</option><option value="waiting"{% if department == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == department %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-<div style="flex:1;min-width:12rem"><label for="area">Area</label>
-<select id="area" name="area"><option value="">All</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+<div style="flex:1;min-width:12rem"><label for="area">Place</label>
+<select id="area" name="area"><option value="">All</option>{% for a in areas %}<option value="{{ a }}"{% if a == area %} selected{% endif %}>{{ a|place }}</option>{% endfor %}</select></div>
 </div>
 <button>Search</button></form>
 <p><small>Each new question is one Param 2 call, listed on the Model calls page. Asking the same question again, or changing the filters, uses no new call for the stored reports: their saved vectors are reused.</small></p>
@@ -16,7 +16,7 @@
 {% if results %}{% set scripts = {} %}{% for r in results %}{% set _ = scripts.update({r.script: scripts.get(r.script, 0) + 1}) %}{% endfor %}
 <p>{% for s, n in scripts|dictsort(by='value', reverse=true) %}<span class="chip">{{ s|script }}: {{ n }}</span>{% endfor %}</p>
 <div class="scroll"><table><tr><th>Report</th><th>Script</th><th>Area</th><th>Department</th><th>Card</th><th>Match</th></tr>
-{% for r in results %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.script|script }}</td><td>{{ r.area }}</td>
+{% for r in results %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.script|script }}</td><td>{{ r.area|place }}</td>
 <td>{{ r.department or missing_label }}</td><td><a href="/cards/{{ r.card }}">Card {{ r.card }}</a>{% if r.closed %} (fixed){% endif %}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
 <p><small>Match is the similarity of meaning from Param 2 (1 is the same meaning). The list is sorted by it; there is no cut-off, so read the lower ones with care. “Script” is how a report is written, not a check of its language.</small></p>
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
@@ -24,7 +24,7 @@
 {% if archive_size %}<h2>Past complaints</h2>
 <p><small>{{ '{:,}'.format(archive_size) }} real public complaints, read by Param 2 and kept apart from the queue: they are not open cases and are not counted elsewhere. Bengaluru ones are from I Change My City (2019 to 2022) and have an area. The others are road and city tweets from elsewhere in India.</small></p>
 {% if results is not none %}{% if archive %}<div class="scroll"><table><tr><th>Past complaint</th><th>Area</th><th>Closest department</th><th>Match</th></tr>
-{% for r in archive %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.area or 'Not given' }}</td><td>{{ r.department or missing_label }}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
+{% for r in archive %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.area|place if r.area else 'Not given' }}</td><td>{{ r.department or missing_label }}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
 {% else %}<p>No past complaints match these filters.</p>{% endif %}{% else %}<p>Ask a question above to search them.</p>{% endif %}{% endif %}
 
 <h2>Meaning map</h2>

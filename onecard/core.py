@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from onecard import urgency
+from onecard import places, urgency
 from onecard import db
 from onecard.db import IntegrityError, ago, connect, now
 from onecard.embed import calls_today, embed, is_cached, unit
@@ -335,10 +335,16 @@ def _move(con, row, vector, area):
     return target
 
 
+def places_in_use():
+    """Every place that has a card, for the search filter."""
+    with connect() as con:
+        return sorted({r[0] for r in con.execute("SELECT DISTINCT area FROM cards")})
+
+
 def correct_area(typed, area):
     """A citizen fixes the area of their own report. No model call: the saved vector is reused. Returns whether it changed."""
-    if area not in AREAS:
-        raise CannotCorrect("Please choose an area from the list.")
+    if places.problems(*[p or "" for p in places.split(area)]):
+        raise CannotCorrect("Please choose the state, district and taluk from the lists, and fill in the area.")
     with connect(write=True) as con:
         row = _own(con, clean_number(typed))
         if row["closed"]:
@@ -611,8 +617,8 @@ def heat_map(department="", urgency_level=""):
     def wards_of(group_cards):
         wards = {}
         for c in group_cards:
-            if c["area"] in AREAS:
-                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": []})
+            if places.at(c["area"]):
+                w = wards.setdefault(c["area"], {"name": c["area"], "at": places.at(c["area"]), "reports": 0, "emergencies": 0, "cards": []})
                 w["reports"] += len(c["reports"])
                 w["emergencies"] += sum(r["urgency"] == "emergency" for r in c["reports"])
                 w["cards"].append(c["id"])

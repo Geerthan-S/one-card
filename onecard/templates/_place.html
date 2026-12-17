@@ -1,0 +1,34 @@
+{# State > District > Taluk > Area. Each list fills from the one above (GET /places). place: the chosen parts; missing: fields to flag in red. #}
+{% macro picker(place, missing=(), prefix="") %}{% set label = {"state": "State", "district": "District", "taluk": "Taluk", "area": "Area"} %}
+<fieldset class="place" data-prefix="{{ prefix }}"><legend>Where is it?</legend>
+{% if missing %}<p class="alert" role="alert">We could not tell your {% for m in missing %}{{ label[m]|lower }}{{ ' and ' if loop.revindex == 2 else ', ' if not loop.last }}{% endfor %} from the message. Please choose {{ 'it' if missing|length == 1 else 'them' }} below, then send again.</p>{% endif %}
+<div class="place-grid">
+{% for level in ['state', 'district', 'taluk'] %}<div{% if level in missing %} class="missing"{% endif %}><label for="{{ prefix }}{{ level }}">{{ label[level] }}</label>
+<select id="{{ prefix }}{{ level }}" name="{{ level }}" data-level="{{ level }}"{% if level in missing %} aria-invalid="true"{% endif %}>
+<option value="">{% if loop.first %}Choose a state{% else %}Choose{% endif %}</option>
+{% for o in place.options[level] %}<option{% if o == place[level] %} selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+{% endfor %}<div{% if 'area' in missing %} class="missing"{% endif %}><label for="{{ prefix }}area">Area (village, ward or locality)</label>
+<input id="{{ prefix }}area" name="area" data-level="area" list="{{ prefix }}area-list" maxlength="100" value="{{ place.area }}" autocomplete="off"{% if 'area' in missing %} aria-invalid="true"{% endif %}>
+<datalist id="{{ prefix }}area-list">{% for o in place.options.area %}<option value="{{ o }}">{% endfor %}</datalist></div>
+</div><p><small>Leave any of these empty and One Card fills it from your message when it names the place. Places: Local Government Directory, Government of India.</small></p></fieldset>
+<script>
+(function () {
+  const box = document.currentScript.previousElementSibling;
+  const order = ["state", "district", "taluk", "area"];
+  const field = l => box.querySelector(`[data-level="${l}"]`);
+  async function fill(i) {
+    const lower = order.slice(i + 1);
+    lower.forEach(l => { const f = field(l); if (f.tagName === "SELECT") f.length = 1; else { f.value = ""; f.list.innerHTML = ""; } });
+    const ask = new URLSearchParams(); order.slice(0, i + 1).forEach(l => ask.set(l, field(l).value));
+    if (!field(order[i]).value || i === 3) return;
+    const names = await (await fetch("/places?" + ask)).json();
+    const next = field(order[i + 1]);
+    if (next.tagName === "SELECT") names.forEach(n => next.add(new Option(n, n)));
+    else next.list.replaceChildren(...names.map(n => new Option(n, n)));
+  }
+  const clear = f => { f.closest(".missing")?.classList.remove("missing"); f.removeAttribute("aria-invalid"); };
+  order.slice(0, 3).forEach((l, i) => field(l).addEventListener("change", () => { fill(i); clear(field(l)); }));
+  field("area").addEventListener("input", () => clear(field("area")));
+})();
+</script>
+{% endmacro %}

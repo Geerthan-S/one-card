@@ -23,12 +23,12 @@
 {% if total > cards|length %}<p class="muted">Showing the first {{ cards|length }} of {{ total }} cards.</p>{% endif %}</section>
 <aside class="side">
 {% for a in alerts %}<section class="panel alert" aria-label="Early warning"><strong>Early warning: {{ a.reports }} reports in one day</strong>, {{ 'usually ' ~ a.usual ~ ' a day' if a.usual else 'none in the week before' }}.
-<p>{% for area, n in a.areas %}<span class="chip">{{ area }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script|script }}: {{ n }}</span>{% endfor %}</p>
+<p>{% for area, n in a.areas %}<span class="chip">{{ area|place }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script|script }}: {{ n }}</span>{% endfor %}</p>
 <blockquote dir="auto">{{ a.text }}</blockquote>
 {% for id in a.cards %}<a href="/cards/{{ id }}">Card {{ id }}</a> {% endfor %}{% if a.cards %}· <a href="/map?card={{ a.cards[0] }}">See it on the map</a>{% endif %}</section>{% endfor %}
 {% if flags %}<section class="panel" aria-labelledby="flags-title"><h2 id="flags-title">Citizen flags ({{ flags|length }})</h2>
 <p><small>Citizens say something is wrong with their report. You decide what to change.</small></p><ul class="tight">
-{% for f in flags[:10] %}<li><a href="/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
+{% for f in flags[:10] %}<li><a href="/cards/{{ f.card }}">{{ f.area|place }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
 {% if flags|length > 10 %}<p><small>Showing the newest 10.</small></p>{% endif %}</section>{% endif %}
 {% if missing and chosen != 'waiting' %}<p class="note"><a href="/?department=waiting">{{ missing_label }}: {{ missing }} {{ 'card fits' if missing == 1 else 'cards fit' }} no department yet</a></p>{% endif %}
 <section class="panel"><h2>Where it is worst</h2><p>The heat map shows open reports by ward, with real counts when you tap an area.</p><p><a class="button" href="/map">Open the map</a></p></section>

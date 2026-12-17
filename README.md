@@ -10,6 +10,8 @@ One Card takes citizen complaints in any Indian language and does three things w
 
 Officers see one queue per department, can join or split cards, and can search every report in their own language. Citizens get a tracking number.
 
+**Where:** every report is placed as State › District › Taluk › Area, for all of India: 36 states and union territories, 767 districts, 6,940 taluks and about 650,000 villages from the government's Local Government Directory, with Bengaluru's 197 city wards as their own entry. When the citizen sends the report, One Card fills these from place names in the message, with plain word matching and no model call. Anything it cannot tell is shown in red for the citizen to choose. The dropdowns follow each other: choosing a state lists its districts, and so on. Reports group only within the same full place. The sample data on the live site is still Bengaluru only: the other real complaints we have are tweets whose places could not be read reliably.
+
 Built for the BharatGen Embeddathon, 16-17 December 2026. **Param 2 Embedding is the only AI model inside.** Every number below comes from a results file in this repo; [evaluation/README.md](evaluation/README.md) says which.
 
 ## Results
