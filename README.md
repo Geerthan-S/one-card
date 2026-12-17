@@ -43,6 +43,8 @@ The I Change My City complaints come from [data.opencity.in](https://data.openci
 
 The live site shows about 500 real Bengaluru complaints.
 
+**Past complaints archive** (branch `big-data`). `scripts/load_archive.py` reads with Param 2: every I Change My City complaint (15,201 after duplicates were removed), then road and IIIT-D tweets that are not marked as non-complaints, do not mention rail, and are at least as close to a city department as the app requires to route a report. The archive is searched on the Ask page only; it is not queued, grouped or mapped. The search runs inside Postgres (pgvector), so only the closest rows leave the database.
+
 ## What One Card and Param 2 can do
 
 - **Send a complaint to the right department with no training.** On 306 real Bengaluru complaints, Param 2 put **91%** closest to the right one of five departments, each described in just two sentences. Plain word matching gets 74%. (`results.json`)

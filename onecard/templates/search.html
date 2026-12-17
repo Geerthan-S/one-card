@@ -21,6 +21,12 @@
 <p><small>Match is the similarity of meaning from Param 2 (1 is the same meaning). The list is sorted by it; there is no cut-off, so read the lower ones with care. “Script” is how a report is written, not a check of its language.</small></p>
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
 
+{% if archive_size %}<h2>Past complaints</h2>
+<p><small>{{ '{:,}'.format(archive_size) }} real public complaints, read by Param 2 and kept apart from the queue: they are not open cases and are not counted elsewhere. Bengaluru ones are from I Change My City (2019 to 2022) and have an area. The others are road and city tweets from elsewhere in India.</small></p>
+{% if results is not none %}{% if archive %}<div class="scroll"><table><tr><th>Past complaint</th><th>Area</th><th>Closest department</th><th>Match</th></tr>
+{% for r in archive %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.area or 'Not given' }}</td><td>{{ r.department or missing_label }}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
+{% else %}<p>No past complaints match these filters.</p>{% endif %}{% else %}<p>Ask a question above to search them.</p>{% endif %}{% endif %}
+
 <h2>Meaning map</h2>
 <p>Each dot is a stored report, placed by meaning: reports about the same problem sit close together, whether they were written in Hindi, Tamil or English. Colour shows the script. {% if results %}Amber rings are the reports found for your question, and the star is the question itself.{% endif %} Hover or tap a dot to read it.</p>
 {% if picture.points %}<div id="meaning" role="img" aria-label="Meaning map of {{ picture.points|length }} reports" style="border:1px solid var(--line);border-radius:14px;background:#fff;position:relative"></div>

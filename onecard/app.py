@@ -347,6 +347,8 @@ def search_page(request, question="", department="", area="", found=None, error=
     return page(request, "search.html", {"question": question, "department": department, "area": area, "names": names,
                                          "areas": sorted(core.AREAS), "results": found["results"] if found else None,
                                          "picture": picture, "neighbours": neighbours, "error": error,
+                                         "archive_size": core.archive_size(),
+                                         "archive": core.archive_search(found["vector"], department, area) if found else [],
                                          "length": core.SEARCH_LENGTH}, status)
 
 
