@@ -64,7 +64,7 @@
       understood: v === "accepted" ? ["done", /0 calls/.test(embedDetail) ? "Read before: from cache" : "1 Param 2 call"]
         : v === "accepted_offline" ? ["failed", "Param 2 offline"] : ["skipped", "Not needed"],
       sent: v === "accepted" ? ["done", department ? `${department}` : "Admin will choose"]
-        : v === "held" ? ["warn", "Asked for details"] : ["skipped", trace.reply ? "Told why" : "No reply"],
+        : v === "held" ? ["warn", "Told what is missing"] : ["skipped", trace.reply ? "Told why" : "No reply"],
       step, checks, area, badHard, department,
     };
   }
@@ -84,7 +84,7 @@
     if (v === "held") {
       const missing = ["area", "reference", "station", "when"].filter((id) => !p.checks[id].passed)
         .map((id) => ({ area: "the area", reference: "an FIR or complaint number", station: "the police station", when: "when it happened" })[id]);
-      return { cls: "held", head: "? Needs more proof: not filed yet", sub: `Missing: ${missing.join(", ")}. One Card replied asking for them. Nothing is rejected.` };
+      return { cls: "held", head: "? Needs more proof: not filed yet", sub: `Missing: ${missing.join(", ")}. Not filed yet: post again with these details. Nothing is rejected.` };
     }
     if (!p.checks.tagged.passed) return { cls: "blocked", head: "Not picked up: the post does not tag @civichelp", sub: "One Card only reads posts that tag it. Nothing was saved." };
     return { cls: "blocked", head: `✕ Blocked: ${BLOCK_WORDS[p.badHard] || "did not pass the safety check"}`, sub: `${p.checks[p.badHard] ? p.checks[p.badHard].detail : ""}. Not filed, and no model was used.` };
@@ -158,7 +158,7 @@
   function addReply(li, trace) {
     if (trace.reply) {
       const box = el("div", "reply"), head = el("div", "post-head");
-      head.append(el("span", "avatar us", "C"), el("strong", "", `@${trace.reply.handle}`), el("small", "", "reply"));
+      head.append(el("span", "avatar us", "C"), el("strong", "", `@${trace.reply.handle}`), el("small", "", "automatic response"));
       box.append(head, el("p", "", trace.reply.text));
       li.append(box);
     } else if (trace.not_picked_up) {

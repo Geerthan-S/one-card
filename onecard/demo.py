@@ -48,8 +48,9 @@ LANE_OF = {"accepted": "accepted", "accepted_offline": "accepted", "held": "held
 REPLY_ACCEPTED = "Thank you. Your complaint is registered and sent to the {department} department. Tracking number: {number}."
 REPLY_NO_DEPARTMENT = "Thank you. Your complaint is registered. An admin will send it to the right department. Tracking number: {number}."
 REPLY_JOINED = "Thank you. Others reported this too, so your complaint was added to the open issue already with the {department} department. Tracking number: {number}."
-REPLY_HELD = ("We need a little more to act on this. Please reply with your area and an FIR or complaint number, "
-              "or when it happened.")
+# One-way responses only: the demo cannot hold a conversation, so nothing asks the person to reply.
+REPLY_HELD = ("Not filed yet: we need your area and an FIR or complaint number, or when it happened. "
+              "Please post again with these details.")
 REPLY_BLOCKED = "We could not accept this post: {reason}. If this is a real problem, post it again with the details."
 REPLY_OFFLINE = ("We received your post, but the matching system is offline right now, so it is not filed yet. "
                  "Please try again later.")
@@ -78,7 +79,7 @@ def feed(limit=FEED_SIZE):
                            (limit,)).fetchall()
     return [{"id": r["id"], "handle": r["handle"], "text": r["text"], "created_ist": core.ist(r["created"]),
              "verdict": r["verdict"], "lane": LANE_OF.get(r["verdict"], "blocked"), "number": r["number"],
-             "reply": r["reply"], "not_picked_up": NOT_PICKED_UP if r["verdict"] == "blocked" and not r["reply"] else None}
+             "reply": REPLY_HELD if r["verdict"] == "held" else r["reply"], "not_picked_up": NOT_PICKED_UP if r["verdict"] == "blocked" and not r["reply"] else None}
             for r in rows]
 
 
@@ -227,7 +228,7 @@ async def demo_post(request: Request):
             reply = REPLY_BLOCKED.format(reason=failed.detail[0].lower() + failed.detail[1:])
         steps.append({"id": "embed", "label": "Param 2 Embedding", "status": "skipped", "detail": "Not needed: blocked posts are not filed"})
     if reply:
-        steps.append({"id": "reply", "label": "Reply posted", "status": "done", "detail": f"@{REPLY_HANDLE} replied"})
+        steps.append({"id": "reply", "label": "Response posted", "status": "done", "detail": f"@{REPLY_HANDLE} posted a one-way response"})
 
     with connect(write=True) as con:
         con.execute("UPDATE demo_posts SET verdict=?, reply=?, card_id=?, number=?, "

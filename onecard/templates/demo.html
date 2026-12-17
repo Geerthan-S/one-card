@@ -22,11 +22,11 @@
     {{ tile("safety", 2, "Safety check", "Spam? Repeat?") }}
     {{ tile("proof", 3, "Proof check", "Area + FIR, complaint no. or date") }}
     {{ tile("understood", 4, "Understood", "Param 2 reads any language") }}
-    {{ tile("sent", 5, "Sent & replied", "Right department, tracking no.") }}
+    {{ tile("sent", 5, "Sent & answered", "Right department, tracking no.") }}
   </ol>
   <ol class="outcomes" aria-label="Possible outcomes">
     <li class="out blocked" data-out="blocked"><b>✕ Blocked</b><small>Spam or not for us. Not filed.</small></li>
-    <li class="out held" data-out="held"><b>? Needs proof</b><small>Asked for details. Not filed yet.</small></li>
+    <li class="out held" data-out="held"><b>? Needs proof</b><small>Details missing. Not filed yet.</small></li>
     <li class="out accepted" data-out="accepted"><b>✓ Accepted</b><small>Filed as a complaint. A department or an admin gets it.</small></li>
   </ol>
   <div class="result" id="result" aria-live="polite">
@@ -57,7 +57,7 @@
     {% for p in feed %}<li class="post lane-{{ p.lane }}">
       <div class="post-head"><span class="avatar" aria-hidden="true">{{ p.handle[:1]|upper }}</span><strong>@{{ p.handle }}</strong><small>{{ p.created_ist }}</small></div>
       <p dir="auto">{{ p.text }}</p>
-      {% if p.reply %}<div class="reply"><div class="post-head"><span class="avatar us" aria-hidden="true">C</span><strong>@civichelp</strong><small>reply</small></div><p>{{ p.reply }}</p></div>
+      {% if p.reply %}<div class="reply"><div class="post-head"><span class="avatar us" aria-hidden="true">C</span><strong>@civichelp</strong><small>automatic response</small></div><p>{{ p.reply }}</p></div>
       {% elif p.not_picked_up %}<p class="small muted">{{ p.not_picked_up }}</p>{% endif %}
     </li>{% else %}<li class="empty muted">No posts yet. Write one above or pick a sample.</li>{% endfor %}
   </ol>
