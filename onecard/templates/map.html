@@ -19,7 +19,7 @@ Counts come from the reports in the database; nothing is estimated.</small></p>
 <script>
 const shown = {{ shown|tojson }}, rising = new Set({{ rising|tojson }}), groupName = {{ (chosen.label if chosen else "")|tojson }};
 const map = L.map("map").setView([12.97, 77.59], 11);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {subdomains: "abcd", maxZoom: 19, attribution: "&copy; OpenStreetMap contributors &copy; CARTO"}).addTo(map);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}", {key: encodeURIComponent({{ carto_key|tojson }}), referrerPolicy: "strict-origin-when-cross-origin", subdomains: "abcd", maxZoom: 19, attribution: "&copy; OpenStreetMap contributors &copy; CARTO"}).addTo(map);
 
 // A small heat layer: soft blobs drawn in grey, then coloured blue to yellow to red by how much heat piles up.
 const HeatLayer = L.Layer.extend({

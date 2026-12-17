@@ -28,6 +28,7 @@ With `DATABASE_URL` set, the app keeps everything in Postgres: reports, cards, t
    | `OFFICER_PASSWORD` | 12 or more characters |
    | `SESSION_SECRET` | 32 or more random characters: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` |
    | `PARAM_DAILY_CAP` | `300` while the site is public |
+   | `CARTO_API_KEY` | CARTO Basemaps key for the map |
    | `GROUPING_RULE` | optional: `old` (default) or `new`; use the one the morning scoring picked |
 
    Leave `DB_PATH`, `DB_SEED` and `COOKIE_SECURE` unset; on Vercel the login cookie is always marked secure.
