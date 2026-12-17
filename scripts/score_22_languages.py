@@ -47,7 +47,7 @@ from onecard.languages import ALL, NAMES, SOURCES, TOP_TEN
 RAW = Path("data/raw/langs")
 SAMPLE = Path("data/real/languages/parallel_sample.csv")
 RESULTS = Path("results_languages.json")
-README = Path("README.md")
+README = Path("docs/results.md")  # the languages table lives there
 TOP = 80  # sentences for the ten most spoken languages, English and Hindi
 OTHERS = 40  # sentences for the other twelve: a subset of the same rows
 MAX_CALLS = 50
@@ -410,14 +410,14 @@ def table_md(result=None):
 def write_readme(result, readme=README):
     text = readme.read_text(encoding="utf-8")
     if START not in text or END not in text:
-        print("README has no languages-tested block; table not written.")
+        print("docs/results.md has no languages-tested block; table not written.")
         return
     before, rest = text.split(START, 1)
     after = rest.split(END, 1)[1]
     readme.write_text(
         before + START + "\n" + table_md(result) + "\n" + END + after, encoding="utf-8"
     )
-    print("README languages table updated")
+    print("docs/results.md languages table updated")
 
 
 def main(argv=None):
