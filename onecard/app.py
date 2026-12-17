@@ -1,20 +1,20 @@
 import json
 import logging
 import os
-import time
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
-from fastapi import FastAPI, Form, HTTPException, Path as PathParam, Query, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Path as PathParam, Query, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import auth, core, db, embed, guard
+from onecard import auth, citizen, core, db, embed, firebase, guard
 from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
 
@@ -29,7 +29,19 @@ async def lifespan(_):
     yield
 
 
-app = FastAPI(title="One Card", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+async def csrf_check(request: Request):
+    """Every POST carries the form token (field csrf_token, or header X-CSRF-Token for the sign-in calls)."""
+    if request.method != "POST":
+        return
+    sent = request.headers.get("x-csrf-token")
+    if not sent and request.headers.get("content-type", "").startswith(("application/x-www-form-urlencoded", "multipart/form-data")):
+        sent = (await request.form()).get("csrf_token")
+    if not auth.csrf_ok(request.cookies.get(auth.CSRF_COOKIE), sent if isinstance(sent, str) else None):
+        raise HTTPException(403, "This form has expired. Please go back, reload the page and try again.")
+
+
+app = FastAPI(title="One Card", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
+              dependencies=[Depends(csrf_check)])
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
@@ -40,6 +52,11 @@ page = templates.TemplateResponse
 
 templates.env.filters["ist"] = core.ist
 templates.env.filters["script"] = core.script_label
+templates.env.filters["masked"] = auth.mask_phone
+templates.env.globals["csrf"] = lambda request: auth.csrf_token(request.state.csrf_cookie)
+citizen.page = page
+citizen.secure_cookies = lambda request: secure_cookies(request)
+app.include_router(citizen.router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -51,36 +68,81 @@ async def bad_address(request: Request, error: RequestValidationError):
 
 
 
-# Pages anyone may open. Everything else is for logged-in officers only.
-PUBLIC_PATHS = {"/", "/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/model-calls", "/healthz"}
-PUBLIC_PREFIXES = ("/sent/", "/static/")
+# Who may open what. Fails closed: a path not listed here is for logged-in officers only.
+PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track",
+                "/console/login", "/console/logout", "/app/logout",
+                "/report", "/track", "/login", "/map", "/search", "/departments"}  # old addresses: they only redirect
+PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
+CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine", "/app/name"}
 
 
-def is_public(path):
-    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
+def needs(path, method):
+    """None, "citizen" or "officer"."""
+    if path in CITIZEN_PATHS:
+        return "citizen"
+    if path.startswith("/app/c/"):  # a report's page is public (status only); acting on it is for its owner
+        return None if method == "GET" and path.count("/") == 3 else "citizen"
+    if path in PUBLIC_PATHS or (path.startswith(PUBLIC_PREFIXES) and (method == "GET" or path.startswith(("/static/", "/api/")))):
+        return None
+    return "officer"
+
+
+def secure_cookies(request):
+    return (request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1"
+            or bool(os.environ.get("VERCEL") or os.environ.get("RAILWAY_ENVIRONMENT")))
+
+
+def content_policy(nonce):
+    """Scripts from this site (with this response's nonce), Firebase sign-in and reCAPTCHA; map tiles from CARTO."""
+    domain = (firebase.config() or {}).get("authDomain", "")
+    google = "https://www.gstatic.com https://www.google.com https://apis.google.com"
+    return "; ".join([
+        "default-src 'self'", f"script-src 'self' 'nonce-{nonce}' {google}", "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://www.gstatic.com https://www.google.com",
+        "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com",
+        f"frame-src https://www.google.com https://recaptcha.google.com{' https://' + domain if domain else ''}",
+        "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"])
 
 
 @app.middleware("http")
-async def officers_only(request: Request, call_next):
-    """Fails closed: a new page is locked unless it is added to PUBLIC_PATHS."""
-    request.state.officer = auth.officer_from_cookie(request.cookies.get(auth.COOKIE))
-    if not request.state.officer and not is_public(request.url.path):
+async def who_and_headers(request: Request, call_next):
+    request.state.officer = auth.officer_from_cookie(request.cookies.get(auth.OFFICER_COOKIE))
+    request.state.citizen = auth.citizen_from_cookie(request.cookies.get(auth.CITIZEN_COOKIE))
+    request.state.nonce = secrets.token_urlsafe(16)
+    new_csrf = None if request.cookies.get(auth.CSRF_COOKIE) else auth.new_csrf_cookie()
+    request.state.csrf_cookie = request.cookies.get(auth.CSRF_COOKIE) or new_csrf
+    path, need = request.url.path, needs(request.url.path, request.method)
+    target = path + (f"?{request.url.query}" if request.url.query else "")
+    if need == "officer" and not request.state.officer:
         if request.method == "GET":
-            target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-            return RedirectResponse(f"/login?{urlencode({'next': target})}", 303)
-        return PlainTextResponse("Please log in as an officer", 401)
+            return RedirectResponse(f"/console/login?{urlencode({'next': target})}", 303)
+        return PlainTextResponse("Please log in as an admin", 401)
+    if need == "citizen" and not request.state.citizen:
+        if request.method == "GET":
+            return RedirectResponse(f"/app/login?{urlencode({'next': target})}", 303)
+        return PlainTextResponse("Please log in first", 401)
+    if need == "citizen" and not request.state.citizen["name"] and path != "/app/name":
+        if request.method == "GET":
+            return RedirectResponse(f"/app/name?{urlencode({'next': target})}", 303)
+        return PlainTextResponse("Please tell us your name first", 403)
     response = await call_next(request)
+    if new_csrf:
+        response.set_cookie(auth.CSRF_COOKIE, new_csrf, httponly=True, samesite="lax", secure=secure_cookies(request), path="/")
+    response.headers.setdefault("Content-Security-Policy", content_policy(request.state.nonce))
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
-    if request.state.officer:
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
+    if secure_cookies(request):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    if request.state.officer or request.state.citizen or path.startswith(("/app", "/console", "/api")):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
 
 @app.middleware("http")
 async def same_site_posts(request: Request, call_next):
-    """Another website open in the officer's browser must not be able to press our buttons."""
+    """Another website open in the visitor's browser must not be able to press our buttons."""
     origin = request.headers.get("origin")
     if request.method == "POST" and origin and urlsplit(origin).netloc != request.headers.get("host"):
         return PlainTextResponse("Request from another site refused", 403)
@@ -92,46 +154,84 @@ def healthz():
     return PlainTextResponse("ok")
 
 
-@app.get("/login")
-def login_form(request: Request, next: str = "/"):
-    return page(request, "login.html", {"next": auth.safe_next(next), "ready": auth.settings() is not None})
+# Old addresses: officer pages moved under /console, citizen pages under /app.
+MOVED = {"/login": "/console/login", "/map": "/console/map", "/search": "/console/search",
+         "/departments": "/console/departments", "/report": "/app/report", "/track": "/app/track"}
 
 
-@app.post("/login")
+def moved(request: Request):
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(MOVED[request.url.path] + query, 301)
+
+
+for _old in MOVED:
+    app.add_api_route(_old, moved, methods=["GET"], include_in_schema=False)
+
+
+@app.get("/cards/{card_id}")
+def moved_card(card_id: Id):
+    return RedirectResponse(f"/console/cards/{card_id}", 301)
+
+
+@app.get("/sent/{number}")
+def moved_sent(number: str):
+    return RedirectResponse(f"/app/c/{quote(number, safe='')}", 301)
+
+
+def admin_error(request, missing):
+    """Login is switched off until an administrator adds the settings. Nobody gets in meanwhile."""
+    return page(request, "setup_error.html", {"missing": missing}, 503)
+
+
+@app.get("/console/login")
+def login_form(request: Request, next: str = "/console"):
+    if auth.missing_settings(admin=True):
+        return admin_error(request, auth.missing_settings(admin=True))
+    return page(request, "login.html", {"next": auth.safe_next(next)})
+
+
+@app.post("/console/login")
 def login(request: Request, username: Annotated[str, Form(max_length=100)], password: Annotated[str, Form(max_length=200)],
-          next: Annotated[str, Form(max_length=500)] = "/"):
+          next: Annotated[str, Form(max_length=500)] = "/console"):
+    """Admins: username and password (OFFICER_USERNAME, OFFICER_PASSWORD). A new 12-hour session on every login."""
+    if auth.missing_settings(admin=True):
+        return admin_error(request, auth.missing_settings(admin=True))
     client = guard.client_address(request)
-    target, ready = auth.safe_next(next), auth.settings() is not None
+    target = auth.safe_next(next)
+    context = {"next": target, "username": username}
     if auth.too_many_failures(client) or guard.too_many(request, "login", 20):
-        error, status = "Too many wrong tries. Please wait 15 minutes.", 429
-    elif not ready:
-        error, status = "Officer login is not set up on this server yet.", 503
-    elif auth.check_password(username, password):
-        guard.forget(request, "login")
-        auth._failures.pop(client, None)
-        response = RedirectResponse(target, 303)
-        response.set_cookie(auth.COOKIE, auth.make_cookie(), max_age=auth.LIFETIME, httponly=True, samesite="lax",
-                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1"
-                            or bool(os.environ.get("VERCEL") or os.environ.get("RAILWAY_ENVIRONMENT")), path="/")
-        return response
-    else:
+        return page(request, "login.html", {**context, "error": "Too many wrong tries. Please wait 15 minutes."}, 429)
+    if not auth.check_password(username, password):
         auth.note_failure(client)
-        error, status = "Wrong username or password.", 401
-    return page(request, "login.html", {"next": target, "ready": ready, "username": username, "error": error}, status)
+        auth.security_event("admin login refused", None, "wrong username or password")
+        return page(request, "login.html", {**context, "error": "Wrong username or password."}, 401)
+    name = username.strip()
+    guard.forget(request, "login")
+    auth._failures.pop(client, None)
+    auth.end_session("officer", request.cookies.get(auth.OFFICER_COOKIE))
+    auth.security_event("admin login", name, "username and password")
+    response = RedirectResponse(target, 303)
+    response.set_cookie(auth.OFFICER_COOKIE, auth.start_session("officer", name, auth.OFFICER_LIFETIME),
+                        max_age=auth.OFFICER_LIFETIME, httponly=True, samesite="lax", secure=secure_cookies(request), path="/")
+    return response
 
 
-@app.post("/logout")
-def logout():
-    response = RedirectResponse("/report", 303)
-    response.delete_cookie(auth.COOKIE, path="/")
+@app.post("/console/logout")
+def logout(request: Request):
+    auth.end_session("officer", request.cookies.get(auth.OFFICER_COOKIE))
+    response = RedirectResponse("/", 303)
+    response.delete_cookie(auth.OFFICER_COOKIE, path="/")
     return response
 
 
 @app.get("/")
+def landing(request: Request):
+    return page(request, "landing.html", {})
+
+
+@app.get("/console")
 def home(request: Request, department: str = "", urgency: str = ""):
-    """The command centre for an officer; everyone else gets the citizens' front page."""
-    if not request.state.officer:
-        return page(request, "welcome.html", {})
+    """The officers' command centre."""
     cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
     missing = sum(1 for c in cards if not c["department"])
@@ -156,7 +256,7 @@ def _whole_number(text: str) -> int | None:
     return int(text) if text.isascii() and text.isdigit() and int(text) <= MAX_ID else None
 
 
-@app.get("/map")
+@app.get("/console/map")
 def city_map(request: Request, group: str = "", card: str = "", department: str = "", urgency: str = ""):
     """Officer heat map: open reports per ward, for all groups or for one. Real counts only, no model call."""
     group, card = _whole_number(group), _whole_number(card)
@@ -175,7 +275,16 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
                                       "asked": group if card is None else card, "asked_card": card is not None})
 
 
-@app.get("/cards/{card_id}")
+@app.get("/console/photos/{report_id}")
+def report_photo(report_id: Id):
+    """Officers only (not public). A citizen's photo, already re-saved without its hidden details."""
+    picture = core.photo(report_id)
+    if not picture:
+        raise HTTPException(404, "No photo")
+    return Response(picture[1], media_type=picture[0], headers={"Cache-Control": "private, no-store"})
+
+
+@app.get("/console/cards/{card_id}")
 def card(request: Request, card_id: Id):
     found = core.cards("cards.id=?", (card_id,))
     if not found:
@@ -185,10 +294,16 @@ def card(request: Request, card_id: Id):
     maybe = [] if found[0]["closed"] else core.maybe_same(card_id, found[0]["area"])
     history, assigned = core.case_history(card_id)
     return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id),
-                                       "history": history, "assigned": assigned, "case_length": core.CASE_LENGTH})
+                                       "history": history, "assigned": assigned, "case_length": core.CASE_LENGTH,
+                                       "admin": is_admin(request)})
 
 
-@app.post("/cards/{card_id}/event")
+def is_admin(request):
+    """Everyone who passes the console login is an admin."""
+    return bool(request.state.officer)
+
+
+@app.post("/console/cards/{card_id}/event")
 def case_event(request: Request, card_id: Id, kind: Annotated[str, Form(max_length=10)],
                text: Annotated[str, Form(max_length=core.CASE_LENGTH)] = ""):
     """Assign, note or reply. Officers only (not in PUBLIC_PATHS). No model call."""
@@ -196,17 +311,17 @@ def case_event(request: Request, card_id: Id, kind: Annotated[str, Form(max_leng
         raise HTTPException(422, "Please write something first")
     if not core.add_event(card_id, request.state.officer, kind, text.strip()):
         raise HTTPException(404, "No such card")
-    return RedirectResponse(f"/cards/{card_id}#history", 303)
+    return RedirectResponse(f"/console/cards/{card_id}#history", 303)
 
 
-@app.post("/cards/{card_id}/join")
+@app.post("/console/cards/{card_id}/join")
 def join(card_id: Id, other: Annotated[int, Form(le=MAX_ID)]):
     if not core.join_cards(card_id, other):
         raise HTTPException(409, "These cards cannot be joined. One may have changed, so go back and reload.")
-    return RedirectResponse(f"/cards/{card_id}", 303)
+    return RedirectResponse(f"/console/cards/{card_id}", 303)
 
 
-@app.post("/cards/{card_id}/department")
+@app.post("/console/cards/{card_id}/department")
 def choose_department(request: Request, card_id: Id, department: Annotated[int, Form(le=MAX_ID)]):
     try:
         core.set_department(card_id, department)
@@ -215,126 +330,30 @@ def choose_department(request: Request, card_id: Id, department: Annotated[int, 
     with db.connect() as con:
         name = next((d["name"] for d in core.departments(con) if d["id"] == department), "")
     core.add_event(card_id, request.state.officer, "department", f"changed to {name}")
-    return RedirectResponse(f"/cards/{card_id}", 303)
+    return RedirectResponse(f"/console/cards/{card_id}", 303)
 
 
-@app.post("/cards/{card_id}/fixed")
+@app.post("/console/cards/{card_id}/fixed")
 def fixed(request: Request, card_id: Id, fixed: Annotated[bool, Form()]):
     core.set_fixed(card_id, fixed)
     core.add_event(card_id, request.state.officer, "fixed", "marked fixed" if fixed else "opened again")
-    return RedirectResponse(f"/cards/{card_id}", 303)
+    return RedirectResponse(f"/console/cards/{card_id}", 303)
 
 
-@app.post("/reports/{report_id}/split")
+@app.post("/console/reports/{report_id}/split")
 def split(report_id: Id):
     new = core.split_report(report_id)
     if new is None:
         raise HTTPException(404, "Nothing to split")
-    return RedirectResponse(f"/cards/{new}", 303)
+    return RedirectResponse(f"/console/cards/{new}", 303)
 
 
-REPORT_LENGTH = 2000  # the same number as maxlength in report.html
-
-
-@app.get("/report")
-def report_form(request: Request):
-    return page(request, "report.html", {"areas": core.AREAS})
-
-
-@app.post("/report")
-def report(request: Request, text: Annotated[str, Form()], area: Annotated[str, Form()]):
-    error, status = None, 422
-    text = text.replace("\r\n", "\n")  # the browser counts a line break as one character, but sends two
-    if len(text) > REPORT_LENGTH:
-        error = f"Please keep it under {REPORT_LENGTH} characters. Yours has {len(text)}; shorten it and send again."
-    elif len(text.strip()) < 5:
-        error = "Please describe the problem."
-    elif area not in core.AREAS:
-        error = "Please choose an area from the list."
-    elif guard.too_many(request, "report", 30):
-        error, status = "Too many reports from this connection. Please wait 10 minutes.", 429
-    else:
-        try:
-            return RedirectResponse(f"/sent/{core.file_complaint(text, area)[1]}", 303)
-        except ModelUnavailable as e:
-            error, status = str(e), 503
-    return page(request, "report.html", {"areas": core.AREAS, "text": text, "area": area, "error": error}, status)
-
-
-@app.get("/sent/{number}")
-def sent(request: Request, number: str):
-    """What the citizen sees: how many others, never their words. Opened by tracking number, so nobody can count through reports."""
-    found = core.track(number)
-    if not found:
-        raise HTTPException(404, "No report with this tracking number")
-    return page(request, "sent.html", {"report": found, "reasons": core.FLAG_REASONS}, headers={"Cache-Control": "no-store"})
-
-
-def track_page(request, number, error=None, status=200):
-    found = core.track(number) if number.strip() else None
-    if number.strip() and not found and not error:
-        error, status = "We could not find this tracking number. Please check it and try again.", 404
-    return page(request, "track.html", {"number": number, "report": found, "error": error, "areas": core.AREAS,
-                                        "reasons": core.FLAG_REASONS, "note_length": core.FLAG_NOTE_LENGTH},
-                status, headers={"Cache-Control": "no-store"})
-
-
-@app.get("/track")
-def track(request: Request, number: Annotated[str, Query(max_length=40)] = ""):
-    """Public: a citizen types their tracking number and sees where their report stands. No model call."""
-    return track_page(request, number)
-
-
-# Citizen actions: at most CITIZEN_TRIES per visitor in CITIZEN_WINDOW seconds, right or wrong, so the forms cannot be
-# used to guess tracking numbers or to flood officers. Each report also has its own limits in core. No model call.
-CITIZEN_TRIES = 10
-CITIZEN_WINDOW = 60 * 60
-_citizen_tries: dict[str, list[float]] = {}
-
-
-def citizen_try_allowed(client):
-    now = time.time()
-    if len(_citizen_tries) > 10_000:  # keep memory bounded
-        _citizen_tries.clear()
-    recent = [t for t in _citizen_tries.get(client, []) if t > now - CITIZEN_WINDOW]
-    _citizen_tries[client] = recent
-    if len(recent) >= CITIZEN_TRIES:
-        return False
-    recent.append(now)
-    return True
-
-
-def citizen_action(request, number, action):
-    """Only someone who has the tracking number can act on that report."""
-    client = guard.client_address(request)
-    if not citizen_try_allowed(client):
-        return track_page(request, number, "Too many changes from this device. Please wait an hour and try again.", 429)
-    try:
-        action()
-    except core.CannotCorrect as e:
-        return track_page(request, number, str(e), 409)
-    return RedirectResponse(f"/track?{urlencode({'number': core.clean_number(number)})}#yours", 303)
-
-
-@app.post("/track/correct")
-def correct_area(request: Request, number: Annotated[str, Form(max_length=40)], area: Annotated[str, Form(max_length=100)]):
-    """The citizen fixes the area of their own report, until an officer marks it fixed."""
-    return citizen_action(request, number, lambda: core.correct_area(number, area))
-
-
-@app.post("/track/flag")
-def flag(request: Request, number: Annotated[str, Form(max_length=40)], reason: Annotated[str, Form(max_length=20)],
-         note: Annotated[str, Form(max_length=core.FLAG_NOTE_LENGTH)] = ""):
-    """The citizen says something is wrong. An officer decides; the citizen never changes the department or grouping."""
-    return citizen_action(request, number, lambda: core.flag(number, reason, note))
-
-
-@app.post("/flags/{flag_id}/handled")
+@app.post("/console/flags/{flag_id}/handled")
 def flag_handled(flag_id: Id):
     card = core.handle_flag(flag_id)
     if card is None:
         raise HTTPException(404, "No such flag")
-    return RedirectResponse(f"/cards/{card}", 303)
+    return RedirectResponse(f"/console/cards/{card}", 303)
 
 
 def departments_page(request, status=200, **extra):
@@ -344,19 +363,19 @@ def departments_page(request, status=200, **extra):
     return page(request, "departments.html", {"depts": depts, "waiting": waiting, **extra}, status)
 
 
-@app.get("/departments")
+@app.get("/console/departments")
 def departments(request: Request, moved: int | None = None):
     return departments_page(request, moved=moved)
 
 
-@app.post("/departments")
+@app.post("/console/departments")
 def new_department(request: Request, name: Annotated[str, Form(max_length=80)], text: Annotated[str, Form(max_length=600)]):
     name, text, status = name.strip(), text.strip(), 422
     if not name or len(text) < 20:
         error = "Please give a name and two sentences about what the department handles."
     else:
         try:
-            return RedirectResponse(f"/departments?moved={core.add_department(name, text)}", 303)
+            return RedirectResponse(f"/console/departments?moved={core.add_department(name, text)}", 303)
         except db.IntegrityError:
             error = "A department with this name already exists."
         except ModelUnavailable as e:
@@ -383,13 +402,13 @@ def search_page(request, question="", department="", area="", found=None, error=
                                          "length": core.SEARCH_LENGTH}, status)
 
 
-@app.get("/search")
+@app.get("/console/search")
 def search_form(request: Request):
     """Officers only (not in PUBLIC_PATHS). Shows the meaning map; makes no model call."""
     return search_page(request)
 
 
-@app.post("/search")
+@app.post("/console/search")
 def search(request: Request, question: Annotated[str, Form(max_length=core.SEARCH_LENGTH)],
            department: Annotated[str, Form(max_length=80)] = "", area: Annotated[str, Form(max_length=100)] = ""):
     """One Param 2 call for a new question (purpose "search"), none for a repeated one. A POST, so another site cannot spend calls."""

@@ -1,0 +1,6 @@
+{% extends "app/base.html" %}{% block title %}Track a complaint{% endblock %}
+{% block main %}<form method="get" action="/app/track">
+<label for="number">Tracking number</label>
+<input id="number" name="number" value="{{ number }}" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="Example: OC-ABCD-2345">
+<button class="wide-button">Check status</button></form>
+<p><small>Anyone with the number sees the status only. Sign in to see your own complaint in full.</small></p>{% endblock %}

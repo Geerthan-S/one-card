@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
+from tests.helpers import Client as TestClient, sign_in_citizen, sign_in_officer
 
 from onecard import auth, core, db, embed
 from onecard.app import app
@@ -42,13 +42,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     auth._failures.clear()
     with TestClient(app) as c:
-        assert (
-            c.post(
-                "/login",
-                data={"username": "officer", "password": OFFICER["OFFICER_PASSWORD"]},
-            ).status_code
-            == 200
-        )
+        sign_in_officer(c)
+        sign_in_citizen(c)
         yield c
 
 
@@ -119,7 +114,7 @@ def test_filters_by_area_and_department(client):
 def test_daily_cap_stops_a_search_with_a_clear_message(client, monkeypatch):
     garbage_and_water()
     monkeypatch.setenv("PARAM_DAILY_CAP", str(calls()))
-    r = client.post("/search", data={"question": "kachra nahi utha"})
+    r = client.post("/console/search", data={"question": "kachra nahi utha"})
     assert r.status_code == 503 and "limit" in r.text
     assert "Meaning map" in r.text
 
@@ -177,25 +172,25 @@ def test_empty_map(client):
 
 def test_page_is_for_officers_only(client):
     garbage_and_water()
-    client.post("/logout")
-    r = client.get("/search", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("/login")
-    assert client.post("/search", data={"question": "kachra"}).status_code == 401
+    client.post("/console/logout")
+    r = client.get("/console/search", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/console/login")
+    assert client.post("/console/search", data={"question": "kachra"}).status_code == 401
 
 
 def test_page_shows_results_and_map(client):
     garbage_and_water()
     before = calls()
-    r = client.get("/search")
+    r = client.get("/console/search")
     assert (
         r.status_code == 200
         and "Ask in any language" in r.text
         and "Meaning map" in r.text
         and calls() == before
     )
-    r = client.post("/search", data={"question": "kachra nahi utha", "area": "Domlur"})
+    r = client.post("/console/search", data={"question": "kachra nahi utha", "area": "Domlur"})
     assert (
-        r.status_code == 200 and "Closest reports (3)" in r.text and "/cards/" in r.text
+        r.status_code == 200 and "Closest reports (3)" in r.text and "/console/cards/" in r.text
     )  # the three Domlur reports
     assert r.text.index("नहीं उठा") < r.text.index("No water since Monday")
     assert calls() == before + 1
@@ -203,16 +198,16 @@ def test_page_shows_results_and_map(client):
 
 def test_page_refuses_empty_questions_and_other_sites(client):
     before = calls()
-    assert client.post("/search", data={"question": " "}).status_code == 422
+    assert client.post("/console/search", data={"question": " "}).status_code == 422
     assert (
         client.post(
-            "/search", data={"question": "kachra", "area": "Nowhere"}
+            "/console/search", data={"question": "kachra", "area": "Nowhere"}
         ).status_code
         == 422
     )
     assert (
         client.post(
-            "/search",
+            "/console/search",
             data={"question": "kachra"},
             headers={"origin": "https://evil.example"},
         ).status_code
@@ -223,5 +218,5 @@ def test_page_refuses_empty_questions_and_other_sites(client):
 
 def test_report_text_cannot_break_out_of_the_map_script(client):
     core.add_complaint("</script><script>alert(1)</script> garbage", "Domlur")
-    r = client.get("/search")
+    r = client.get("/console/search")
     assert "<script>alert(1)" not in r.text

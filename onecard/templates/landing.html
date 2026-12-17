@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}One Card{% endblock %}
+{% block main %}<p>Report a civic problem in your own language. One Card puts every report of the same problem on one card, so it is handled once.</p>
+<div class="doors">
+<a class="door" href="/app/report"><strong>Citizen app</strong><span>Report a problem, add your voice, track your complaints. Sign in with your phone.</span></a>
+<a class="door" href="/console"><strong>Admin console</strong><span>For municipal admins: cards, map, departments. Password and SMS code.</span></a>
+</div>
+<p><small>Param 2 Embedding is the only model this site uses. <a href="/ledger">Every call is listed</a>.</small></p>
+<style>
+  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1.2rem 0 }
+  .door { display: flex; flex-direction: column; gap: .4rem; padding: 1.3rem; border-radius: 18px; border: 1px solid var(--line); background: #fff;
+          text-decoration: none; color: var(--ink); box-shadow: var(--shadow); min-height: 8rem }
+  .door strong { font-size: 1.3rem; color: var(--main) } .door span { color: var(--muted) }
+  .door:hover { border-color: var(--main) } .door:first-child { background: var(--main) } .door:first-child strong, .door:first-child span { color: #fff }
+</style>{% endblock %}

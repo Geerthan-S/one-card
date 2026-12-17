@@ -79,8 +79,8 @@ while not server.started:
 
 from playwright.sync_api import sync_playwright
 
-PUBLIC = ["/report", "/login", "/results", "/ledger"]
-OFFICER = ["/", "/map", "/departments", "/search", "/cards/1"]
+PUBLIC = ["/", "/app/login", "/app/privacy", "/console/login", "/results", "/ledger"]
+OFFICER = ["/", "/console/map", "/console/departments", "/console/search", "/console/cards/1"]
 OUT.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -94,7 +94,7 @@ with sync_playwright() as p:
                 type="jpeg",
                 quality=70,
             )
-        page.goto("http://127.0.0.1:8765/login")
+        page.goto("http://127.0.0.1:8765/console/login")
         page.fill("input[name=username]", "officer")
         page.fill("input[name=password]", os.environ["OFFICER_PASSWORD"])
         page.click("form button")

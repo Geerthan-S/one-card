@@ -193,10 +193,12 @@ def decision_of(raw):
         return None
 
 
-def file_complaint(text, area):
+def file_complaint(text, area, citizen=None, location=None, photo=None):
     """Masks, embeds and files one complaint. Returns (card id, tracking number).
 
     Also rates its urgency from the same vector, and records how long handling it took, for the speed counter.
+    citizen: the filing citizen's id (the citizen app; source citizen_app). location: (lat, lng, accuracy_m or None,
+    captured_at), kept on this complaint only. photo: (mime, bytes), already checked and re-encoded.
     """
     start = time.perf_counter()
     text = mask(text)
@@ -222,9 +224,14 @@ def file_complaint(text, area):
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id",
                                (area, best_department(vector, depts, dept_vectors, [text, read]))).fetchone()[0]
         # created is written here: databases made by the first version have no default for it.
-        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision) "
-                             "VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",
-                             (card, text, script_of(text), vector.tobytes(), now(), level, why, int(fresh), decision)).fetchone()[0]
+        lat, lng, accuracy, captured = location or (None, None, None, None)
+        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision, "
+                             "source, citizen_id, lat, lng, accuracy_m, location_captured_at) "
+                             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
+                             (card, text, script_of(text), vector.tobytes(), now(), level, why, int(fresh), decision,
+                              "citizen_app" if citizen else "city_portal", citizen, lat, lng, accuracy, captured)).fetchone()[0]
+        if photo:
+            con.execute("INSERT INTO photos(complaint_id, mime, data) VALUES(?,?,?)", (report, photo[0], photo[1]))
         while True:
             number = new_number()
             if not con.execute("SELECT 1 FROM tracking WHERE number=?", (number,)).fetchone():
@@ -250,6 +257,117 @@ def rate_unrated():
 def add_complaint(text, area):
     """Masks, embeds and files one complaint. Returns its card id."""
     return file_complaint(text, area)[0]
+
+
+def already_reported(text, area):
+    """The open card in this area that the grouping rule would join this text to, or None. Before the citizen sends it.
+
+    One Param 2 call for new text (the same texts filing sends, so filing it afterwards reuses the saved vectors).
+    Shows only counts, department and status: never anyone else's words.
+    """
+    read = model_text(mask(text))
+    vector = embed([*urgency.EXAMPLE_TEXTS, read], "complaint (already reported?)")[-1]
+    with connect() as con:
+        others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
+        card, score = closest(others, specific(vector))
+        if card is None or score < SAME_INCIDENT:
+            return None
+        row = con.execute("""SELECT cards.id, cards.area, cards.status, departments.name AS department,
+              (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports,
+              (SELECT COUNT(*) FROM card_supporters WHERE card_id=cards.id) AS supporters
+            FROM cards LEFT JOIN departments ON departments.id=department_id WHERE cards.id=?""", (card,)).fetchone()
+    return dict(row)
+
+
+def add_support(card, citizen):
+    """Add my voice: the citizen backs an open card instead of filing again. Returns False if the card is not open.
+
+    Adding twice is harmless (one row per citizen and card). No model call.
+    """
+    with connect(write=True) as con:
+        if not con.execute("SELECT 1 FROM cards WHERE id=? AND closed IS NULL", (card,)).fetchone():
+            return False
+        con.execute("INSERT INTO card_supporters(card_id, citizen_id, added_at) VALUES(?,?,?) ON CONFLICT DO NOTHING",
+                    (card, citizen, now()))
+    return True
+
+
+def mine(citizen):
+    """Everything a citizen filed or backed, newest first. Their own words only."""
+    with connect() as con:
+        filed = con.execute("""SELECT tracking.number, complaints.text, complaints.created, cards.area, cards.status,
+              departments.name AS department FROM complaints JOIN tracking ON tracking.complaint_id=complaints.id
+              JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
+            WHERE complaints.citizen_id=? ORDER BY complaints.id DESC""", (citizen,)).fetchall()
+        backed = con.execute("""SELECT cards.id, cards.area, cards.status, departments.name AS department, card_supporters.added_at,
+              (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports
+            FROM card_supporters JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
+            WHERE card_supporters.citizen_id=? ORDER BY card_supporters.added_at DESC""", (citizen,)).fetchall()
+    return [dict(r) for r in filed], [dict(r) for r in backed]
+
+
+REOPEN_DAYS = 7
+# What citizens see of the case work. Internal notes never; an assignment without the officer's name.
+CITIZEN_EVENTS = {"department": "Sent to a department", "fixed": "Status", "reopen": "Reopened by the citizen",
+                  "assign": "An officer is working on it", "reply": "Reply from the office"}
+
+
+def citizen_view(typed, citizen=None):
+    """A report's page in the citizen app. The owner (citizen id) gets their words, location, replies and actions;
+    anyone else with the number gets the status only. None if the number is unknown. No model call."""
+    found = track(typed)
+    if not found:
+        return None
+    with connect() as con:
+        row = con.execute("""SELECT complaints.id, complaints.citizen_id, complaints.created, complaints.lat, complaints.lng,
+              complaints.accuracy_m, cards.id AS card, cards.status, cards.closed,
+              (SELECT 1 FROM photos WHERE complaint_id=complaints.id) AS photo
+            FROM tracking JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id WHERE number=?""",
+                          (found["number"],)).fetchone()
+        events = con.execute("""SELECT created, kind, text, complaint_id FROM case_events
+            WHERE (complaint_id IS NULL AND card_id=?) OR complaint_id=? ORDER BY id""", (row["card"], row["id"])).fetchall()
+        reopened = con.execute("SELECT 1 FROM case_events WHERE complaint_id=? AND kind='reopen'", (row["id"],)).fetchone()
+    owner = citizen is not None and row["citizen_id"] == citizen
+    timeline = [{"at": ist(row["created"]), "label": "Received", "text": ""}]
+    for e in events:
+        if e["kind"] not in CITIZEN_EVENTS or (e["kind"] == "reply" and not owner):
+            continue
+        text = "" if e["kind"] in ("assign", "reopen") else e["text"]
+        timeline.append({"at": ist(e["created"]), "label": CITIZEN_EVENTS[e["kind"]], "text": text})
+    can_reopen = bool(owner and row["closed"] and not reopened and row["closed"] >= ago(days=REOPEN_DAYS))
+    public = {"number": found["number"], "status": row["status"], "area": found["area"], "department": found["department"],
+              "received": found["received"], "owner": owner, "timeline": timeline}
+    if not owner:
+        return public
+    return {**found, **public, "can_reopen": can_reopen, "reopened": bool(reopened),
+            "lat": row["lat"], "lng": row["lng"], "accuracy_m": row["accuracy_m"], "photo": bool(row["photo"]),
+            "complaint": row["id"]}
+
+
+def reopen(typed, citizen):
+    """The owner reopens a resolved report once, within REOPEN_DAYS of it being resolved. No model call."""
+    number = clean_number(typed)
+    with connect(write=True) as con:
+        row = con.execute("""SELECT complaints.id, complaints.citizen_id, cards.id AS card, cards.closed FROM tracking
+            JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id WHERE number=?""", (number,)).fetchone()
+        if not row or row["citizen_id"] != citizen:
+            raise CannotCorrect("Only the person who filed this report can reopen it.")
+        if not row["closed"]:
+            raise CannotCorrect("This report is not resolved, so there is nothing to reopen.")
+        if row["closed"] < ago(days=REOPEN_DAYS):
+            raise CannotCorrect(f"It was resolved more than {REOPEN_DAYS} days ago. Please file a new report.")
+        if con.execute("SELECT 1 FROM case_events WHERE complaint_id=? AND kind='reopen'", (row["id"],)).fetchone():
+            raise CannotCorrect("You have already reopened this report once. Please file a new report.")
+        con.execute("UPDATE cards SET closed=NULL, status='Reopened' WHERE id=?", (row["card"],))
+        con.execute("INSERT INTO case_events(card_id, complaint_id, created, officer, kind, text) VALUES(?,?,?,?,?,?)",
+                    (row["card"], row["id"], now(), "citizen", "reopen", "reopened by the citizen"))
+
+
+def photo(complaint):
+    """(mime, bytes) of a report's photo, or None."""
+    with connect() as con:
+        row = con.execute("SELECT mime, data FROM photos WHERE complaint_id=?", (complaint,)).fetchone()
+    return (row["mime"], bytes(row["data"])) if row else None
 
 
 def _mine(con, number):
@@ -417,12 +535,17 @@ def cards(where="1=1", args=()):
     with connect() as con:
         rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created,
               complaints.urgency, complaints.urgency_why,
-              complaints.decision, complaints.handle_ms, complaints.fresh
+              complaints.decision, complaints.handle_ms, complaints.fresh, complaints.source, cards.status,
+              citizens.phone_e164 AS phone, citizens.name AS citizen_name, complaints.lat, complaints.lng, complaints.accuracy_m,
+              (SELECT 1 FROM photos WHERE complaint_id=complaints.id) AS photo,
+              (SELECT COUNT(*) FROM card_supporters WHERE card_supporters.card_id=cards.id) AS supporters
             FROM cards JOIN complaints ON card_id=cards.id LEFT JOIN departments ON departments.id=department_id
+            LEFT JOIN citizens ON citizens.id=complaints.citizen_id
             WHERE {where} ORDER BY complaints.id""", args).fetchall()
     out = {}
     for r in rows:
-        card = out.setdefault(r["id"], {"id": r["id"], "area": r["area"], "department": r["department"], "closed": r["closed"], "reports": []})
+        card = out.setdefault(r["id"], {"id": r["id"], "area": r["area"], "department": r["department"], "closed": r["closed"],
+                                        "status": r["status"], "supporters": r["supporters"], "reports": []})
         card["reports"].append(r)
     for card in out.values():
         card["scripts"] = Counter(r["script"] for r in card["reports"]).most_common()
@@ -543,6 +666,8 @@ def join_cards(card, other):
         con.execute("UPDATE cards SET department_id=COALESCE(department_id, (SELECT department_id FROM cards WHERE id=?)) WHERE id=?", (other, card))
         con.execute("UPDATE complaints SET card_id=? WHERE card_id=?", (card, other))
         con.execute("UPDATE case_events SET card_id=? WHERE card_id=?", (card, other))
+        con.execute("INSERT INTO card_supporters(card_id, citizen_id, added_at) SELECT ?, citizen_id, added_at FROM card_supporters "
+                    "WHERE card_id=? ON CONFLICT DO NOTHING", (card, other))
         con.execute("DELETE FROM cards WHERE id=?", (other,))
     return True
 
@@ -555,7 +680,7 @@ def set_department(card, department):
 def set_fixed(card, fixed):
     """New reports never join a fixed card, so a problem that comes back gets a new one."""
     with connect(write=True) as con:
-        con.execute("UPDATE cards SET closed=? WHERE id=?", (now() if fixed else None, card))
+        con.execute("UPDATE cards SET closed=?, status=? WHERE id=?", (now() if fixed else None, "Resolved" if fixed else "Reopened", card))
 
 
 def alerts():
@@ -813,7 +938,8 @@ def archive_search(vector, department="", area="", limit=ARCHIVE_RESULTS):
 
 # Officer work on a card. Every entry records who and when, and is never edited or removed by the app.
 # A reply is stored once per report on the card, so it stays with each citizen's report if cards are joined or split.
-CASE_KINDS = {"assign": "Assigned to", "note": "Internal note", "reply": "Reply to citizens", "fixed": "Status", "department": "Department"}
+CASE_KINDS = {"assign": "Assigned to", "note": "Internal note", "reply": "Reply to citizens", "fixed": "Status", "department": "Department",
+              "reopen": "Reopened by the citizen"}
 CASE_LENGTH = 500
 
 

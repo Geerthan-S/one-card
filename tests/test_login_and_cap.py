@@ -1,5 +1,5 @@
 import pytest
-from fastapi.testclient import TestClient
+from tests.helpers import Client as TestClient, sign_in_citizen, sign_in_officer
 from onecard import auth, core, db, embed
 from onecard.app import app
 
@@ -30,9 +30,10 @@ def anon(tmp_path, monkeypatch):
         yield c
 
 
-def log_in(client, password=PASSWORD, username="officer", next="/"):
+def log_in(client, password=PASSWORD, username="officer", next="/console"):
+    """The admin login: username and password."""
     return client.post(
-        "/login", data={"username": username, "password": password, "next": next}
+        "/console/login", data={"username": username, "password": password, "next": next}
     )
 
 
@@ -40,22 +41,22 @@ def log_in(client, password=PASSWORD, username="officer", next="/"):
 
 
 @pytest.mark.parametrize(
-    "path", ["/search", "/map", "/cards/1", "/departments", "/departments?moved=1"]
+    "path", ["/console/search", "/console/map", "/console/cards/1", "/console/departments", "/console/departments?moved=1"]
 )
 def test_officer_pages_send_visitors_to_login(anon, path):
     r = anon.get(path)
-    assert r.status_code == 303 and r.headers["location"].startswith("/login?next=")
+    assert r.status_code == 303 and r.headers["location"].startswith("/console/login?next=")
 
 
 @pytest.mark.parametrize(
     "path",
     [
-        "/cards/1/join",
-        "/cards/1/department",
-        "/cards/1/fixed",
-        "/reports/1/split",
-        "/departments",
-        "/flags/1/handled",
+        "/console/cards/1/join",
+        "/console/cards/1/department",
+        "/console/cards/1/fixed",
+        "/console/reports/1/split",
+        "/console/departments",
+        "/console/flags/1/handled",
     ],
 )
 def test_officer_actions_refused_without_login(anon, path):
@@ -75,27 +76,37 @@ def test_officer_actions_refused_without_login(anon, path):
 
 
 @pytest.mark.parametrize(
-    "path", ["/report", "/track", "/results", "/ledger", "/login", "/healthz"]
+    "path", ["/", "/app/login", "/app/track", "/app/privacy", "/results", "/ledger", "/console/login", "/healthz"]
 )
-def test_citizen_pages_stay_open(anon, path):
+def test_public_pages_stay_open(anon, path):
     assert anon.get(path).status_code == 200
 
 
-def test_citizen_can_report_without_login(anon):
-    r = anon.post("/report", data={"text": "no water here", "area": "Domlur"})
-    assert r.status_code == 303 and r.headers["location"].startswith("/sent/")
-    assert anon.get(r.headers["location"]).status_code == 200
+@pytest.mark.parametrize("path", ["/app/report", "/app/mine"])
+def test_citizen_pages_need_a_citizen_login(anon, path):
+    r = anon.get(path)
+    assert r.status_code == 303 and r.headers["location"].startswith("/app/login?next=")
 
 
-def test_login_opens_officer_pages_and_logout_closes_them(anon):
-    r = log_in(anon, next="/map")
-    assert r.status_code == 303 and r.headers["location"] == "/map"
+def test_admin_login_opens_the_console(anon):
+    r = log_in(anon, next="/console/map")
+    assert r.status_code == 303 and r.headers["location"] == "/console/map"
     cookie = r.headers["set-cookie"].lower()
-    assert "httponly" in cookie and "samesite=lax" in cookie and PASSWORD not in cookie
-    assert anon.get("/map").status_code == 200
-    assert "Log out" in anon.get("/").text
-    anon.post("/logout")
-    assert anon.get("/map").status_code == 303
+    assert auth.OFFICER_COOKIE in cookie and "httponly" in cookie and "samesite=lax" in cookie and "max-age=43200" in cookie
+    assert PASSWORD not in cookie
+    assert anon.get("/console/map").status_code == 200
+    with db.connect() as con:
+        assert con.execute("SELECT kind, officer FROM security_events").fetchall()[-1][0] == "admin login"
+
+
+def test_logout_ends_the_officer_session(anon):
+    sign_in_officer(anon)
+    cookie = anon.cookies.get(auth.OFFICER_COOKIE)
+    assert anon.get("/console/map").status_code == 200
+    assert "Log out" in anon.get("/console").text
+    anon.post("/console/logout")
+    assert anon.get("/console/map").status_code == 303
+    assert auth.officer_from_cookie(cookie) is None  # the old cookie is dead on the server too
 
 
 def test_wrong_password_or_name_is_refused(anon):
@@ -108,37 +119,30 @@ def test_wrong_password_or_name_is_refused(anon):
         assert r.status_code in (401, 422) and auth.COOKIE not in r.headers.get(
             "set-cookie", ""
         )
-    assert anon.get("/map").status_code == 303
+    assert anon.get("/console/map").status_code == 303
 
 
 def test_login_is_locked_when_not_set_up(anon, monkeypatch):
     monkeypatch.setenv("OFFICER_PASSWORD", "short")
-    assert log_in(anon, password="short").status_code == 503
-    assert "not set up" in anon.get("/login").text
+    r = log_in(anon, password="short")
+    assert r.status_code == 503 and "OFFICER_PASSWORD" in r.text
+    assert anon.get("/console/login").status_code == 503
     monkeypatch.setenv("OFFICER_PASSWORD", PASSWORD)
     monkeypatch.delenv("SESSION_SECRET")
-    assert log_in(anon).status_code == 503
+    assert anon.get("/console/login").status_code == 503
 
 
 def test_forged_old_or_stale_cookies_do_not_work(anon, monkeypatch):
-    good = auth.make_cookie()
-    name, expires, sig = good.split(".")
+    good = auth.start_session("officer", "officer", auth.OFFICER_LIFETIME)
+    token, sig = good.split(".")
 
     def opens(value):
-        return (
-            anon.get("/map", headers={"cookie": f"{auth.COOKIE}={value}"}).status_code
-            == 200
-        )
+        return anon.get("/console/map", headers={"cookie": f"{auth.OFFICER_COOKIE}={value}"}).status_code == 200
 
-    for bad in [
-        f"{name}.{int(expires) + 999}.{sig}",
-        f"{name}.{expires}.{sig[:-2]}AA",
-        "officer",
-        "a.b.c",
-        "",
-    ]:
+    stale = auth.start_session("officer", "officer", -10)  # already expired
+    citizen = auth.start_session("citizen", "officer", 3600)  # a citizen session is not an officer one
+    for bad in [f"{token}.{sig[:-2]}AA", f"{token[:-2]}AA.{sig}", "officer", "a.b", "", stale, citizen]:
         assert not opens(bad)
-    assert auth.officer_from_cookie(auth.make_cookie(now=1)) is None  # expired long ago
     assert opens(good)
     # Changing the password logs everyone out.
     monkeypatch.setenv("OFFICER_PASSWORD", "a-brand-new-password")
@@ -155,12 +159,12 @@ def test_too_many_wrong_passwords_wait(anon):
     "target", ["https://evil.example", "//evil.example", "/\\evil.example", "evil"]
 )
 def test_login_never_sends_officers_to_another_site(anon, target):
-    assert log_in(anon, next=target).headers["location"] == "/"
+    assert log_in(anon, next=target).headers["location"] == "/console"
 
 
 def test_login_from_another_site_is_refused(anon):
     r = anon.post(
-        "/login",
+        "/console/login",
         data={"username": "officer", "password": PASSWORD},
         headers={"origin": "https://evil.example"},
     )
@@ -178,7 +182,8 @@ def test_daily_cap_stops_calls_with_a_clear_message(anon, monkeypatch):
     monkeypatch.setattr(
         embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a)
     )
-    r = anon.post("/report", data={"text": "no water three", "area": "Domlur"})
+    sign_in_citizen(anon)
+    r = anon.post("/app/report", data={"text": "no water three", "area": "Domlur"})
     assert (
         r.status_code == 503
         and "limit of 2 Param 2 calls" in r.text
@@ -220,9 +225,9 @@ def test_retries_count_against_the_cap(anon, monkeypatch):
 
 def test_department_form_shows_the_cap(anon, monkeypatch):
     monkeypatch.setenv("PARAM_DAILY_CAP", "0")
-    log_in(anon)
+    sign_in_officer(anon)
     r = anon.post(
-        "/departments",
+        "/console/departments",
         data={"name": "Water", "text": "Handles water supply and pipe leaks."},
     )
     assert r.status_code == 503 and "limit of 0" in r.text

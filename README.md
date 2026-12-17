@@ -34,7 +34,12 @@ Full results, the per-language tables and the 22-language check: [docs/results.m
 
 ## Try it
 
-The live site is at https://one-card-inky.vercel.app. Anyone can open the front page (`/`), **Report a problem** (`/report`), **Track my complaint** (`/track`), **Results** (`/results`) and **Model calls** (`/ledger`, also at `/model-calls`: every Param 2 call the site made). After the officer login, `/` becomes the command centre; cards, the map, departments and **Ask in any language** need that login. On a card, an officer can assign it, keep internal notes, write replies the citizen sees on the Track page, and see who did what and when. Times are shown in India time (IST). Every page says in its footer that One Card is a prototype, not an official Government of India service.
+The live site is at https://one-card-inky.vercel.app. The front page (`/`) has two doors:
+
+- **Citizen app** (`/app`, mobile first): sign in with a mobile number and a 6-digit SMS code (Firebase phone sign-in; any country, 10 digits alone means India). On first sign-in the app asks for a name, and asks to share the location, which is saved on the citizen's record if allowed. `/app/report` files a complaint in any language with an optional photo and location (GPS with a draggable pin, or a pin or ward chosen by hand). Before it is sent, the app checks whether an open card nearby already has the same problem ("Someone already reported this": **Add my voice** or **File separately**). `/app/mine` lists what the citizen filed or backed; `/app/c/<tracking number>` shows the status and a timeline in India time, replies from the office, and **Reopen** (once, within 7 days of Resolved). Anyone with a tracking number sees the status only (`/app/track`); only the person who filed it sees their words, location and photo. `/app/privacy` says what is kept and why.
+- **Admin console** (`/console`): username and password. Command centre, cards, the map, departments and **Ask in any language**. On a card an admin can assign it, keep internal notes, write replies citizens see, and see who did what and when.
+
+**Results** (`/results`) and **Model calls** (`/ledger`, also at `/model-calls`) stay open to everyone. Old addresses (`/report`, `/track`, `/sent/…`, `/login`, `/map`, `/cards/…`, `/search`, `/departments`) redirect permanently to their new place.
 
 What the live site runs on, as of 17 Dec 2026:
 
@@ -51,20 +56,21 @@ Needs [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` and fill i
     uv run --env-file .env uvicorn onecard.app:app
     uv run pytest
 
-Open http://127.0.0.1:8000/report to report a problem, and http://127.0.0.1:8000/login to log in as an officer.
+Open http://127.0.0.1:8000/ for the two doors: the citizen app (needs the Firebase settings, see [docs/firebase-setup.md](docs/firebase-setup.md)) and the admin console.
 
 | Setting | What it does |
 |---|---|
 | `PARAM_API_KEY` | Param 2 key |
-| `OFFICER_USERNAME`, `OFFICER_PASSWORD` | Officer login. The password must be 12 or more characters. |
-| `SESSION_SECRET` | 32 or more random characters that sign the login cookie |
+| `OFFICER_USERNAME`, `OFFICER_PASSWORD` | Admin console login. The password must be 12 or more characters. |
+| `SESSION_SECRET` | 32 or more random characters that sign every cookie and form token |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` | Citizen sign-in by SMS code. From the Firebase web app's config; see [docs/firebase-setup.md](docs/firebase-setup.md) |
 | `PARAM_DAILY_CAP` | Most Param 2 calls per day, default 1000, `off` for none |
 | `CARTO_API_KEY` | CARTO Basemaps key for the map. Without it the tiles show a watermark |
 | `DATABASE_URL` | Postgres address. Without it the app uses a SQLite file (`DB_PATH`, default `onecard.sqlite3`) |
 | `SAMPLE_DATA` | `1` shows the sample-data banner |
 | `GROUPING_RULE` | `old` (default, used everywhere) or `new`; see [docs/results.md](docs/results.md#grouping-rule) |
 
-Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in. Hosting on Vercel with Neon, or on Railway: [docs/deploy.md](docs/deploy.md). Demo data and scoring scripts: [evaluation/README.md](evaluation/README.md).
+Without `OFFICER_PASSWORD` and `SESSION_SECRET` nobody can log in to the console; without the three Firebase settings and `SESSION_SECRET` no citizen can sign in. The login pages then show which settings are missing, and nobody gets in: there is no demo mode, fixed code or bypass. Hosting on Vercel with Neon, or on Railway: [docs/deploy.md](docs/deploy.md). Demo data and scoring scripts: [evaluation/README.md](evaluation/README.md).
 
 ## Model calls (complete list)
 
@@ -77,6 +83,7 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | A citizen sends a report | `core.file_complaint`, purpose `complaint` | Find the card it belongs to, its department and its urgency (the same vector is compared with the cached urgency examples, so urgency adds no call) | The report with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules | 1 |
 | The first report, while the urgency examples are not cached yet | `core.file_complaint`, purpose `complaint + urgency examples` | The same call as the row above, carrying the 30 urgency example sentences too, once | The report and the 30 examples in `onecard/urgency.py` | 1 (instead of the row above) |
 | A report is sent and the department descriptions are not cached yet | `core.file_complaint`, purpose `department` | Compare the report with each department | Each department's two-sentence description | 1 for all |
+| A signed-in citizen presses Send report on `/app/report` | `core.already_reported`, purpose `complaint (already reported?)` | Find an open card in the same ward with the same meaning, before the report is sent (the same grouping rule) | The same texts filing sends, so filing it afterwards reuses the saved vectors and makes no second call | 1 for new text, 0 when repeated |
 | `scripts/rate_urgency.py` is run on an older database | `core.rate_unrated`, purpose `urgency examples` | Rate reports saved before urgency existed, from their saved vectors | The 30 urgency examples, only if not cached | 0 or 1 |
 | An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it | Its description | 1 |
 | An officer searches on Ask in any language | `core.search`, purpose `search` | Find the stored reports closest in meaning to the question | The officer's question, with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules. Stored reports are not sent: their saved vectors are reused | 1 per new question; 0 for a repeated one |
@@ -92,6 +99,8 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | `scripts/tune_urgency.py` is run | purpose `evaluation` | Tune the two urgency limits on the dev half and score the test half once (`results_urgency.json`) | The 280 labelled generated urgency reports and the 30 urgency examples, only those not yet cached (its own instructions run it with `PARAM_DAILY_CAP=0`, so it makes no call when all are cached) | 1 for every 32 texts not yet cached; 0 when cached |
 | `scripts/load_archive.py` is run (Mac, real data) | purposes `department`, `archive load` | Build the past-complaints archive searched on Ask in any language: the department vectors pick which tweets are kept | The demo department descriptions, then every candidate real complaint and complaint tweet, masked (15,584 are kept after the department check) | 1 for the departments, then 1 for every 32 texts not yet cached |
 
+**Not AI models.** Citizen sign-in uses Firebase phone sign-in (Google sends the SMS and confirms the code), and the server checks Firebase's signed token against Google's public certificates (`onecard/firebase.py`). These are identity checks, not models, and send no complaint text anywhere. Param 2 stays the only model.
+
 **Daily cap.** `PARAM_DAILY_CAP` (default 1000) is the most calls allowed per day, India time. Each call is counted and booked before it is sent, so the cap holds even when two reports arrive at once. When it is reached, nothing is sent or saved and the person sees: "Today's limit of N Param 2 calls is used up". Set it to `off` on your own machine to run the scoring scripts. The Model calls page shows today's count. Scripts run on a local machine log their calls in that machine's database, so the live site's Model calls page lists only the calls the live site made.
 
 During development, short sentences we wrote were also sent by hand to check the API (outside the app, 2 of those calls were not logged). We also ran comparison scripts that are not in this repo, through the same logged code, to choose the spelling rules, the joining rule and the department limit, and rehearsed the demo with made-up reports.
@@ -105,6 +114,7 @@ Opening the map loads map pictures from CARTO (basemaps.cartocdn.com), drawn fro
 - **Purpose.** Complaint text is used only to handle the grievance: group it, send it to a department, rate its urgency, and let officers search it.
 - **Masked today.** Phone numbers, email addresses and @handles are removed before the text is sent to Param 2 or saved (`core.mask`). Notes on citizen flags are masked the same way.
 - **Not masked yet.** Names and house numbers inside a report. This is the next privacy fix.
+- **Citizen accounts.** The phone number (confirmed by SMS code), the name, and the location the citizen allowed at sign-in are kept on the citizen's record; each complaint keeps its own location and an optional photo, re-saved without its hidden details (GPS, camera, time). Admins see a citizen's phone number only on the card page of that citizen's complaint. Phone numbers, names, locations, codes and tokens are never written to logs. Sessions are kept in the database as a hash only, so signing out ends them.
 - **Where it is stored.** The masked text, its Param 2 vector, the area, the urgency and the tracking number are kept in the app's database: Postgres (Neon) on the live site, a SQLite file on a local machine. Vectors of repeated texts are cached under a SHA-256 hash of the text. A sender's network address is kept only as a keyed hash, for at most a day, to limit how often one sender can post. The text is sent to BharatGen's Param 2 API to make the vector.
 - **How long it is kept.** No retention period is set yet. It is to be agreed with the department that runs a pilot, and old reports deleted after it.
 - **The law.** India's Digital Personal Data Protection Act, 2023 applies to this text. The DPDP Rules 2025 were notified on 14 November 2025, with their duties phased in over 18 months, to about May 2027. Before a pilot, the department and the team would review One Card against the Act and the Rules: purpose, data minimisation, retention, security safeguards, and a notice on the form.
@@ -126,7 +136,7 @@ WhatsApp intake is planned too, but it is **not priced**: we have not checked Wh
 1. **Score on complaints people wrote in Indian languages**, from a city or state grievance portal or a civic partner, under a data agreement.
 2. **Add the model card's query instruction to Ask in any language** (queries carry an instruction such as "Retrieve text based on user query."; documents carry none), then score the search on real officer questions and set a cut-off.
 3. **Mask names and house numbers** before the model call.
-4. **Separate officer logins with roles** per department and ward, and a record of every change to a card.
+4. **Separate admin logins with roles** per department and ward, and a record of every change to a card.
 5. **Run the RailMadad tweet test** on the 4,535 real railway complaint tweets.
 
 All limitations, what we did about each and the fix: [docs/limitations.md](docs/limitations.md).

@@ -1,20 +1,32 @@
-"""Officer login. Standard library only.
+"""Who is logged in: citizens (phone + SMS code) and admins (username + password).
 
-Credentials come from the environment, never from the code:
+Settings come from the environment, never from the code:
   OFFICER_USERNAME  (default "officer")
   OFFICER_PASSWORD  at least 12 characters
-  SESSION_SECRET    at least 32 characters, random; signs the login cookie
-If the password or the secret is missing or too short, nobody can log in (the officer pages stay locked).
+  SESSION_SECRET    at least 32 characters, random; signs every cookie
+  FIREBASE_*        see onecard/firebase.py
+If any is missing or too short, nobody can log in: the login pages show an error for the administrator instead.
+
+Sessions live in the database (only a hash of the token), so logging out ends them everywhere and each login gets a
+new token. Phone numbers, names, codes and tokens are never logged.
 """
 
 import base64
 import hashlib
 import hmac
 import os
+import re
+import secrets
 import time
 
-COOKIE = "onecard_officer"
-LIFETIME = 12 * 3600  # seconds an officer stays logged in
+from onecard import db, firebase
+
+CITIZEN_COOKIE = "onecard_citizen"
+OFFICER_COOKIE = "onecard_officer"
+CSRF_COOKIE = "onecard_csrf"
+COOKIE = OFFICER_COOKIE
+CITIZEN_LIFETIME = 30 * 24 * 3600
+LIFETIME = OFFICER_LIFETIME = 12 * 3600
 MIN_PASSWORD = 12
 MIN_SECRET = 32
 
@@ -25,7 +37,7 @@ _failures: dict[str, list[float]] = {}
 
 
 def settings():
-    """(username, password, secret) or None when login is not set up safely."""
+    """(username, password, secret) or None when officer login is not set up safely."""
     user = os.environ.get("OFFICER_USERNAME", "officer").strip() or "officer"
     password = os.environ.get("OFFICER_PASSWORD", "")
     secret = os.environ.get("SESSION_SECRET", "")
@@ -34,26 +46,34 @@ def settings():
     return user, password, secret
 
 
+def secret():
+    value = os.environ.get("SESSION_SECRET", "")
+    return value if len(value) >= MIN_SECRET else None
+
+
+def missing_settings(admin=False):
+    """Names of the settings still to add. Empty when login can run. Citizens need Firebase; admins only a password."""
+    missing = [] if admin else [k for k in firebase.SETTINGS if not os.environ.get(k, "").strip()]
+    if not secret():
+        missing.append("SESSION_SECRET (32 or more characters)")
+    if admin and len(os.environ.get("OFFICER_PASSWORD", "")) < MIN_PASSWORD:
+        missing.append("OFFICER_PASSWORD (12 or more characters)")
+    return missing
+
+
 def _same(a: str, b: str) -> bool:
     """Constant-time comparison that also hides the length."""
-    return hmac.compare_digest(
-        hashlib.sha256(a.encode()).digest(), hashlib.sha256(b.encode()).digest()
-    )
+    return hmac.compare_digest(hashlib.sha256(a.encode()).digest(), hashlib.sha256(b.encode()).digest())
 
 
-def _key(password, secret):
-    # The password is part of the signing key, so changing it logs everyone out.
-    return hmac.new(
-        secret.encode(), b"onecard-login\0" + password.encode(), hashlib.sha256
-    ).digest()
+def _sign(key: bytes, body: str) -> str:
+    return base64.urlsafe_b64encode(hmac.new(key, body.encode(), hashlib.sha256).digest()).decode().rstrip("=")
 
 
-def _sign(key, body):
-    return (
-        base64.urlsafe_b64encode(hmac.new(key, body.encode(), hashlib.sha256).digest())
-        .decode()
-        .rstrip("=")
-    )
+def _key(kind):
+    """Officer cookies are also keyed on the password, so changing it logs every officer out."""
+    extra = os.environ.get("OFFICER_PASSWORD", "") if kind != "citizen" else ""
+    return hmac.new(secret().encode(), f"onecard-{kind}\0{extra}".encode(), hashlib.sha256).digest()
 
 
 def check_password(username: str, password: str) -> bool:
@@ -65,31 +85,115 @@ def check_password(username: str, password: str) -> bool:
     return _same(username.strip(), user) & _same(password, real)
 
 
-def make_cookie(now=None) -> str:
-    user, password, secret = settings()
-    expires = int((now or time.time()) + LIFETIME)
-    body = f"{base64.urlsafe_b64encode(user.encode()).decode().rstrip('=')}.{expires}"
-    return f"{body}.{_sign(_key(password, secret), body)}"
+# Sessions
 
 
-def officer_from_cookie(value: str | None, now=None):
-    """The officer's name if the cookie is valid and not expired, else None."""
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def start_session(kind, subject, lifetime):
+    """A new random session; returns the cookie value. kind is citizen or officer."""
+    token = secrets.token_urlsafe(32)
+    with db.connect(write=True) as con:
+        con.execute("DELETE FROM sessions WHERE expires < ?", (db.now(),))
+        con.execute("INSERT INTO sessions(token_hash, kind, subject, created, expires) VALUES(?,?,?,?,?)",
+                    (_hash(token), kind, str(subject), db.now(), db.ago(seconds=-lifetime)))
+    return f"{token}.{_sign(_key(kind), token)}"
+
+
+def _token(kind, value):
+    if not secret() or not value or value.count(".") != 1:
+        return None
+    token, signature = value.split(".")
+    return token if hmac.compare_digest(signature, _sign(_key(kind), token)) else None
+
+
+def session(kind, value):
+    """The subject (citizen id or officer username) of a live session, else None."""
+    token = _token(kind, value)
+    if not token:
+        return None
+    with db.connect() as con:
+        row = con.execute("SELECT subject FROM sessions WHERE token_hash=? AND kind=? AND expires > ?",
+                          (_hash(token), kind, db.now())).fetchone()
+    return row["subject"] if row else None
+
+
+def end_session(kind, value):
+    token = _token(kind, value)
+    if token:
+        with db.connect(write=True) as con:
+            con.execute("DELETE FROM sessions WHERE token_hash=?", (_hash(token),))
+
+
+def officer_from_cookie(value):
+    """The officer's username if the session is live and that officer still has the password account, else None."""
     found = settings()
-    if not found or not value or value.count(".") != 2:
+    name = session("officer", value) if found else None
+    return name if name and _same(name, found[0]) else None
+
+
+def citizen_from_cookie(value):
+    """The citizen's row (id, name, phone_e164) for a live session, else None."""
+    subject = session("citizen", value)
+    if not subject:
         return None
-    user, password, secret = found
-    name, expires, signature = value.split(".")
-    if not hmac.compare_digest(
-        signature, _sign(_key(password, secret), f"{name}.{expires}")
-    ):
-        return None
-    try:
-        if int(expires) < (now or time.time()):
-            return None
-        name = base64.urlsafe_b64decode(name + "=" * (-len(name) % 4)).decode()
-    except ValueError:
-        return None
-    return name if _same(name, user) else None
+    with db.connect() as con:
+        return con.execute("SELECT id, name, phone_e164 FROM citizens WHERE id=?", (int(subject),)).fetchone()
+
+
+# Phones
+
+
+def phone_e164(typed):
+    """Any mobile number in international form (+ and 8 to 15 digits), or None. Ten digits alone are taken as India (+91).
+    Spaces, dashes and brackets are ignored; a leading 0 before ten Indian digits is dropped."""
+    raw = re.sub(r"[\s().-]", "", typed or "")
+    if raw.startswith("00"):
+        raw = "+" + raw[2:]
+    if raw.startswith("+"):
+        return raw if re.fullmatch(r"\+[1-9]\d{7,14}", raw) else None
+    raw = re.sub(r"^0(?=\d{10}$)", "", raw)
+    return f"+91{raw}" if re.fullmatch(r"\d{10}", raw) else None
+
+
+def mask_phone(phone):
+    """+91 98xxxxxx10: enough to recognise, not enough to call. Other countries keep their code: +4474xxxxxx23."""
+    if not phone or len(phone) < 9:
+        return ""
+    if phone.startswith("+91") and len(phone) == 13:
+        return f"+91 {phone[3:5]}xxxxxx{phone[-2:]}"
+    return f"{phone[:-8]}xxxxxx{phone[-2:]}"
+
+
+def officer_record(username):
+    with db.connect() as con:
+        return con.execute("SELECT username, role, department, phone_e164 FROM officers WHERE username=?", (username,)).fetchone()
+
+
+def security_event(kind, officer, text):
+    """For the audit trail. Never pass a phone number, code or token."""
+    with db.connect(write=True) as con:
+        con.execute("INSERT INTO security_events(created, kind, officer, text) VALUES(?,?,?,?)", (db.now(), kind, officer, text))
+
+
+# Forms: every POST carries a token tied to this browser's CSRF cookie, so another site cannot post for the visitor.
+
+
+def new_csrf_cookie():
+    return secrets.token_urlsafe(24)
+
+
+def csrf_token(cookie):
+    return _sign(_key("csrf"), cookie) if secret() and cookie else ""
+
+
+def csrf_ok(cookie, sent):
+    return bool(secret() and cookie and sent) and hmac.compare_digest(sent, csrf_token(cookie))
+
+
+# Wrong passwords
 
 
 def too_many_failures(client: str, now=None) -> bool:
@@ -105,8 +209,8 @@ def note_failure(client: str, now=None):
         _failures.clear()
 
 
-def safe_next(path: str | None) -> str:
+def safe_next(path: str | None, default="/console") -> str:
     """Only a path on this site, so the login page cannot send anyone elsewhere."""
     if not path or not path.startswith("/") or path.startswith("//") or "\\" in path:
-        return "/"
+        return default
     return path

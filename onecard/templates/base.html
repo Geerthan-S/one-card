@@ -125,10 +125,10 @@
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  {% if not request.state.officer %}{{ link('/', 'Home') }}{% endif %}{{ link('/report', 'Report a problem') }}{{ link('/track', 'Track my complaint') }}
-  {% if request.state.officer %}{{ link('/', 'Command centre') }}{{ link('/map', 'Map') }}{{ link('/departments', 'Departments') }}{{ link('/search', 'Ask in any language') }}{% endif %}
+  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}
+  {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
-  {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}{{ link('/login', 'Officer login') }}{% endif %}
+  {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}
 </nav>
 <div class="shell"><div class="page{% block wide %}{% endblock %}">
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
@@ -136,6 +136,7 @@
 <main><h1>{{ self.title() }}</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block main %}{% endblock %}</main>
-<footer><small>A prototype built for the BharatGen Embeddathon. Not an official Government of India service.</small></footer>
+<footer><small>Built for the BharatGen Embeddathon. Not an official Government of India service.</small></footer>
 </div></div>
+<script nonce="{{ request.state.nonce }}">for (const s of document.querySelectorAll("select[data-autosubmit]")) s.addEventListener("change", () => s.form.submit());</script>
 </html>

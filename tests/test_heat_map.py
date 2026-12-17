@@ -58,42 +58,42 @@ def test_heat_map_makes_no_model_call(filed, monkeypatch):
 
 
 def test_page_hides_counts_until_clicked_and_picks_an_issue(client, filed):  # noqa: F811
-    page = client.get("/map").text
+    page = client.get("/console/map").text
     assert '"name": "Domlur"' in page and '"reports": 3' in page and "Click or tap an area" in page
     assert "Velachery" not in page.split("const shown")[1].split(";")[0]
-    picked = client.get(f"/map?group={filed['water_domlur']}").text
+    picked = client.get(f"/console/map?group={filed['water_domlur']}").text
     assert '"reports": 2' in picked and "in this issue" in picked and "live wire" not in picked.split("const shown")[1]
-    by_card = client.get(f"/map?card={filed['water_adugodi']}").text
+    by_card = client.get(f"/console/map?card={filed['water_adugodi']}").text
     assert 'selected>' in by_card and '"name": "Adugodi"' in by_card
-    assert "has no open reports" in client.get("/map?group=99999").text
-    assert client.get("/map?urgency=emergency&department=waiting").status_code == 200
+    assert "has no open reports" in client.get("/console/map?group=99999").text
+    assert client.get("/console/map?urgency=emergency&department=waiting").status_code == 200
 
 
 def test_map_tiles_use_the_carto_key(client, monkeypatch):  # noqa: F811
     monkeypatch.setenv("CARTO_API_KEY", "test-key\n")
-    page = client.get("/map").text
+    page = client.get("/console/map").text
     assert ".png?key={key}" in page and 'encodeURIComponent("test-key")' in page
 
 
 def test_map_is_for_officers_only(filed):
-    from fastapi.testclient import TestClient
+    from tests.helpers import Client as TestClient
 
     from onecard.app import app
     with TestClient(app) as anon:
-        r = anon.get("/map", follow_redirects=False)
+        r = anon.get("/console/map", follow_redirects=False)
     assert r.status_code in (302, 303, 307, 401, 403)
 
 
 def test_filters_work_with_all_issues_picked(client, filed):  # noqa: F811
     """The filter form sends group= and card= empty for "All issues"; that used to be an error page."""
-    r = client.get("/map?group=&department=&urgency=emergency")
+    r = client.get("/console/map?group=&department=&urgency=emergency")
     shown = r.text.split("const shown")[1].split(";")[0]
     assert r.status_code == 200 and '"name": "Adugodi"' in shown
     assert '"reports": 3' not in shown  # Domlur has 3 open reports, but only the live wire is an emergency
-    assert client.get("/map?group=&card=&department=waiting&urgency=").status_code == 200
-    assert client.get("/map?group=abc").status_code == 200  # a broken link shows all issues, not an error
+    assert client.get("/console/map?group=&card=&department=waiting&urgency=").status_code == 200
+    assert client.get("/console/map?group=abc").status_code == 200  # a broken link shows all issues, not an error
 
 
 def test_card_page_links_to_its_issue_on_the_map(client, filed):  # noqa: F811
-    page = client.get(f"/cards/{filed['water_adugodi']}").text
-    assert f'href="/map?card={filed["water_adugodi"]}"' in page
+    page = client.get(f"/console/cards/{filed['water_adugodi']}").text
+    assert f'href="/console/map?card={filed["water_adugodi"]}"' in page

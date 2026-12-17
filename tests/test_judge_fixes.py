@@ -10,8 +10,8 @@ def test_model_calls_link_goes_to_the_ledger_without_login(client):  # noqa: F81
 
 
 def test_track_shows_the_number_format_as_an_example(client):  # noqa: F811
-    html = client.get("/track").text
-    assert "Example of the format (not a real number): OC-ABCD-2345" in html
+    html = client.get("/app/track").text
+    assert 'placeholder="Example: OC-ABCD-2345"' in html
 
 
 def test_routing_score_picks_like_the_app(monkeypatch):

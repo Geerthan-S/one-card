@@ -1,0 +1,33 @@
+{% extends "app/base.html" %}{% block title %}Report a problem{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/leaflet/leaflet.css">{% endblock %}
+{% block main %}<form id="report" method="post" action="/app/report" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
+<label for="text">What is wrong? Write in your own language.<br><small lang="hi">क्या समस्या है?</small> · <small lang="ta">என்ன பிரச்சனை?</small> · <small lang="bn">সমস্যা কী?</small> · <small lang="kn">ಏನು ಸಮಸ್ಯೆ?</small></label>
+<textarea id="text" name="text" rows="5" minlength="5" maxlength="{{ length }}" required dir="auto" aria-describedby="text-hint">{{ text }}</textarea>
+<p id="text-hint"><small>Name the street or a landmark. Phone numbers, email addresses and @handles are removed before anything is saved or read by the model.</small></p>
+
+<h2>Where is it?</h2>
+<p class="note" id="why-location">We use your location to send this to the right ward. It's saved with this complaint only.</p>
+<p class="row-buttons"><button type="button" id="locate">Use my location</button><button type="button" id="drop" class="quiet">Drop a pin instead</button></p>
+<p id="location-status" role="status" aria-live="polite"><small>{% if lat is not none and lat %}Pin saved.{% endif %}</small></p>
+<div id="pin-map" hidden data-centres="{{ centres|tojson|forceescape }}" data-carto="{{ carto_key }}"></div>
+<input type="hidden" name="lat" id="lat" value="{{ lat or '' }}"><input type="hidden" name="lng" id="lng" value="{{ lng or '' }}">
+<input type="hidden" name="accuracy_m" id="accuracy"><input type="hidden" name="captured" id="captured">
+<label for="area">Area (ward)</label>
+<select id="area" name="area" required><option value="">Choose your area</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+<p><small>The pin picks the nearest ward for you; change it if it is wrong.</small></p>
+
+<label for="photo">Photo (optional)</label>
+<input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<p><small>JPEG, PNG or WebP. We re-save it without its hidden details.</small></p>
+<button id="send" class="wide-button">Send report</button>
+</form>
+<section id="match" class="card panel-match" hidden aria-labelledby="match-title" tabindex="-1">
+<h2 id="match-title">Someone already reported this</h2>
+<p id="match-text"></p>
+<form method="post" action="/app/support"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="card" id="match-card">
+<button class="wide-button">Add my voice</button></form>
+<button type="button" id="separate" class="quiet wide-button">File separately</button>
+<p><small>Adding your voice tells the admin one more person is waiting, without a second report. Filing separately gives you your own tracking number; the same problem may still be grouped on this card.</small></p>
+</section>
+<script src="/static/leaflet/leaflet.js"></script>
+<script src="/static/report.js"></script>{% endblock %}

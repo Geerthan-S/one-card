@@ -1,7 +1,0 @@
-<section class="card" id="yours" aria-labelledby="yours-title"><h2 id="yours-title">Your report</h2>
-<blockquote dir="auto">{{ report.text }}</blockquote>
-<p>Area: <strong>{{ report.area }}</strong><br>Sent to: <strong>{{ report.department or 'no department fits yet, so an officer will choose one' }}</strong><br>
-Earlier complaints about the same problem in {{ report.area }}: <strong>{{ report.earlier }}</strong>{% if report.others > report.earlier %} (and {{ report.others - report.earlier }} since yours){% endif %}</p>
-{% for c in report.corrections %}{% if loop.first %}<p><strong>You changed the area:</strong></p><ul>{% endif %}<li>from {{ c.old }} to {{ c.new }}, on {{ c.day }}</li>{% if loop.last %}</ul>{% endif %}{% endfor %}
-{% for f in report.flags %}{% if loop.first %}<p><strong>You told us something is wrong:</strong></p><ul>{% endif %}<li>{{ reasons[f.reason] if reasons else f.reason }}, on {{ f.day }}: {{ 'an officer has looked at it' if f.handled else 'waiting for an officer' }}</li>{% if loop.last %}</ul>{% endif %}{% endfor %}
-</section>

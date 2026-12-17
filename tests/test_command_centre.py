@@ -1,7 +1,7 @@
 """Command centre: the officer page's numbers and the "How this was decided" panel. Neither may make a model call."""
 
 import pytest
-from fastapi.testclient import TestClient
+from tests.helpers import Client as TestClient, sign_in_citizen, sign_in_officer
 from onecard import auth, core, db, embed
 from onecard.app import app
 
@@ -43,13 +43,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     auth._failures.clear()
     with TestClient(app) as c:
-        assert (
-            c.post(
-                "/login",
-                data={"username": "officer", "password": OFFICER["OFFICER_PASSWORD"]},
-            ).status_code
-            == 200
-        )
+        sign_in_officer(c)
+        sign_in_citizen(c)
         yield c
 
 
@@ -131,7 +126,7 @@ def test_empty_dashboard(client):
         0,
         0,
     )
-    r = client.get("/")
+    r = client.get("/console")
     assert r.status_code == 200 and "No open cards" in r.text
 
 
@@ -139,7 +134,7 @@ def test_officer_page_shows_the_numbers_without_a_model_call(client, monkeypatch
     core.add_complaint("No water since Monday", "Guindy")
     core.add_complaint("पानी नहीं आ रहा", "Guindy")
     monkeypatch.setattr(embed, "request_vectors", no_model)
-    r = client.get("/")
+    r = client.get("/console")
     assert r.status_code == 200
     assert "messages became 1 card" in r.text and 'class="num">2<' in r.text
     assert 'aria-label="Today at a glance"' in r.text
@@ -150,7 +145,7 @@ def test_card_page_explains_the_decision_without_a_model_call(client, monkeypatc
     card = core.add_complaint("No water since Monday", "Guindy")
     core.add_complaint("पानी नहीं आ रहा", "Guindy")
     monkeypatch.setattr(embed, "request_vectors", no_model)
-    r = client.get(f"/cards/{card}")
+    r = client.get(f"/console/cards/{card}")
     assert r.status_code == 200
     assert "How this was decided" in r.text
     assert "Joined this card" in r.text and "Started this card" in r.text
@@ -161,14 +156,14 @@ def test_old_reports_say_scores_were_not_recorded(client):
     card = core.add_complaint("No water since Monday", "Guindy")
     with db.connect(write=True) as con:
         con.execute("UPDATE complaints SET decision=NULL")
-    r = client.get(f"/cards/{card}")
+    r = client.get(f"/console/cards/{card}")
     assert r.status_code == 200 and "Scores not recorded for this report" in r.text
 
 
 def test_sent_page_says_where_the_report_went(client):
     core.add_department("Water", "Handles water supply and pipe leaks.")
     r = client.post(
-        "/report",
+        "/app/report",
         data={"text": "No water since Monday", "area": "Jayanagar"},
         follow_redirects=True,
     )
@@ -178,5 +173,5 @@ def test_sent_page_says_where_the_report_went(client):
 def test_repeated_text_says_no_new_call(client):
     card = core.add_complaint("No water since Monday", "Guindy")
     core.add_complaint("No water since Monday", "Guindy")
-    page = client.get(f"/cards/{card}").text
+    page = client.get(f"/console/cards/{card}").text
     assert "One Param 2 call" in page and "No new Param 2 call" in page

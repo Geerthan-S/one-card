@@ -3,7 +3,7 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from fastapi.testclient import TestClient  # noqa: E402
+from tests.helpers import Client as TestClient, sign_in_citizen, sign_in_officer  # noqa: E402
 
 from onecard import auth, core, db, embed  # noqa: E402
 from onecard.app import app  # noqa: E402
@@ -22,7 +22,8 @@ def officer(tmp_path, monkeypatch):
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
     auth._failures.clear()
     with TestClient(app) as c:
-        assert c.post("/login", data={"username": "officer", "password": OFFICER["OFFICER_PASSWORD"]}).status_code == 200
+        sign_in_officer(c)
+        sign_in_citizen(c)
         yield c
 
 
@@ -30,18 +31,18 @@ def test_dashboard_puts_emergencies_first_and_filters_by_urgency(officer):
     for text in ["Please repaint the bench", "Please repaint the bench again", "Please repaint the old bench"]:
         core.add_complaint(text, "Domlur")
     core.add_complaint("Live wire fell on the road", "Domlur")
-    page = officer.get("/").text
+    page = officer.get("/console").text
     assert page.index("Live wire fell on the road") < page.index("Please repaint the bench")
-    assert "1</strong> needs officer check" in page and "Speed:" in page
-    only = officer.get("/", params={"urgency": "emergency"}).text
+    assert "1</strong> needs admin check" in page and "Speed:" in page
+    only = officer.get("/console", params={"urgency": "emergency"}).text
     assert "Live wire fell on the road" in only and "Please repaint the bench" not in only
-    routine = officer.get("/", params={"urgency": "routine"}).text
+    routine = officer.get("/console", params={"urgency": "routine"}).text
     assert "Live wire fell on the road" not in routine and "Please repaint the bench" in routine
 
 
 def test_card_page_says_why(officer):
     card = core.add_complaint("गली में आग लग गई है", "Domlur")
-    page = officer.get(f"/cards/{card}").text
+    page = officer.get(f"/console/cards/{card}").text
     assert "emergency" in page and "danger word: आग" in page
 
 
@@ -49,8 +50,8 @@ def test_unrated_cards_say_so(officer):
     card = core.add_complaint("Please repaint the bench", "Domlur")
     with db.connect(write=True) as con:
         con.execute("UPDATE complaints SET urgency=NULL")
-    assert "Not rated yet" in officer.get(f"/cards/{card}").text
-    assert "Please repaint the bench" in officer.get("/", params={"urgency": "unrated"}).text
+    assert "Not rated yet" in officer.get(f"/console/cards/{card}").text
+    assert "Please repaint the bench" in officer.get("/console", params={"urgency": "unrated"}).text
 
 
 def test_results_page_shows_the_measured_speed(officer):
@@ -71,5 +72,5 @@ def test_how_decided_speaks_of_the_time_of_filing(officer):
     """The card may have a department by the time an officer reads this, so the panel must not say the report still waits."""
     core.add_department("Gardens", "Looks after trees and lawns. Cuts grass in public gardens.")
     card = core.add_complaint("No water since Monday", "Domlur")
-    page = officer.get(f"/cards/{card}").text
-    assert "so it was left for an officer to choose" in page
+    page = officer.get(f"/console/cards/{card}").text
+    assert "so it was left for an admin to choose" in page

@@ -40,7 +40,11 @@ def forget(request, kind):
 
 def too_many(request, kind, limit, minutes=10):
     """Counts this try. The address is stored only as a keyed hash, for at most a day."""
-    sender = f"{kind} {sign(client_address(request))}"
+    return too_many_key(f"{kind} {sign(client_address(request))}", limit, minutes)
+
+
+def too_many_key(sender, limit, minutes=10):
+    """Counts one try for sender (already hashed by the caller) and says whether it was over the limit."""
     with db.connect(write=True) as con:
         con.execute("DELETE FROM attempts WHERE created < ?", (db.ago(days=1),))
         tries = con.execute(

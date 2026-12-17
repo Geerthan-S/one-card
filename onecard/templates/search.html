@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Ask in any language{% endblock %}
 {% block main %}<p>Type what you are looking for in any language or script, for example “kachra nahi utha”. One Card finds the reports closest in meaning, whatever language they were written in.</p>
-<form method="post" action="/search">
+<form method="post" action="/console/search"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
 <label for="question">Your question</label>
 <input id="question" name="question" value="{{ question }}" maxlength="{{ length }}" required dir="auto" placeholder="kachra nahi utha">
 <div style="display:flex;gap:1rem;flex-wrap:wrap">
@@ -17,7 +17,7 @@
 <p>{% for s, n in scripts|dictsort(by='value', reverse=true) %}<span class="chip">{{ s|script }}: {{ n }}</span>{% endfor %}</p>
 <div class="scroll"><table><tr><th>Report</th><th>Script</th><th>Area</th><th>Department</th><th>Card</th><th>Match</th></tr>
 {% for r in results %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.script|script }}</td><td>{{ r.area }}</td>
-<td>{{ r.department or missing_label }}</td><td><a href="/cards/{{ r.card }}">Card {{ r.card }}</a>{% if r.closed %} (fixed){% endif %}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
+<td>{{ r.department or missing_label }}</td><td><a href="/console/cards/{{ r.card }}">Card {{ r.card }}</a>{% if r.closed %} (fixed){% endif %}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
 <p><small>Match is the similarity of meaning from Param 2 (1 is the same meaning). The list is sorted by it; there is no cut-off, so read the lower ones with care. “Script” is how a report is written, not a check of its language.</small></p>
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
 
@@ -33,7 +33,7 @@
 <p id="legend"></p>
 <p id="reading" class="note" aria-live="polite">Hover or tap a dot.</p>
 <p><small>Drawn from the saved vectors with a fixed two-direction projection (PCA in numpy). It makes no model call. Distances on a flat picture are approximate; the search above uses the full vectors.</small></p>
-<script>
+<script nonce="{{ request.state.nonce }}">
 (() => {
   const data = {{ picture|tojson }}, found = new Set({{ neighbours|tojson }});
   // Neighbours in this list differ in hue, so any two scripts are easy to tell apart. English letters, most of the
@@ -77,4 +77,4 @@
   }
 })();
 </script>
-{% else %}<p>No reports yet. <a href="/report">Report a problem</a> to see the map.</p>{% endif %}{% endblock %}
+{% else %}<p>No reports yet. <a href="/app/report">Report a problem</a> to see the map.</p>{% endif %}{% endblock %}

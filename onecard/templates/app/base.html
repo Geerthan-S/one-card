@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5c5e">
+<meta name="csrf" content="{{ csrf(request) }}">
+<title>{% block title %}{% endblock %} · One Card</title>
+<style>
+  :root { color-scheme: light; --ink: #10201f; --muted: #465554; --line: #dfe7e6; --line-strong: #7f8d8c; --soft: #f4f8f8;
+          --sky: #e5f1f0; --sky-2: #c3d6d4; --main: #0b5c5e; --bad: #b42318; --bad-soft: #fdecea; --ok: #15803d; --gold: #a84a00; --gold-soft: #fff4d6 }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 16px/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif; color: #2c3b3a; background: var(--soft);
+         -webkit-font-smoothing: antialiased; padding-bottom: env(safe-area-inset-bottom) }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+           padding: .6rem 1rem; background: var(--main); color: #fff }
+  header a { color: #fff; text-decoration: none; font-weight: 700 }
+  header form { margin: 0 } header button { margin: 0; min-height: 36px; padding: .2rem .8rem; background: transparent; border-color: rgba(255,255,255,.6) }
+  nav.tabs { display: flex; gap: .25rem; padding: .4rem .6rem; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto }
+  nav.tabs a { flex: 1; text-align: center; white-space: nowrap; padding: .5rem .6rem; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; min-height: 44px }
+  nav.tabs a[aria-current="page"] { background: var(--sky); color: var(--ink) }
+  main { max-width: 36rem; margin: 0 auto; padding: 1rem 1rem 3rem }
+  h1 { font-size: 1.5rem; line-height: 1.25; color: var(--ink); margin: .4rem 0 1rem; letter-spacing: -.02em }
+  h2 { font-size: 1.15rem; color: var(--ink); margin: 1.4rem 0 .4rem }
+  a { color: var(--main) }
+  :focus-visible { outline: 3px solid var(--main); outline-offset: 2px }
+  label { display: block; font-weight: 600; margin-top: 1rem; color: var(--ink) }
+  input, textarea, select, button { font: inherit; padding: .7rem .85rem; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--ink); min-height: 44px }
+  input, textarea, select { width: 100%; background: #fff }
+  button, a.button { display: inline-block; margin-top: 1rem; padding-inline: 1.3rem; border-radius: 999px; background: var(--main); color: #fff;
+                     font-weight: 600; cursor: pointer; border: 1px solid var(--main); text-decoration: none; text-align: center }
+  button[disabled] { opacity: .55; cursor: default }
+  button.quiet, a.button.quiet { background: #fff; color: var(--main); border-color: var(--line-strong) }
+  .wide-button { width: 100% }
+  .row-buttons { display: flex; flex-wrap: wrap; gap: .5rem } .row-buttons button { margin-top: 0 }
+  .phone { display: flex; align-items: stretch } .phone span { display: flex; align-items: center; padding: 0 .8rem; border: 1px solid var(--line-strong);
+           border-right: 0; border-radius: 10px 0 0 10px; background: var(--sky); font-weight: 600 } .phone input { border-radius: 0 10px 10px 0 }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem; margin: 1rem 0 }
+  .note { background: var(--sky); border: 1px solid var(--sky-2); padding: .6rem .8rem; border-radius: 10px; font-size: .95rem; color: var(--ink) }
+  .error { color: var(--bad); font-weight: 600 } .error:empty { display: none }
+  small, .muted { color: var(--muted) }
+  .status { display: inline-block; padding: .1rem .7rem; border-radius: 99px; background: var(--sky); border: 1px solid var(--sky-2); font-weight: 600; font-size: .9rem; color: var(--ink) }
+  .status.Resolved { background: #e7f6ec; border-color: #9fd3b0; color: var(--ok) } .status.Reopened { background: var(--gold-soft); border-color: #f59e0b; color: var(--gold) }
+  .big { font-size: 1.6rem; font-weight: 700; color: var(--main); letter-spacing: .02em; font-variant-numeric: tabular-nums }
+  blockquote { margin: .5rem 0; padding: .2rem 0 .2rem .8rem; border-left: 3px solid var(--main); overflow-wrap: anywhere; color: var(--ink) }
+  ol.timeline { list-style: none; padding: 0; margin: .5rem 0 } ol.timeline li { position: relative; padding: .4rem 0 .6rem 1.5rem; border-left: 2px solid var(--sky-2); margin-left: .4rem }
+  ol.timeline li::before { content: ""; position: absolute; left: -.45rem; top: .65rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--main) }
+  ul.list { list-style: none; padding: 0; margin: 0 } ul.list li { padding: .7rem 0; border-bottom: 1px solid var(--line) }
+  #pin-map { height: 16rem; border-radius: 12px; border: 1px solid var(--line); margin-top: .5rem; z-index: 0 }
+  .pin span { display: block; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; background: var(--main); border: 3px solid #fff;
+              transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0,0,0,.35) }
+  .panel-match { border: 2px solid var(--main); background: #fff }
+  footer { text-align: center; padding: 1rem; font-size: .85rem }
+</style>
+{% block head %}{% endblock %}
+<header><a href="/">One Card</a>{% if request.state.citizen %}<form method="post" action="/app/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% endif %}</header>
+{% macro tab(href, label) %}<a href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+{% if request.state.citizen and request.state.citizen.name %}<nav class="tabs" aria-label="Citizen app">{{ tab('/app/report', 'Report') }}{{ tab('/app/mine', 'My complaints') }}{{ tab('/app/track', 'Track') }}</nav>{% endif %}
+<main>
+<h1>{{ self.title() }}</h1>
+{% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up. Do not send anything private.</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% block main %}{% endblock %}
+</main>
+<footer><a href="/app/privacy">Privacy</a> · <small>Not an official Government of India service.</small></footer>
+</html>

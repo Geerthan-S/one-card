@@ -32,10 +32,25 @@ CREATE TABLE IF NOT EXISTS vector_cache(key TEXT PRIMARY KEY, vector {blob} NOT 
 CREATE TABLE IF NOT EXISTS model_calls(id {key}, created TEXT NOT NULL DEFAULT {now},
   purpose TEXT NOT NULL, texts INTEGER NOT NULL, ms INTEGER NOT NULL, result TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts(sender TEXT NOT NULL, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS citizens(id {key}, phone_e164 TEXT UNIQUE NOT NULL, name TEXT,
+  created_at TEXT NOT NULL DEFAULT {now}, last_login_at TEXT);
+CREATE TABLE IF NOT EXISTS card_supporters(card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  citizen_id INTEGER NOT NULL REFERENCES citizens(id) ON DELETE CASCADE, added_at TEXT NOT NULL DEFAULT {now},
+  PRIMARY KEY(card_id, citizen_id));
+CREATE INDEX IF NOT EXISTS card_supporters_citizen ON card_supporters(citizen_id);
+CREATE TABLE IF NOT EXISTS officers(id {key}, username TEXT UNIQUE NOT NULL, created_at TEXT NOT NULL DEFAULT {now});
+CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL,
+  created TEXT NOT NULL, expires TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS security_events(id {key}, created TEXT NOT NULL DEFAULT {now}, kind TEXT NOT NULL,
+  officer TEXT, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS photos(complaint_id INTEGER PRIMARY KEY REFERENCES complaints(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL, data {blob} NOT NULL);
 """
 # Times are stored as UTC text "YYYY-MM-DD HH:MM:SS" in both databases, so text comparisons and ago() agree.
-SQLITE = {"key": "INTEGER PRIMARY KEY", "blob": "BLOB", "now": "CURRENT_TIMESTAMP"}
-POSTGRES = {"key": "SERIAL PRIMARY KEY", "blob": "BYTEA", "now": "(to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'))"}
+SQLITE = {"key": "INTEGER PRIMARY KEY", "blob": "BLOB", "now": "CURRENT_TIMESTAMP", "float": "REAL",
+          "bool": "INTEGER NOT NULL DEFAULT 0"}
+POSTGRES = {"key": "SERIAL PRIMARY KEY", "blob": "BYTEA", "now": "(to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'))",
+            "float": "DOUBLE PRECISION", "bool": "BOOLEAN NOT NULL DEFAULT FALSE"}
 # SQLite's date(time, '+330 minutes') for Postgres, so the same queries give the India day in both databases.
 POSTGRES_DATE = """
 CREATE OR REPLACE FUNCTION date(t text, shift text) RETURNS text LANGUAGE sql STABLE STRICT AS $$
@@ -89,20 +104,34 @@ def rows_with_names(cursor):
     names = [c.name for c in cursor.description or []]
     return lambda values: Row(values, names)
 
-# Columns added after the first databases were made (urgency and the speed counter). Older databases get them here.
-ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_ms", "INTEGER"), ("fresh", "INTEGER"), ("decision", "TEXT")]}
+# Columns added after the first databases were made. Older databases get them here, on every start (idempotent).
+# Reports already in a database came from the city portal, so source defaults to city_portal; the citizen app
+# writes citizen_app itself.
+ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_ms", "INTEGER"), ("fresh", "INTEGER"),
+                        ("decision", "TEXT"), ("source", "TEXT NOT NULL DEFAULT 'city_portal'"), ("source_ref", "TEXT"),
+                        ("imported_from_archive", "{bool}"), ("citizen_id", "INTEGER REFERENCES citizens(id)"),
+                        ("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
+         "cards": [("status", "TEXT NOT NULL DEFAULT 'New'"), ("assigned_to", "TEXT"), ("due_at", "TEXT"), ("escalated_at", "TEXT")],
+         "citizens": [("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
+         "officers": [("role", "TEXT NOT NULL DEFAULT 'officer'"), ("department", "TEXT"), ("phone_e164", "TEXT")]}
+AFTER = """
+CREATE INDEX IF NOT EXISTS complaints_citizen ON complaints(citizen_id);
+UPDATE cards SET status='Resolved' WHERE closed IS NOT NULL AND status='New';
+"""
 
 
 def _add_columns(con, postgres=False):
+    kinds = POSTGRES if postgres else SQLITE
     for table, columns in ADDED.items():
-        if postgres:
-            for name, kind in columns:
-                con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}")
-            continue
-        have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        have = set() if postgres else {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
         for name, kind in columns:
-            if name not in have:
+            kind = kind.format(**kinds)
+            if postgres:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}")
+            elif name not in have:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+    for statement in filter(str.strip, AFTER.split(";")):
+        con.execute(statement)
 
 
 def url():

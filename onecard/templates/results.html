@@ -4,8 +4,8 @@
 <div class="scroll"><table><tr><th>On real Bengaluru complaints</th><th>One Card (Param 2)</th><th>Word matching, no AI</th></tr>
 <tr><td>Closest department is the right one ({{ routing.test }} complaints, 5 departments)</td><td><strong>{{ pc(routing.routing_current.accuracy_no_limit) }}</strong></td><td>{{ pc(routing.word_matching_accuracy) }}</td></tr>
 <tr><td>Right, when the app sends a complaint (it sends {{ pc(routing.routing_current.sent) }})</td><td><strong>{{ pc(routing.routing_current.right_when_sent) }}</strong></td><td></td></tr>
-{% if routing.no_department_test %}<tr><td>Held back for an officer when no department fits ({{ routing.no_department_test }} complaints)</td><td><strong>{{ pc(routing.held_back_current) }}</strong></td><td></td></tr>{% endif %}</table></div>
-<p>The rest wait for an officer. Five departments described in two sentences each; a full city list would score lower.</p>
+{% if routing.no_department_test %}<tr><td>Held back for an admin when no department fits ({{ routing.no_department_test }} complaints)</td><td><strong>{{ pc(routing.held_back_current) }}</strong></td><td></td></tr>{% endif %}</table></div>
+<p>The rest wait for an admin. Five departments described in two sentences each; a full city list would score lower.</p>
 <p>The app sends a complaint to the closest department when it is close enough. If none is, and the complaint names exactly one of potholes, garbage or street lights, it goes to that department when that department is still close enough (the keyword step). The keyword step was added after the first scoring; the numbers above are scored with it, from saved vectors{% if routing.routing_current.sent_by_keyword_step is defined %}: it sent {{ routing.routing_current.sent_by_keyword_step }} more test complaints, {{ routing.routing_current.right_by_keyword_step }} of them right{% endif %}.</p>
 <h2>Speed</h2>
 {% include "_speed.html" %}
@@ -31,7 +31,7 @@
 <tr><td>{{ name }}</td><td>{{ pc(real[code]) if code in real else 'Not tested yet' }}</td><td>{{ pc(gen[code]) if code in gen else ('Not scored yet' if not generated else 'No pairs') }}</td></tr>{% endfor %}
 </table></div>
 <p>Other languages Param 2 reads also work and come after these ten. English, the original text of the real-data test: {{ pc(real['en']) if 'en' in real else 'not tested' }}.</p>
-<p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Officers can join cards or move a report to its own.</p>
+<p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Admins can join cards or move a report to its own.</p>
 <p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; docs/results.md in the repo says how.</p>
 <h2>The 22 scheduled languages</h2>
 <p>Does Param 2 match the same sentence across India's 22 scheduled languages and English? Real sentences translated by people, from public sets (IN22-Gen, CC BY 4.0; FLORES-200, CC BY-SA 4.0). They are general text, not complaints, and none was written by an AI tool. This is a translation-matching check, not proof that complaints are routed correctly in these languages. Score: how often a sentence's closest match among the English (and Hindi) versions is its own translation.</p>
@@ -45,7 +45,7 @@
 </table></div>
 <p>"Would join one card": how often the sentence and its English twin score at or above the app's joining limit, so the app would put them on one card. The limit was not changed for this test.</p>
 <h2>Urgency</h2>
-<p>Each report is rated routine, urgent or emergency. A danger word (fire, live wire, gas leak, injured and others, in India's ten most spoken languages and in Hindi and Tamil typed in English letters) makes it an emergency, shown to officers as "Needs officer check". Otherwise Param 2 compares the report's own vector with 30 example sentences, so rating adds no model call per report. Emergencies come first on the officer dashboard.</p>
+<p>Each report is rated routine, urgent or emergency. A danger word (fire, live wire, gas leak, injured and others, in India's ten most spoken languages and in Hindi and Tamil typed in English letters) makes it an emergency, shown to admins as "Needs admin check". Otherwise Param 2 compares the report's own vector with 30 example sentences, so rating adds no model call per report. Emergencies come first on the admin dashboard.</p>
 <p><strong>Often wrong:</strong> on 140 labelled test reports, with the limits the app runs, the rating matched the label for 64% (89 of 140), against 46% for calling everything routine. 22 of 35 emergencies were rated emergency, but only 6 of 40 urgent reports were rated urgent. Generated test complaints, written from the perspective of how real citizen complaints read; they are not from real people. An AI tool wrote the examples and the danger words, and no native speaker has checked them.</p>
 <h2>Generated test complaints (separate from the scores above)</h2>
 <p class="note"><strong>Generated test complaints, written from the perspective of how real citizen complaints read.</strong> 50 short, informal messages in India's ten most spoken languages, most of them in Hindi (some typed in English letters) and Marathi, written by an AI tool and not checked by native speakers. They are not real reports and are not part of the numbers above.</p>

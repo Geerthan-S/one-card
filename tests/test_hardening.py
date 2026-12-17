@@ -1,6 +1,6 @@
 """Fixes from the second test session: faked addresses, long reports, huge numbers, danger words, phone formats."""
 import pytest
-from fastapi.testclient import TestClient
+from tests.helpers import Client as TestClient, set_officer, sign_in_citizen, sign_in_officer
 
 from onecard import auth, core, db, embed, guard, urgency
 from onecard.app import app
@@ -24,7 +24,9 @@ def client(tmp_path, monkeypatch):
 
 
 def log_in(c, password=PASSWORD, **headers):
-    return c.post("/login", data={"username": "officer", "password": password}, headers=headers, follow_redirects=False)
+    """The password step of the officer login (the SMS step is tested in test_v2_auth.py)."""
+    set_officer()
+    return c.post("/console/login", data={"username": "officer", "password": password}, headers=headers, follow_redirects=False)
 
 
 def test_a_faked_forwarded_address_does_not_reset_the_login_lockout(client):
@@ -49,21 +51,22 @@ def test_correct_logins_do_not_count(client):
 
 
 def test_long_report_with_line_breaks(client):
+    sign_in_citizen(client)
     fits = ("x" * 99 + "\r\n") * 20  # 2000 as the browser counts, 2020 as sent
-    assert client.post("/report", data={"text": fits, "area": "Domlur"}, follow_redirects=False).status_code == 303
-    r = client.post("/report", data={"text": "keep me " * 400, "area": "Domlur"})
+    assert client.post("/app/report", data={"text": fits, "area": "Domlur"}, follow_redirects=False).status_code == 303
+    r = client.post("/app/report", data={"text": "keep me " * 400, "area": "Domlur"})
     assert r.status_code == 422 and "keep me keep me" in r.text and "under 2000 characters" in r.text
 
 
 def test_huge_and_odd_numbers_are_not_server_errors(client):
-    log_in(client)
+    sign_in_officer(client)
     huge = "99999999999999999999"
-    assert client.get(f"/cards/{huge}").status_code == 404
-    for path in (f"/cards/{huge}/fixed", f"/cards/{huge}/join", f"/reports/{huge}/split", f"/flags/{huge}/handled"):
+    assert client.get(f"/console/cards/{huge}").status_code == 404
+    for path in (f"/console/cards/{huge}/fixed", f"/console/cards/{huge}/join", f"/console/reports/{huge}/split", f"/console/flags/{huge}/handled"):
         assert client.post(path, data={"fixed": "true", "other": "1"}).status_code == 404, path
-    assert client.post("/cards/1/join", data={"other": huge}).status_code == 422
+    assert client.post("/console/cards/1/join", data={"other": huge}).status_code == 422
     for query in ("group=²", "card=²", f"group={huge}", f"card={huge}"):
-        assert client.get(f"/map?{query}").status_code == 200, query
+        assert client.get(f"/console/map?{query}").status_code == 200, query
 
 
 @pytest.mark.parametrize("text", ["A wire fallen near the park", "Wires hanging very low", "live wire on the road",

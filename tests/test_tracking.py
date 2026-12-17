@@ -119,38 +119,6 @@ def render(name, temporary=False, **context):
                                            missing_label=core.MISSING, **context)
 
 
-def test_track_page_shows_each_status(city):
-    card, number = core.file_complaint("no water", "Domlur")
-    html = render("track.html", number=number, report=core.track(number))
-    assert number in html and "no one else has reported" in html and "waiting for an officer" in html and "not yet." in html
-    core.file_complaint("पानी नहीं", "Domlur")
-    with db.connect(write=True) as con:
-        dept = con.execute("INSERT INTO departments(name, text) VALUES('Water supply', 'Handles water.') RETURNING id").fetchone()[0]
-    core.set_department(card, dept)
-    core.set_fixed(card, True)
-    status = core.track(number)
-    html = render("track.html", number=number, report=status)
-    assert "1 other person reported the same problem" in html and "Water supply" in html
-    assert f"marked it fixed on {status['fixed']}" in html and "पानी" not in html
-
-
-def test_track_page_works_in_the_ten_languages_and_warns_on_the_test_site():
-    html = render("track.html", number="", report=None, temporary=True)
-    for lang in ("hi", "bn", "mr", "te", "ta", "gu", "ur", "kn", "or", "ml"):
-        assert f'lang="{lang}"' in html
-    assert "reset whenever the server restarts" in html
-
-
-def test_confirmation_page_shows_the_number_and_links_to_tracking(city):
-    _, number = core.file_complaint("no water", "Domlur")
-    html = render("sent.html", report=core.track(number))
-    assert number in html and f'href="/track?number={number}"' in html
-
-
-def test_report_form_links_to_tracking():
-    assert 'href="/track"' in render("report.html", areas={})
-
-
 # The citizen sees their own report, can fix its area, and can flag anything else for an officer.
 
 def water_department():
@@ -166,9 +134,6 @@ def test_citizen_sees_own_words_area_department_and_earlier_count(city):
     status = core.track(number)
     assert (status["text"], status["area"], status["department"], status["earlier"], status["others"]) == \
         ("पानी नहीं आ रहा", "Domlur", "Water supply", 1, 2)
-    html = render("sent.html", report=status)
-    assert "पानी नहीं आ रहा" in html and "Water supply" in html and "Earlier complaints about the same problem in Domlur: <strong>1</strong>" in html
-    assert "1 since yours" in html and "Monday" not in html and "தண்ணி" not in html
 
 
 def test_area_fix_moves_the_report_and_keeps_the_original_for_the_officer(city):
@@ -262,19 +227,6 @@ def test_corrections_and_flags_make_no_model_call(city, monkeypatch):
     core.correct_area(number, "Koramangala")
     core.flag(number, "other")
     core.open_flags()
-
-
-def test_track_page_offers_area_fix_and_flag_but_no_department_or_text_edit(city):
-    card, number = core.file_complaint("no water", "Domlur")
-    html = render("track.html", number=number, report=core.track(number), areas=core.AREAS,
-                  note_length=core.FLAG_NOTE_LENGTH)
-    assert 'action="/track/correct"' in html and 'action="/track/flag"' in html
-    assert 'name="department"' not in html and "<textarea" not in html
-    for label in core.FLAG_REASONS.values():
-        assert label in html
-    core.set_fixed(card, True)
-    html = render("track.html", number=number, report=core.track(number), areas=core.AREAS, note_length=300)
-    assert 'action="/track/correct"' not in html and 'action="/track/flag"' in html
 
 
 def test_cards_with_no_department_show_as_missing_other(city):

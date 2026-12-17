@@ -1,0 +1,5 @@
+{% extends "app/base.html" %}{% block title %}Sign in{% endblock %}
+{% block main %}<p>Sign in with your mobile number to report a problem, add your voice to one already reported, and follow your complaints.</p>
+{% with verify='/api/auth/verify' %}{% include "_otp.html" %}{% endwith %}
+<p><small>By signing in you agree that we keep your phone number and name to run your complaints. Read <a href="/app/privacy">what we collect and why</a>.
+Only want to check a status? <a href="/app/track">Track with a tracking number</a>, no sign-in needed.</small></p>{% endblock %}

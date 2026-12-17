@@ -1,0 +1,22 @@
+{% extends "app/base.html" %}{% block title %}Your privacy{% endblock %}
+{% block main %}<h2>What we collect</h2>
+<ul>
+<li><strong>Your mobile number</strong>, confirmed by an SMS code. Firebase (Google) sends the SMS and confirms the code.</li>
+<li><strong>Your name</strong>, which you type once.</li>
+<li><strong>Each complaint</strong>: your words (phone numbers, email addresses and @handles in them are removed first), the area, and an optional photo.</li>
+<li><strong>Your location when you sign in</strong>, only if you allow it when your phone asks. It is saved on your account and replaced the next time you sign in and allow it. Say no and you still sign in.</li>
+<li><strong>Each complaint's location</strong>, only if you allow it or drop a pin. It is saved with that complaint.</li>
+<li>We never take your location in the background: only at the moment you sign in or file a complaint, and only with your yes.</li>
+</ul>
+<h2>Why</h2>
+<p>The number lets only you see and change your complaints. Locations send complaints to the right ward and show admins where problems are. Photos re-saved by us lose their hidden details (such as where and when they were taken).</p>
+<h2>Who can see it</h2>
+<ul>
+<li><strong>You</strong>: everything you sent.</li>
+<li><strong>Admins of the municipal office</strong>: your complaints with their locations and photos, your name and your number. Lists show the number with most digits hidden; the full number shows only on a complaint's own page.</li>
+<li><strong>Anyone with your tracking number</strong>: only the status. Never your words, name, number, photo or location.</li>
+<li><strong>Param 2</strong>, the one AI model we use, reads the complaint's words (not your name or number) to group it with the same problem.</li>
+</ul>
+<h2>Deleting your data</h2>
+<p>Ask the municipal office that runs this service to delete your account and complaints, giving your tracking numbers. We do not keep your number, name or location in our logs.</p>
+<p><a href="/app/login">Back to sign-in</a></p>{% endblock %}

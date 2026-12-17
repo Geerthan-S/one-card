@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Sign-in is switched off{% endblock %}
+{% block main %}<p class="error" role="alert">Sign-in is not set up on this server, so nobody can log in. This is on purpose: without these settings the server would have no way to check an SMS code.</p>
+<p>For the site administrator: add these settings to the server's environment, then redeploy.</p>
+<ul>{% for m in missing %}<li><code>{{ m }}</code></li>{% endfor %}</ul>
+<p>Steps: <code>docs/firebase-setup.md</code> in the code.</p>{% endblock %}
