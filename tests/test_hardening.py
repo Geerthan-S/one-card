@@ -24,7 +24,7 @@ def client(tmp_path, monkeypatch):
 
 
 def log_in(c, password=PASSWORD, **headers):
-    """The password step of the officer login (the SMS step is tested in test_v2_auth.py)."""
+    """The officer login."""
     set_officer()
     return c.post("/console/login", data={"username": "officer", "password": password}, headers=headers, follow_redirects=False)
 

@@ -1,5 +1,17 @@
-{% extends "app/base.html" %}{% block title %}Sign in{% endblock %}
-{% block main %}<p>Sign in with your mobile number to report a problem, add your voice to one already reported, and follow your complaints.</p>
-{% with verify='/api/auth/verify' %}{% include "_otp.html" %}{% endwith %}
-<p><small>By signing in you agree that we keep your phone number and name to run your complaints. Read <a href="/app/privacy">what we collect and why</a>.
-Only want to check a status? <a href="/app/track">Track with a tracking number</a>, no sign-in needed.</small></p>{% endblock %}
+{% extends "app/base.html" %}{% block title %}Your details{% endblock %}
+{% block main %}<p>Tell us who you are to report a problem, add your voice to one already reported, and follow your complaints.</p>
+<form id="details" method="post" action="/app/login"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="next" value="{{ next }}">
+<input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng"><input type="hidden" name="accuracy_m" id="accuracy"><input type="hidden" name="captured" id="captured">
+<label for="name">Full name</label>
+<input id="name" name="name" value="{{ name }}" required minlength="2" maxlength="60" autocomplete="name" dir="auto">
+<label for="phone">Your mobile number</label>
+<input id="phone" name="phone" value="{{ phone }}" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="98765 43210" aria-describedby="phone-hint">
+<p id="phone-hint"><small>An Indian number: just the 10 digits. Another country: + and the country code, for example +44 7400 123456.</small></p>
+<p class="note">When you tap Continue, your phone asks whether to share your location. We save it with your details so complaints reach the right ward. You can say no and still continue.</p>
+<button id="continue" class="wide-button">Continue</button>
+<p id="location-status" role="status" aria-live="polite"></p>
+</form>
+<p><small>Your complaints stay open on this phone until you log out. After that, use the tracking number to see their status.</small></p>
+<p><small>By continuing you agree that we keep your phone number and name to run your complaints. Read <a href="/app/privacy">what we collect and why</a>.
+Only want to check a status? <a href="/app/track">Track with a tracking number</a>, no details needed.</small></p>
+<script src="/static/login.js"></script>{% endblock %}

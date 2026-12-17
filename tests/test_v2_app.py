@@ -202,9 +202,9 @@ def test_landing_has_two_doors(anon):
 def test_security_headers(anon):
     r = anon.get("/app/login")
     policy = r.headers["content-security-policy"]
-    for part in ("default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "https://tile.openstreetmap.org",
-                 "identitytoolkit.googleapis.com", "one-card-test.firebaseapp.com"):
+    for part in ("default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "https://tile.openstreetmap.org"):
         assert part in policy
+    assert "google" not in policy and "gstatic" not in policy
     nonce = policy.split("'nonce-")[1].split("'")[0]
     assert r.headers["x-frame-options"] == "DENY" and r.headers["cache-control"] == "no-store"
     assert "geolocation=(self)" in r.headers["permissions-policy"]
@@ -234,6 +234,25 @@ def test_a_database_from_before_v2_is_upgraded(tmp_path, monkeypatch):
         assert [r[0] for r in con.execute("SELECT status FROM cards ORDER BY id")] == ["New", "Resolved"]
         for table in ("citizens", "card_supporters", "officers", "sessions", "photos"):
             con.execute(f"SELECT * FROM {table}")
+
+
+def test_a_v2_database_with_one_account_per_phone_is_upgraded(tmp_path, monkeypatch):
+    if db.postgres():
+        with db.connect() as con:
+            con.execute("ALTER TABLE citizens ADD CONSTRAINT citizens_phone_e164_key UNIQUE (phone_e164)")
+            con.execute("INSERT INTO citizens(phone_e164, name) VALUES('+919876543210', 'Asha')")
+        db._ready.discard(db.url())
+    else:
+        path = tmp_path / "v2.sqlite3"
+        with sqlite3.connect(path) as con:
+            con.execute("CREATE TABLE citizens(id INTEGER PRIMARY KEY, phone_e164 TEXT UNIQUE NOT NULL, name TEXT,"
+                        " created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, last_login_at TEXT)")
+            con.execute("INSERT INTO citizens(phone_e164, name) VALUES('+919876543210', 'Asha')")
+        con.close()
+        monkeypatch.setenv("DB_PATH", str(path))
+    with db.connect(write=True) as con:
+        con.execute("INSERT INTO citizens(phone_e164, name) VALUES('+919876543210', 'Ravi')")
+        assert [r[0] for r in con.execute("SELECT name FROM citizens ORDER BY id")] == ["Asha", "Ravi"]
 
 
 def test_a_postgres_database_from_before_v2_is_upgraded():

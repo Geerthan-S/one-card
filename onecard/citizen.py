@@ -1,4 +1,4 @@
-"""The citizen app (/app) and the sign-in calls (/api/auth). Who may open what is decided in app.needs()."""
+"""The citizen app (/app). Who may open what is decided in app.needs()."""
 
 import io
 import os
@@ -6,13 +6,13 @@ import time
 import warnings
 from datetime import datetime, timezone
 from typing import Annotated
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from onecard import auth, core, db, firebase, guard, india
+from onecard import auth, core, db, guard, india
 from onecard.embed import ModelUnavailable
 
 router = APIRouter()
@@ -24,12 +24,12 @@ PHOTO_BYTES = 4 * 1024 * 1024  # Vercel refuses bodies over 4.5 MB; the page shr
 PHOTO_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 PHOTO_SIDE = 1600
 PHOTO_PIXELS = 60_000_000  # a 50-megapixel phone photo fits; anything bigger is refused before decoding
-AUTH_TRIES = 5  # per 10 minutes, per address and per phone, for each sign-in call
+LOGIN_TRIES = 20  # per 10 minutes, per address; people on one Wi-Fi share an address
 NAME_LENGTH = (2, 60)
 
 
 def view(request, template, context=None, status=200):
-    return page(request, template, {"firebase": firebase.config(), **(context or {})}, status)
+    return page(request, template, context or {}, status)
 
 
 @router.get("/app")
@@ -37,7 +37,8 @@ def app_home(request: Request):
     return RedirectResponse("/app/report" if request.state.citizen else "/app/login", 303)
 
 
-# Sign-in. The SMS and the code are between the browser and Firebase; this server only ever sees the signed result.
+# Sign-in: a name and a mobile number, no code. Nobody checks that the number is theirs, so it never opens an earlier
+# account: each sign-in starts a new one, which only this browser's cookie can open.
 
 
 @router.get("/app/login")
@@ -45,7 +46,37 @@ def login_page(request: Request, next: str = "/app/report"):
     missing = auth.missing_settings()
     if missing:
         return page(request, "setup_error.html", {"missing": missing}, 503)
-    return view(request, "app/login.html", {"next": auth.safe_next(next, "/app/report")})
+    next = auth.safe_next(next, "/app/report")
+    if request.state.citizen:
+        return RedirectResponse(next, 303)
+    return view(request, "app/login.html", {"next": next, "name": "", "phone": ""})
+
+
+@router.post("/app/login")
+def login(request: Request, name: Annotated[str, Form(max_length=200)] = "", phone: Annotated[str, Form(max_length=40)] = "",
+          next: Annotated[str, Form(max_length=500)] = "/app/report",
+          lat: Annotated[str, Form(max_length=40)] = "", lng: Annotated[str, Form(max_length=40)] = "",
+          accuracy_m: Annotated[str, Form(max_length=40)] = "", captured: Annotated[str, Form(max_length=40)] = ""):
+    """Name, number and (if allowed) location in, a 30-day session out."""
+    next, name, number = auth.safe_next(next, "/app/report"), " ".join(name.split()), auth.phone_e164(phone)
+    error, status = None, 422
+    if not NAME_LENGTH[0] <= len(name) <= NAME_LENGTH[1]:
+        error = f"Please write your full name, {NAME_LENGTH[0]} to {NAME_LENGTH[1]} letters."
+    elif not number:
+        error = "Please enter your mobile number: 10 digits, or + and the country code for a number outside India."
+    elif guard.too_many(request, "citizen login", LOGIN_TRIES):
+        error, status = "Too many tries from this connection. Please wait 10 minutes.", 429
+    if error:
+        return view(request, "app/login.html", {"next": next, "name": name, "phone": phone, "error": error}, status)
+    place = location_from(lat, lng, accuracy_m, captured) or (None,) * 4
+    with db.connect(write=True) as con:
+        citizen = con.execute("INSERT INTO citizens(phone_e164, name, created_at, last_login_at, lat, lng, accuracy_m, location_captured_at)"
+                              " VALUES(?,?,?,?,?,?,?,?) RETURNING id", (number, name, db.now(), db.now(), *place)).fetchone()[0]
+    auth.end_session("citizen", request.cookies.get(auth.CITIZEN_COOKIE))
+    response = RedirectResponse(next, 303)
+    response.set_cookie(auth.CITIZEN_COOKIE, auth.start_session("citizen", citizen, auth.CITIZEN_LIFETIME),
+                        max_age=auth.CITIZEN_LIFETIME, httponly=True, samesite="lax", secure=secure_cookies(request), path="/")
+    return response
 
 
 def refused(message, status):
@@ -62,88 +93,6 @@ async def _body(request):
         return await request.json()
     except ValueError:
         return None
-
-
-def _limited(request, kind, phone=None):
-    """True once this address (or this phone) has made AUTH_TRIES calls of this kind in 10 minutes. Each call counts."""
-    if guard.too_many(request, f"{kind} ip", AUTH_TRIES):
-        return True
-    return bool(phone) and guard.too_many_key(f"{kind} phone {guard.sign(phone)}", AUTH_TRIES)
-
-
-@router.post("/api/auth/start")
-async def auth_start(request: Request):
-    """Before the browser asks Firebase for an SMS: checks the number and counts the try. Returns the number as +91…"""
-    if auth.missing_settings():
-        return refused("Sign-in is not set up on this server.", 503)
-    phone = auth.phone_e164(_json(await _body(request), "phone", 24))
-    if not phone:
-        return refused("Please enter your mobile number: 10 digits, or + and the country code for a number outside India.", 422)
-    if _limited(request, "otp start", phone):
-        return refused("Too many tries. Please wait 10 minutes.", 429)
-    return {"phone": phone}
-
-
-def _signed_in(request, kind):
-    """The verified phone from the posted Firebase ID token, or a JSONResponse refusing it."""
-    if auth.missing_settings():
-        return refused("Sign-in is not set up on this server.", 503)
-    if guard.too_many(request, f"otp verify {kind} ip", AUTH_TRIES):
-        return refused("Too many tries. Please wait 10 minutes.", 429)
-    try:
-        phone = firebase.verify(_json(request.state.body, "id_token", 8192))
-    except firebase.BadToken as e:
-        return refused(str(e), 401)
-    if guard.too_many_key(f"otp verify {kind} phone {guard.sign(phone)}", AUTH_TRIES):
-        return refused("Too many tries. Please wait 10 minutes.", 429)
-    return phone
-
-
-def _login_location(body):
-    place = body.get("location") if isinstance(body, dict) else None
-    if not isinstance(place, dict):
-        return None
-    return location_from(place.get("lat"), place.get("lng"), place.get("accuracy_m"), place.get("captured"))
-
-
-@router.post("/api/auth/verify")
-async def auth_verify(request: Request):
-    """The citizen's Firebase ID token in, a 30-day session out. A new session (and cookie) on every login."""
-    request.state.body = await _body(request)
-    phone = _signed_in(request, "citizen")
-    if isinstance(phone, JSONResponse):
-        return phone
-    with db.connect(write=True) as con:
-        con.execute("INSERT INTO citizens(phone_e164, created_at) VALUES(?,?) ON CONFLICT DO NOTHING", (phone, db.now()))
-        con.execute("UPDATE citizens SET last_login_at=? WHERE phone_e164=?", (db.now(), phone))
-        citizen = con.execute("SELECT id, name FROM citizens WHERE phone_e164=?", (phone,)).fetchone()
-        place = _login_location(request.state.body)
-        if place:  # the citizen allowed location on the sign-in page; the newest one replaces the last
-            con.execute("UPDATE citizens SET lat=?, lng=?, accuracy_m=?, location_captured_at=? WHERE id=?", (*place, citizen["id"]))
-    auth.end_session("citizen", request.cookies.get(auth.CITIZEN_COOKIE))
-    target = auth.safe_next(_json(request.state.body, "next", 500), "/app/report")
-    if not citizen["name"]:
-        target = f"/app/name?{urlencode({'next': target})}"
-    response = JSONResponse({"next": target})
-    response.set_cookie(auth.CITIZEN_COOKIE, auth.start_session("citizen", citizen["id"], auth.CITIZEN_LIFETIME),
-                        max_age=auth.CITIZEN_LIFETIME, httponly=True, samesite="lax", secure=secure_cookies(request), path="/")
-    return response
-
-
-@router.get("/app/name")
-def name_form(request: Request, next: str = "/app/report"):
-    return view(request, "app/name.html", {"next": auth.safe_next(next, "/app/report"), "name": request.state.citizen["name"] or ""})
-
-
-@router.post("/app/name")
-def save_name(request: Request, name: Annotated[str, Form(max_length=200)], next: Annotated[str, Form(max_length=500)] = "/app/report"):
-    name = " ".join(name.split())
-    if not NAME_LENGTH[0] <= len(name) <= NAME_LENGTH[1]:
-        return view(request, "app/name.html", {"next": auth.safe_next(next, "/app/report"), "name": name,
-                                               "error": f"Please write your full name, {NAME_LENGTH[0]} to {NAME_LENGTH[1]} letters."}, 422)
-    with db.connect(write=True) as con:
-        con.execute("UPDATE citizens SET name=? WHERE id=?", (name, request.state.citizen["id"]))
-    return RedirectResponse(auth.safe_next(next, "/app/report"), 303)
 
 
 @router.post("/app/logout")

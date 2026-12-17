@@ -15,7 +15,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import auth, citizen, core, db, embed, firebase, guard
+from onecard import auth, citizen, core, db, embed, guard
 from onecard import india as india_data
 from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
@@ -32,7 +32,7 @@ async def lifespan(_):
 
 
 async def csrf_check(request: Request):
-    """Every POST carries the form token (field csrf_token, or header X-CSRF-Token for the sign-in calls)."""
+    """Every POST carries the form token (field csrf_token, or header X-CSRF-Token from scripts)."""
     if request.method != "POST":
         return
     sent = request.headers.get("x-csrf-token")
@@ -77,8 +77,8 @@ async def bad_address(request: Request, error: RequestValidationError):
 PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track", "/app/map",
                 "/console/login", "/console/logout", "/app/logout",
                 "/report", "/track", "/login", "/map", "/search", "/departments"}  # old addresses: they only redirect
-PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
-CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine", "/app/name"}
+PUBLIC_PREFIXES = ("/static/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
+CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine"}
 
 
 def needs(path, method):
@@ -87,7 +87,7 @@ def needs(path, method):
         return "citizen"
     if path.startswith("/app/c/"):  # a report's page is public (status only); acting on it is for its owner
         return None if method == "GET" and path.count("/") == 3 else "citizen"
-    if path in PUBLIC_PATHS or (path.startswith(PUBLIC_PREFIXES) and (method == "GET" or path.startswith(("/static/", "/api/")))):
+    if path in PUBLIC_PATHS or (path.startswith(PUBLIC_PREFIXES) and (method == "GET" or path.startswith("/static/"))):
         return None
     return "officer"
 
@@ -98,14 +98,10 @@ def secure_cookies(request):
 
 
 def content_policy(nonce):
-    """Scripts from this site (with this response's nonce), Firebase sign-in and reCAPTCHA; map tiles from OpenStreetMap."""
-    domain = (firebase.config() or {}).get("authDomain", "")
-    google = "https://www.gstatic.com https://www.google.com https://apis.google.com"
+    """Scripts from this site (with this response's nonce); map tiles from OpenStreetMap."""
     return "; ".join([
-        "default-src 'self'", f"script-src 'self' 'nonce-{nonce}' {google}", "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://tile.openstreetmap.org https://www.gstatic.com https://www.google.com",
-        "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com",
-        f"frame-src https://www.google.com https://recaptcha.google.com{' https://' + domain if domain else ''}",
+        "default-src 'self'", f"script-src 'self' 'nonce-{nonce}'", "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https://tile.openstreetmap.org",
         "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"])
 
 
@@ -126,10 +122,6 @@ async def who_and_headers(request: Request, call_next):
         if request.method == "GET":
             return RedirectResponse(f"/app/login?{urlencode({'next': target})}", 303)
         return PlainTextResponse("Please log in first", 401)
-    if need == "citizen" and not request.state.citizen["name"] and path != "/app/name":
-        if request.method == "GET":
-            return RedirectResponse(f"/app/name?{urlencode({'next': target})}", 303)
-        return PlainTextResponse("Please tell us your name first", 403)
     response = await call_next(request)
     if new_csrf:
         response.set_cookie(auth.CSRF_COOKIE, new_csrf, httponly=True, samesite="lax", secure=secure_cookies(request), path="/")

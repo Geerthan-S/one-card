@@ -54,7 +54,7 @@
 {% block head %}{% endblock %}
 <header><a href="/">One Card</a>{% if request.state.citizen %}<form method="post" action="/app/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% endif %}</header>
 {% macro tab(href, label) %}<a href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
-{% if request.state.citizen and request.state.citizen.name %}<nav class="tabs" aria-label="Citizen app">{{ tab('/app/report', 'Report') }}{{ tab('/app/mine', 'My complaints') }}{{ tab('/app/track', 'Track') }}{{ tab('/app/map', 'India map') }}</nav>{% endif %}
+{% if request.state.citizen %}<nav class="tabs" aria-label="Citizen app">{{ tab('/app/report', 'Report') }}{{ tab('/app/mine', 'My complaints') }}{{ tab('/app/track', 'Track') }}{{ tab('/app/map', 'India map') }}</nav>{% endif %}
 <main>
 <h1>{{ self.title() }}</h1>
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up. Do not send anything private.</p>{% endif %}
