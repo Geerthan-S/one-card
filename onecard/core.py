@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from onecard import urgency
+from onecard import db
 from onecard.db import IntegrityError, ago, connect, now
 from onecard.embed import calls_today, embed, is_cached, unit
 from onecard.tamil import looks_tamil, to_script
@@ -711,3 +712,60 @@ def meaning_map(question_vector=None, limit=MEANING_MAP_REPORTS):
     points = [{"id": r["id"], "x": round(float(x), 4), "y": round(float(y), 4), "script": r["script"],
                "text": r["text"][:140], "card": r["card"]} for r, (x, y) in zip(rows, flat)]
     return {"points": points, "question": None if asked is None else [round(float(asked[0]), 4), round(float(asked[1]), 4)]}
+
+
+# Past complaints: searched, never queued, grouped or mapped, so no other page reads them. In Postgres the search runs
+# inside the database (pgvector), so only the closest rows come back. scripts/load_archive.py fills the table.
+ARCHIVE_RESULTS = 20
+
+
+def archive_load(rows):
+    """Replaces the archive. rows: (source, area, department, text, script, unit vector)."""
+    pg = db.postgres()
+    with connect(write=True) as con:
+        if pg:
+            con.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        con.execute("DROP TABLE IF EXISTS archive")
+        con.execute("CREATE TABLE archive(source TEXT NOT NULL, area TEXT NOT NULL, department TEXT NOT NULL, "
+                    f"text TEXT NOT NULL, script TEXT NOT NULL, vector {f'halfvec({len(rows[0][5])})' if pg else 'BLOB'} NOT NULL)")
+        values = [(*r[:5], _pg_vector(r[5]) if pg else np.asarray(r[5], np.float32).tobytes()) for r in rows]
+        for i in range(0, len(values), 500):
+            con.executemany(f"INSERT INTO archive VALUES(?,?,?,?,?,?{'::halfvec' if pg else ''})", values[i:i + 500])
+
+
+def _pg_vector(vector):
+    return "[" + ",".join(f"{x:.5g}" for x in vector) + "]"
+
+
+def archive_size():
+    exists = "SELECT to_regclass('archive') IS NOT NULL" if db.postgres() else "SELECT COUNT(*) FROM sqlite_master WHERE name='archive'"
+    with connect() as con:
+        return con.execute("SELECT COUNT(*) FROM archive").fetchone()[0] if con.execute(exists).fetchone()[0] else 0
+
+
+def archive_search(vector, department="", area="", limit=ARCHIVE_RESULTS):
+    """Past complaints closest in meaning to a question vector. No model call."""
+    if not archive_size():
+        return []
+    where, args = ["1=1"], []
+    if department:
+        where.append("department=?")
+        args.append("" if department == "waiting" else department)
+    if area:
+        where.append("area=?")
+        args.append(area)
+    where = " AND ".join(where)
+    columns = "source, area, department, text, script"
+    with connect() as con:
+        if db.postgres():
+            asked = _pg_vector(vector)
+            rows = con.execute(f"SELECT {columns}, 1 - (vector <=> ?::halfvec) AS score FROM archive WHERE {where} "
+                               "ORDER BY vector <=> ?::halfvec LIMIT ?", (asked, *args, asked, limit)).fetchall()
+            return [dict(zip(r.keys(), r)) for r in rows]
+        # SQLite (your own machine): a plain scan in numpy.
+        rows = con.execute(f"SELECT {columns}, vector FROM archive WHERE {where}", args).fetchall()
+    if not rows:
+        return []
+    scores = np.stack([np.frombuffer(r["vector"], np.float32) for r in rows]) @ vector
+    return [dict({k: rows[i][k] for k in columns.split(", ")}, score=float(scores[i]))
+            for i in np.argsort(-scores, kind="stable")[:limit]]

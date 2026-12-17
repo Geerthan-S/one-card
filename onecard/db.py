@@ -100,8 +100,13 @@ def _add_columns(con, postgres=False):
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
+def url():
+    """The Postgres address, or None. A Vercel preview only ever uses PREVIEW_DATABASE_URL, never the live database."""
+    return os.environ.get("PREVIEW_DATABASE_URL" if os.environ.get("VERCEL_ENV") == "preview" else "DATABASE_URL") or None
+
+
 def postgres():
-    return bool(os.environ.get("DATABASE_URL"))
+    return bool(url())
 
 
 def path():
@@ -152,11 +157,11 @@ def connect(write=False):
 
     Postgres when DATABASE_URL is set (hosting keeps no files); otherwise a SQLite file (DB_PATH).
     """
-    url = os.environ.get("DATABASE_URL")
-    if url:
-        if url not in _ready:
-            _prepare_postgres(url)
-        with psycopg.connect(url, row_factory=rows_with_names, prepare_threshold=None, connect_timeout=10) as con:
+    address = url()
+    if address:
+        if address not in _ready:
+            _prepare_postgres(address)
+        with psycopg.connect(address, row_factory=rows_with_names, prepare_threshold=None, connect_timeout=10) as con:
             if write:
                 con.execute("SELECT pg_advisory_xact_lock(1)")
             yield Postgres(con)  # leaving the block commits, or rolls back after an error
@@ -179,6 +184,6 @@ def connect(write=False):
 
 def init():
     """Makes sure the tables exist. Tests call it again after deleting the file or dropping the tables."""
-    _ready.discard(os.environ.get("DATABASE_URL") or path())
+    _ready.discard(url() or path())
     with connect():
         pass
