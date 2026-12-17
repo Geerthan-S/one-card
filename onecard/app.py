@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode, urlsplit
 
-from fastapi import FastAPI, Form, HTTPException, Query, Request
+from fastapi import FastAPI, Form, HTTPException, Path as PathParam, Query, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -16,6 +18,8 @@ from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
 
 HERE = Path(__file__).parent
+MAX_ID = 2**31 - 1  # larger numbers do not fit the database and would end in a 500
+Id = Annotated[int, PathParam(le=MAX_ID)]
 
 
 @asynccontextmanager
@@ -31,6 +35,14 @@ templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_address(request: Request, error: RequestValidationError):
+    """An impossible number in the address means there is no such page."""
+    if any(e["loc"][0] == "path" for e in error.errors()):
+        return PlainTextResponse("Not found", 404)
+    return await request_validation_exception_handler(request, error)
 
 
 
@@ -83,16 +95,19 @@ def login_form(request: Request, next: str = "/"):
 @app.post("/login")
 def login(request: Request, username: Annotated[str, Form(max_length=100)], password: Annotated[str, Form(max_length=200)],
           next: Annotated[str, Form(max_length=500)] = "/"):
-    client = request.client.host if request.client else "unknown"
+    client = guard.client_address(request)
     target, ready = auth.safe_next(next), auth.settings() is not None
     if auth.too_many_failures(client) or guard.too_many(request, "login", 20):
         error, status = "Too many wrong tries. Please wait 15 minutes.", 429
     elif not ready:
         error, status = "Officer login is not set up on this server yet.", 503
     elif auth.check_password(username, password):
+        guard.forget(request, "login")
+        auth._failures.pop(client, None)
         response = RedirectResponse(target, 303)
         response.set_cookie(auth.COOKIE, auth.make_cookie(), max_age=auth.LIFETIME, httponly=True, samesite="lax",
-                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1" or bool(os.environ.get("VERCEL")), path="/")
+                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1"
+                            or bool(os.environ.get("VERCEL") or os.environ.get("RAILWAY_ENVIRONMENT")), path="/")
         return response
     else:
         auth.note_failure(client)
@@ -130,7 +145,7 @@ def home(request: Request, department: str = "", urgency: str = ""):
 def _whole_number(text: str) -> int | None:
     """A query value as a number, or None when it is blank or not a number (the filter form sends group= for All issues)."""
     text = text.strip()
-    return int(text) if text.isdigit() else None
+    return int(text) if text.isascii() and text.isdigit() and int(text) <= MAX_ID else None
 
 
 @app.get("/map")
@@ -152,7 +167,7 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
 
 
 @app.get("/cards/{card_id}")
-def card(request: Request, card_id: int):
+def card(request: Request, card_id: Id):
     found = core.cards("cards.id=?", (card_id,))
     if not found:
         raise HTTPException(404, "No such card")
@@ -163,14 +178,14 @@ def card(request: Request, card_id: int):
 
 
 @app.post("/cards/{card_id}/join")
-def join(card_id: int, other: Annotated[int, Form()]):
+def join(card_id: Id, other: Annotated[int, Form(le=MAX_ID)]):
     if not core.join_cards(card_id, other):
         raise HTTPException(409, "These cards cannot be joined. One may have changed, so go back and reload.")
     return RedirectResponse(f"/cards/{card_id}", 303)
 
 
 @app.post("/cards/{card_id}/department")
-def choose_department(card_id: int, department: Annotated[int, Form()]):
+def choose_department(card_id: Id, department: Annotated[int, Form(le=MAX_ID)]):
     try:
         core.set_department(card_id, department)
     except db.IntegrityError:
@@ -179,17 +194,20 @@ def choose_department(card_id: int, department: Annotated[int, Form()]):
 
 
 @app.post("/cards/{card_id}/fixed")
-def fixed(card_id: int, fixed: Annotated[bool, Form()]):
+def fixed(card_id: Id, fixed: Annotated[bool, Form()]):
     core.set_fixed(card_id, fixed)
     return RedirectResponse(f"/cards/{card_id}", 303)
 
 
 @app.post("/reports/{report_id}/split")
-def split(report_id: int):
+def split(report_id: Id):
     new = core.split_report(report_id)
     if new is None:
         raise HTTPException(404, "Nothing to split")
     return RedirectResponse(f"/cards/{new}", 303)
+
+
+REPORT_LENGTH = 2000  # the same number as maxlength in report.html
 
 
 @app.get("/report")
@@ -198,9 +216,12 @@ def report_form(request: Request):
 
 
 @app.post("/report")
-def report(request: Request, text: Annotated[str, Form(max_length=2000)], area: Annotated[str, Form()]):
+def report(request: Request, text: Annotated[str, Form()], area: Annotated[str, Form()]):
     error, status = None, 422
-    if len(text.strip()) < 5:
+    text = text.replace("\r\n", "\n")  # the browser counts a line break as one character, but sends two
+    if len(text) > REPORT_LENGTH:
+        error = f"Please keep it under {REPORT_LENGTH} characters. Yours has {len(text)}; shorten it and send again."
+    elif len(text.strip()) < 5:
         error = "Please describe the problem."
     elif area not in core.AREAS:
         error = "Please choose an area from the list."
@@ -259,7 +280,7 @@ def citizen_try_allowed(client):
 
 def citizen_action(request, number, action):
     """Only someone who has the tracking number can act on that report."""
-    client = request.client.host if request.client else "unknown"
+    client = guard.client_address(request)
     if not citizen_try_allowed(client):
         return track_page(request, number, "Too many changes from this device. Please wait an hour and try again.", 429)
     try:
@@ -283,7 +304,7 @@ def flag(request: Request, number: Annotated[str, Form(max_length=40)], reason: 
 
 
 @app.post("/flags/{flag_id}/handled")
-def flag_handled(flag_id: int):
+def flag_handled(flag_id: Id):
     card = core.handle_flag(flag_id)
     if card is None:
         raise HTTPException(404, "No such flag")

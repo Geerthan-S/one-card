@@ -69,6 +69,12 @@ DANGER_WORDS = {
         "fire",
         "on fire",
         "live wire",
+        "wire fallen",
+        "wires fallen",
+        "wire has fallen",
+        "fallen wire",
+        "wire hanging",
+        "wires hanging",
         "electric shock",
         "electrocuted",
         "electrocution",
@@ -115,6 +121,7 @@ DANGER_WORDS = {
         "hadsa",
         "behosh",
         "dhamaka",
+        "bijli ka taar gira",
     ],
     "bn": ["আগুন", "বিদ্যুৎস্পৃষ্ট", "গ্যাস লিক", "আহত", "দুর্ঘটনা", "ডুবে", "রক্ত", "অজ্ঞান", "ধসে*"],
     "mr": ["आग", "विजेचा धक्का", "शॉक लाग*", "गॅस गळती", "जखमी", "अपघात", "बुडा*", "कोसळ*"],
@@ -219,6 +226,17 @@ def _pattern(term):
     ]
 
 
+# Word pairs that look like danger and are not; the pair is ignored.
+HARMLESS = {("fire", "hydrant"), ("no", "accident")}
+
+
+def _without_harmless(found):
+    for i in range(len(found) - 1):
+        if (found[i], found[i + 1]) in HARMLESS:
+            found[i] = found[i + 1] = ""
+    return found
+
+
 PATTERNS = [(term, _pattern(term)) for terms in DANGER_WORDS.values() for term in terms]
 
 
@@ -234,7 +252,7 @@ def _matches_at(found, i, pattern):
 def danger_word(*texts):
     """The first danger word found in any of the texts, or None."""
     for text in texts:
-        found = words(text)
+        found = _without_harmless(words(text))
         for term, pattern in PATTERNS:
             if any(_matches_at(found, i, pattern) for i in range(len(found))):
                 return term

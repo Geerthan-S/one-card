@@ -18,5 +18,5 @@ RUN mkdir -p /data
 
 EXPOSE 8000
 # One process only: the database is SQLite and the login lockout is kept in memory.
-# Proxy headers let the app see https and the visitor's address behind the host's proxy.
-CMD ["sh", "-c", "exec /app/.venv/bin/uvicorn onecard.app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# Forwarding headers are not trusted from just anyone: see client_address in onecard/guard.py.
+CMD ["sh", "-c", "exec /app/.venv/bin/uvicorn onecard.app:app --host 0.0.0.0 --port ${PORT:-8000}"]
