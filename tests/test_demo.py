@@ -240,3 +240,33 @@ def test_no_other_model_or_ai_library():
 def test_precache_texts_match_what_filing_reads():
     texts = demo.precache_texts()
     assert len(texts) == 3 and all("@civichelp" not in t for t in texts)
+
+
+# The two future-scope pages: public, static, no model call
+
+@pytest.mark.parametrize("path, words", [
+    ("/demo/architecture", ["Future implementation, not built yet", "GET /2/users/{id}/mentions", "threads_manage_mentions",
+                            "core.file_complaint", "guardrail.check", "core.already_taken_in", "Privacy and moderation"]),
+    ("/channels/government-portals", ["CPGRAMS", "RailMadad", "no partnership, agreement or API access", "Namma Chennai",
+                                      "could connect to these the same way", "core.best_department", "Status sync back"]),
+])
+def test_future_scope_pages_are_public_and_make_no_call(client, path, words):
+    r = client.get(path)
+    assert r.status_code == 200
+    page = r.text
+    assert all(w in page for w in words), [w for w in words if w not in page]
+    assert "<script src" not in page.split("</nav>")[1] and "<form" not in page.split("</nav>")[1]
+    assert calls() == 0
+
+
+def test_demo_links_to_the_architecture_page_in_a_new_tab(client):
+    page = client.get("/demo/").text
+    assert 'href="/demo/architecture" target="_blank" rel="noopener"' in page
+    assert "Future implementation: click here to view the exact technical implementation" in page
+    assert "Posts that pass the checks become real complaints in One Card." in page
+
+
+def test_menu_names_the_channels(client):
+    page = client.get("/channels/government-portals").text
+    assert "Integration in X &amp; Threads (simulated)" in page
+    assert '<a href="/channels/government-portals" aria-current="page">' in page

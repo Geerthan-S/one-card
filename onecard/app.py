@@ -79,7 +79,8 @@ async def bad_address(request: Request, error: RequestValidationError):
 PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track", "/app/map", "/evaluation",
                 "/console/login", "/console/logout", "/app/logout",
                 "/report", "/track", "/login", "/map", "/search", "/departments",
-                "/demo", "/demo/", "/demo/post", "/demo/feed"}  # the social media demo: public, simulated  # old addresses: they only redirect
+                "/demo", "/demo/", "/demo/post", "/demo/feed",
+                "/demo/architecture", "/channels/government-portals"}  # the social media demo: public, simulated  # old addresses: they only redirect
 PUBLIC_PREFIXES = ("/static/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
 CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine"}
 

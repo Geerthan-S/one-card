@@ -12,7 +12,8 @@
   <span class="num">{{ '%02d'|format(n) }}</span><strong>{{ label }}</strong><small>{{ hint }}</small>
   <span class="visually-hidden state">waiting</span></li>{% endmacro %}
 {% block main %}<meta name="csrf" content="{{ csrf(request) }}">
-<p class="note demo-banner">{{ brand.both(16) }} <strong>Integration in X &amp; Threads (simulated): this page is not connected to the real X or Threads yet.</strong> Posts that pass the checks become real complaints in One Card.</p>
+<p class="note demo-banner">{{ brand.both(16) }} <strong>Integration in X &amp; Threads (simulated): this page is not connected to the real X or Threads yet.</strong> Posts that pass the checks become real complaints in One Card.
+<a href="/demo/architecture" target="_blank" rel="noopener">Future implementation: click here to view the exact technical implementation</a>.</p>
 <div class="demo">
 <section class="pipe panel" aria-labelledby="pipe-title">
   <h2 id="pipe-title">What happens to a post</h2>

@@ -1,0 +1,149 @@
+{% extends "base.html" %}{% import "_brand.html" as brand %}{% block title %}X &amp; Threads: how the real integration would work{% endblock %}{% block wide %} wide{% endblock %}
+{#- Static page: no form, no script, no model call. Diagrams are inline SVG in the site's own colours. -#}
+{% block main %}
+<style>
+  .arch p.lead { max-width: 70ch }
+  .arch .future { border-left: 4px solid var(--gold); background: var(--gold-soft); border-radius: 10px; padding: .7rem 1rem; color: var(--ink) }
+  .arch figure { margin: 1rem 0; padding: .8rem; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow-x: auto }
+  .arch figcaption { font-size: .9rem; color: var(--muted); margin-top: .4rem }
+  .arch svg { display: block; max-width: 100%; height: auto; font-family: inherit }
+  .arch svg .box { fill: var(--soft); stroke: var(--line-strong); stroke-width: 1.2 }
+  .arch svg .core { fill: var(--sky); stroke: var(--main); stroke-width: 1.6 }
+  .arch svg .ext { fill: #fff; stroke: var(--line-strong); stroke-dasharray: 5 4; stroke-width: 1.2 }
+  .arch svg .model { fill: var(--gold-soft); stroke: var(--gold); stroke-width: 1.4 }
+  .arch svg .stop { fill: #fdecec; stroke: #b42318; stroke-width: 1.2 }
+  .arch svg text { fill: var(--ink); font-size: 13px }
+  .arch svg text.t { font-weight: 700; font-size: 14px }
+  .arch svg text.s { fill: var(--muted); font-size: 11.5px }
+  .arch svg .ln { stroke: var(--main); stroke-width: 1.6; fill: none }
+  .arch svg .ln.no { stroke: #b42318 }
+  .arch svg .ln.dash { stroke-dasharray: 5 4 }
+  .arch table code, .arch li code, .arch p code { font-size: .86em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 .3rem }
+  .arch .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem }
+  .arch .two .panel h3 { margin-top: 0 }
+</style>
+<div class="arch">
+<p class="note">{{ brand.both(16) }} <strong>Future implementation, not built yet.</strong> Today the <a href="/demo/">X &amp; Threads page</a> is a simulation: posts are typed on this site, not read from X or Threads. This page explains how the real link would work. One Card has no X or Threads developer app and no API access today.</p>
+
+<p class="lead">In the real version, a citizen tags the handle of a city or ministry on X or Threads, the way they already complain there. A small background job reads those tagged posts through each platform's official API and passes each one through the <strong>same code the simulation runs today</strong>: the fixed-rule guardrail, one Param 2 Embedding call, grouping, routing and urgency. The citizen gets a reply under their post with a tracking number. Officers see it on the same issue card as reports from the citizen app.</p>
+
+<h2>Architecture</h2>
+<figure>
+<svg viewBox="0 0 980 430" role="img" aria-labelledby="a-title a-desc">
+  <title id="a-title">Architecture of the real X and Threads integration</title>
+  <desc id="a-desc">X and Threads APIs feed a mentions reader in One Card. Posts go through the guardrail, then the intake, which makes one Param 2 Embedding call, then grouping, routing and urgency, and are saved in the database. A reply sender posts the tracking number back on X or Threads. Officers work in the console.</desc>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b5c5e"/></marker></defs>
+  <!-- outside -->
+  <rect class="ext" x="20" y="40" width="190" height="80" rx="12"/><text class="t" x="40" y="70">X API v2</text><text class="s" x="40" y="90">GET /2/users/{id}/mentions</text><text class="s" x="40" y="106">POST /2/tweets (reply)</text>
+  <rect class="ext" x="20" y="150" width="190" height="80" rx="12"/><text class="t" x="40" y="180">Threads API</text><text class="s" x="40" y="200">GET /{user-id}/mentions</text><text class="s" x="40" y="216">reply_to_id + threads_publish</text>
+  <text class="s" x="22" y="28">Outside One Card (official APIs)</text>
+  <!-- reader -->
+  <rect class="box" x="270" y="85" width="190" height="100" rx="12"/><text class="t" x="290" y="113">Mentions reader</text><text class="s" x="290" y="133">timer job, new posts only</text><text class="s" x="290" y="149">social.fetch_mentions()</text><text class="s" x="290" y="165">social.to_intake()</text>
+  <path class="ln" d="M210 80 C240 80 240 120 268 120" marker-end="url(#ah)"/><path class="ln" d="M210 190 C240 190 240 150 268 150" marker-end="url(#ah)"/>
+  <!-- guardrail -->
+  <rect class="core" x="520" y="20" width="200" height="90" rx="12"/><text class="t" x="540" y="48">Guardrail (no model)</text><text class="s" x="540" y="68">guardrail.check()</text><text class="s" x="540" y="84">spam, repeat, area, proof</text><text class="s" x="540" y="100">core.mask() removes phones</text>
+  <path class="ln" d="M460 110 C490 110 490 65 518 65" marker-end="url(#ah)"/>
+  <!-- intake -->
+  <rect class="core" x="520" y="140" width="200" height="110" rx="12"/><text class="t" x="540" y="168">Intake</text><text class="s" x="540" y="188">core.already_taken_in()</text><text class="s" x="540" y="204">core.file_complaint(source,</text><text class="s" x="556" y="220">source_ref=post id)</text><text class="s" x="540" y="238">core.new_number()</text>
+  <path class="ln" d="M620 110 L620 138" marker-end="url(#ah)"/>
+  <!-- model -->
+  <rect class="model" x="770" y="140" width="190" height="80" rx="12"/><text class="t" x="790" y="168">Param 2 Embedding</text><text class="s" x="790" y="188">embed.embed(): 1 call a post</text><text class="s" x="790" y="204">cache + ledger + daily cap</text>
+  <path class="ln" d="M720 180 L768 180" marker-end="url(#ah)"/>
+  <!-- decisions -->
+  <rect class="core" x="520" y="280" width="200" height="110" rx="12"/><text class="t" x="540" y="308">Decide (no extra call)</text><text class="s" x="540" y="328">core.closest(): same issue?</text><text class="s" x="540" y="344">core.best_department()</text><text class="s" x="540" y="360">urgency.judge()</text><text class="s" x="540" y="376">core.decision_record()</text>
+  <path class="ln" d="M620 250 L620 278" marker-end="url(#ah)"/>
+  <!-- db -->
+  <rect class="box" x="770" y="290" width="190" height="90" rx="12"/><text class="t" x="790" y="318">Database</text><text class="s" x="790" y="338">complaints, cards, tracking</text><text class="s" x="790" y="354">case_events (audit)</text><text class="s" x="790" y="370">model_calls (ledger)</text>
+  <path class="ln" d="M720 335 L768 335" marker-end="url(#ah)"/>
+  <!-- reply -->
+  <rect class="box" x="270" y="290" width="190" height="100" rx="12"/><text class="t" x="290" y="318">Reply sender</text><text class="s" x="290" y="338">social.send_reply()</text><text class="s" x="290" y="354">tracking number, no link</text><text class="s" x="290" y="370">held posts: ask for detail</text>
+  <path class="ln" d="M518 335 L462 335" marker-end="url(#ah)"/>
+  <path class="ln dash" d="M270 340 C140 340 120 300 115 232" marker-end="url(#ah)"/>
+  <!-- console -->
+  <text class="s" x="770" y="410">Officers: /console, same issue cards as the citizen app</text>
+</svg>
+<figcaption>Solid teal boxes are code that already runs in One Card today. Grey boxes are new: a small <code>onecard/social.py</code> module. Dashed boxes are X and Threads themselves. The gold box is the only model, Param 2 Embedding.</figcaption>
+</figure>
+
+<h2>From a post to a complaint card</h2>
+<figure>
+<svg viewBox="0 0 980 300" role="img" aria-labelledby="f-title f-desc">
+  <title id="f-title">Flowchart from a tagged post to a complaint card</title>
+  <desc id="f-desc">A tagged post is read once. If it was already taken in, it is skipped. The guardrail blocks spam and holds posts without enough detail, replying to ask for what is missing. Accepted posts get one Param 2 call, join or start an issue card, go to a department, get an urgency, and a reply with the tracking number is posted.</desc>
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b5c5e"/></marker></defs>
+  <rect class="ext" x="10" y="40" width="130" height="64" rx="12"/><text class="t" x="24" y="66">Post tags</text><text class="t" x="24" y="84">the handle</text>
+  <rect class="box" x="170" y="40" width="130" height="64" rx="12"/><text class="t" x="184" y="66">Read once</text><text class="s" x="184" y="86">newer than last id</text>
+  <rect class="box" x="330" y="40" width="130" height="64" rx="12"/><text class="t" x="344" y="66">Seen before?</text><text class="s" x="344" y="86">already_taken_in</text>
+  <rect class="core" x="490" y="40" width="130" height="64" rx="12"/><text class="t" x="504" y="66">Guardrail</text><text class="s" x="504" y="86">guardrail.check</text>
+  <rect class="model" x="650" y="40" width="140" height="64" rx="12"/><text class="t" x="664" y="66">1 Param 2 call</text><text class="s" x="664" y="86">file_complaint</text>
+  <rect class="core" x="820" y="40" width="150" height="64" rx="12"/><text class="t" x="834" y="66">Issue card</text><text class="s" x="834" y="86">group, route, urgency</text>
+  <path class="ln" d="M140 72 L168 72" marker-end="url(#ah2)"/><path class="ln" d="M300 72 L328 72" marker-end="url(#ah2)"/><path class="ln" d="M460 72 L488 72" marker-end="url(#ah2)"/><text class="s" x="463" y="64">new</text>
+  <path class="ln" d="M620 72 L648 72" marker-end="url(#ah2)"/><text class="s" x="618" y="64">ok</text><path class="ln" d="M790 72 L818 72" marker-end="url(#ah2)"/>
+  <rect class="stop" x="330" y="160" width="130" height="56" rx="12"/><text class="t" x="344" y="186">Skip</text><text class="s" x="344" y="204">no second card</text>
+  <path class="ln no" d="M395 104 L395 158" marker-end="url(#ah2)"/><text class="s" x="402" y="138">yes</text>
+  <rect class="stop" x="430" y="230" width="150" height="56" rx="12"/><text class="t" x="444" y="256">Blocked</text><text class="s" x="444" y="274">spam: no reply, no call</text>
+  <rect class="box" x="600" y="160" width="170" height="56" rx="12"/><text class="t" x="614" y="186">Held: reply asks</text><text class="s" x="614" y="204">only for what is missing</text>
+  <path class="ln no" d="M540 104 L520 228" marker-end="url(#ah2)"/><path class="ln dash" d="M570 104 C590 140 620 150 640 158" marker-end="url(#ah2)"/>
+  <rect class="box" x="820" y="160" width="150" height="56" rx="12"/><text class="t" x="834" y="186">Reply posted</text><text class="s" x="834" y="204">tracking number</text>
+  <path class="ln" d="M895 104 L895 158" marker-end="url(#ah2)"/>
+  <text class="s" x="610" y="240">A held post that later gets a reply</text><text class="s" x="610" y="256">with the detail is read again as a</text><text class="s" x="610" y="272">new post and checked from the start.</text>
+</svg>
+<figcaption>Nothing that is blocked or held reaches Param 2, so spam costs no model call. Every accepted post costs exactly one call, the same as a report from the citizen app.</figcaption>
+</figure>
+
+<h2>The real functions each step calls</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Step</th><th>Function</th><th>Today</th></tr></thead>
+  <tbody>
+    <tr><td>Read new tagged posts</td><td><code>social.fetch_mentions(platform, since_id)</code></td><td>New. The demo's text box stands in for it.</td></tr>
+    <tr><td>Turn a post into intake text</td><td><code>social.to_intake(post)</code>, then <code>demo.filed_text()</code></td><td><code>filed_text</code> exists: it drops the @handle.</td></tr>
+    <tr><td>Skip a post taken in before</td><td><code>core.already_taken_in(source, source_ref)</code></td><td>Exists, used by the console's intake page.</td></tr>
+    <tr><td>Spam, repeat, area and proof checks</td><td><code>guardrail.check(text, is_repeat)</code></td><td>Exists. Fixed rules, no model.</td></tr>
+    <tr><td>Remove phone numbers and emails</td><td><code>core.mask()</code>, <code>core.model_text()</code></td><td>Exists.</td></tr>
+    <tr><td>File the complaint</td><td><code>core.file_complaint(text, area, source="x" or "threads", source_ref=post id)</code></td><td>Exists. <code>source</code> and <code>source_ref</code> are already columns.</td></tr>
+    <tr><td>Read its meaning (the one model call)</td><td><code>embed.embed()</code> → <code>embed.call_model()</code></td><td>Exists. Cached, logged in <code>model_calls</code>, under the daily cap.</td></tr>
+    <tr><td>Join an open issue or start one</td><td><code>core.closest()</code>, <code>core.card_vectors()</code></td><td>Exists.</td></tr>
+    <tr><td>Pick the department</td><td><code>core.best_department()</code>, <code>core.word_department()</code></td><td>Exists.</td></tr>
+    <tr><td>Rate urgency</td><td><code>urgency.judge()</code></td><td>Exists.</td></tr>
+    <tr><td>Give a tracking number</td><td><code>core.new_number()</code>; citizens look it up with <code>core.track()</code></td><td>Exists.</td></tr>
+    <tr><td>Reply under the post</td><td><code>social.send_reply(platform, post_id, text)</code></td><td>New. The demo shows the reply on screen.</td></tr>
+    <tr><td>Status updates to the citizen</td><td><code>core.add_event(card, officer, "reply", text)</code> → <code>social.send_reply()</code></td><td><code>add_event</code> exists; posting it back is new.</td></tr>
+    <tr><td>Audit trail</td><td><code>core.case_history()</code> reads <code>case_events</code></td><td>Exists.</td></tr>
+  </tbody>
+</table></div>
+
+<div class="two">
+<section class="panel"><h3>Sign-in and API access</h3>
+<ul>
+  <li><strong>Who owns the app.</strong> The city's or ministry's own handle owns the developer app, so citizens keep tagging the account they already use. One Card only runs the code.</li>
+  <li><strong>X.</strong> A developer app in X's Developer Console on the pay-per-use plan, with a user access token for that handle (OAuth 2.0) to read its mentions and post replies.</li>
+  <li><strong>Threads.</strong> A Meta app with the <code>threads_basic</code> and <code>threads_manage_mentions</code> permissions. Until Meta grants advanced access, the mentions endpoint returns only posts by the app's testers.</li>
+  <li><strong>Keys.</strong> Tokens live only in the server's environment settings, like the Param 2 key today, never in the code or the database.</li>
+</ul></section>
+<section class="panel"><h3>Rate limits and cost</h3>
+<ul>
+  <li><strong>X.</strong> Reading the handle's own mentions costs $0.001 a post; a plain-text reply costs $0.015. For 1,000 complaints that is about ₹1,476. A reply with a link costs $0.200, so the reply carries the number, not a link. Pay-per-use reads stop at 3 million a month. (X pricing page, checked 16 Dec 2026, at ₹92.27 a dollar.)</li>
+  <li><strong>Threads.</strong> No fee. Meta allows 1,000 replies per account in any 24 hours, and limits API calls by the account's reach.</li>
+  <li><strong>Param 2.</strong> One call per accepted post, counted against the same daily cap as everything else.</li>
+  <li>The reader asks only for posts newer than the last one it saw, so a post is never paid for twice.</li>
+</ul></section>
+<section class="panel"><h3>Privacy and moderation</h3>
+<ul>
+  <li>Only posts that tag the handle are read. No search of other people's posts.</li>
+  <li>Phone numbers, emails and other @handles are masked before saving or embedding, as today.</li>
+  <li>The citizen's handle is stored with the post so the reply can go back; it is never shown to other citizens.</li>
+  <li>Spam and scam posts are blocked by fixed rules and get no reply, so the handle never repeats a scam link.</li>
+  <li>Officers keep control: they can move, join or close any card, and every change is in <code>case_events</code>.</li>
+</ul></section>
+<section class="panel"><h3>What changes from today's simulation</h3>
+<ul>
+  <li><strong>Added:</strong> <code>onecard/social.py</code> (reader and reply sender), a timer job, a table for the last post id read, and <code>"threads"</code> next to <code>"x"</code> in <code>core.INTAKE_SOURCES</code>.</li>
+  <li><strong>Unchanged:</strong> the guardrail, masking, the one Param 2 call, grouping, routing, urgency, tracking, the ledger and the audit.</li>
+  <li><strong>Removed:</strong> the demo's typed posts and its on-screen reply bubble, which only stand in for the real platforms.</li>
+  <li><strong>Before launch:</strong> the city's approval to use its handle, X and Meta app review, and a test with the city's own past posts.</li>
+</ul></section>
+</div>
+
+<p class="future">This is future scope. Nothing on this page is connected to X or Threads, and One Card has no agreement with any city, ministry, X or Meta today. Sources: X's API pricing page and Meta's Threads API documentation (mentions, replies and rate limits).</p>
+</div>
+{% endblock %}

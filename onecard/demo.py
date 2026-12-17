@@ -96,6 +96,18 @@ def demo_page(request: Request):
                                        "handle": guardrail.HANDLE})
 
 
+@router.get("/demo/architecture")
+def demo_architecture(request: Request):
+    """How the real X and Threads link would work. Static: no form, no database, no model call."""
+    return page(request, "demo_architecture.html", {"request": request})
+
+
+@router.get("/channels/government-portals")
+def government_portals(request: Request):
+    """How One Card could connect to CPGRAMS and RailMadad, future scope. Static: no form, no database, no model call."""
+    return page(request, "government_portals.html", {"request": request})
+
+
 @router.get("/demo/feed")
 def demo_feed():
     return {"feed": feed()}
