@@ -43,11 +43,11 @@ def test_a_group_moves_together_later_ones_follow_and_undo_puts_it_back(client):
     dept = department("Waste")
     assert [len(g["ids"]) for g in core.waiting_groups()] == [2, 1]
     page = client.get("/console/departments").text
-    assert "2 similar cards" in page and "Send all 2" in page
+    assert "2 similar issues" in page and "Send all 2" in page
     r = client.post("/console/groups", data={"action": "department", "cards": [a, b], "department": dept}, follow_redirects=False)
     assert r.status_code == 303 and departments_of(a, b, other) == ["Waste", "Waste", None]
     shown = client.get(r.headers["location"]).text
-    assert "2 cards sent to Waste" in shown and "One action instead of 2" in shown
+    assert "2 issues sent to Waste" in shown and "One action instead of 2" in shown
     later = core.add_complaint("garbage again", "Velachery")
     assert departments_of(later) == ["Waste"]
     done = r.headers["location"].split("=")[1]
@@ -84,7 +84,7 @@ def test_choosing_a_department_on_one_card_takes_the_similar_waiting_ones(client
 
 def test_one_reply_or_assignment_for_several_cards(client):  # noqa: F811
     a, b = core.add_complaint("garbage here", "Guindy"), core.add_complaint("garbage there", "Adyar")
-    assert "Do it on all 2 cards" in client.get("/console/groups").text
+    assert "Do it on all 2 issues" in client.get("/console/groups").text
     for action, text in (("assign", "Ravi"), ("reply", "A truck comes today.")):
         assert client.post("/console/groups", data={"action": action, "cards": [a, b], "text": text}, follow_redirects=False).status_code == 303
     assert {c["assigned_to"] for c in core.cards()} == {"Ravi"} and {c["status"] for c in core.cards()} == {"Assigned"}

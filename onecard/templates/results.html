@@ -20,7 +20,7 @@
 <h2>Speed</h2>
 {% include "_speed.html" %}
 <p>Timed by the app itself for every report: no number here is estimated. It times the whole report, the Param 2 call plus the database writes, which is why it matches no row on the Model calls page (that page times the call alone). It depends on the network to Param 2 and on this server, so it changes from run to run.</p>
-<h2>Same problem, different languages: one card?</h2>
+<h2>Same problem, different languages: one issue?</h2>
 {% set scored = grouping.rule_used or 'new' %}<p>The app groups with the <strong>{{ rule }}</strong> rule: {% if rules[rule].subtract_common %}the average complaint is taken away from each vector first, and reports join at {{ rules[rule].same }} or more{% else %}reports join when their Param 2 vectors match at {{ rules[rule].same }} or more{% endif %}.{% if scored != rule %} <strong>The numbers below are for the {{ scored }} rule</strong> and will be replaced when the {{ rule }} rule is scored.{% endif %}</p>
 <div class="scroll"><table><tr><th>Test</th><th></th><th>Joined pairs that belong together</th><th>Matching pairs found</th></tr>
 <tr><td rowspan="2">One real Bengaluru complaint in 8 versions</td><td><strong>One Card (Param 2)</strong></td><td><strong>{{ pc(app.test.precision) }}</strong></td><td><strong>{{ pc(app.test.recall) }}</strong></td></tr>
@@ -35,32 +35,32 @@
 {% endfor %}</table></div>{% endif %}
 {% set real = grouping.test.recall_by_language %}{% set gen = generated.grouping.recall_by_language if generated else {} %}
 <h3>By language: India's ten most spoken first</h3>
-<p>Share of matching reports found on the same card (like the app). First column: real Bengaluru complaints translated by an AI tool, not complaints written by people in that language. Generated set: see below.</p>
+<p>Share of matching reports grouped into the same issue (like the app). First column: real Bengaluru complaints translated by an AI tool, not complaints written by people in that language. Generated set: see below.</p>
 <div class="scroll"><table><tr><th>Language</th><th>Translated real complaints</th><th>Generated set</th></tr>
 {% for code, name in [('hi','Hindi'),('hi-Latn','Hindi typed in English letters'),('bn','Bengali'),('mr','Marathi'),('te','Telugu'),('ta','Tamil'),('ta-Latn','Tamil typed in English letters'),('gu','Gujarati'),('ur','Urdu'),('kn','Kannada'),('or','Odia'),('ml','Malayalam')] %}
 <tr><td>{{ name }}</td><td>{{ pc(real[code]) if code in real else 'Not tested yet' }}</td><td>{{ pc(gen[code]) if code in gen else ('Not scored yet' if not generated else 'No pairs') }}</td></tr>{% endfor %}
 </table></div>
 <p>Other languages Param 2 reads also work and come after these ten. English, the original text of the real-data test: {{ pc(real['en']) if 'en' in real else 'not tested' }}.</p>
-<p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can share a card. Admins can join cards or move a report to its own.</p>
+<p><strong>Weak spots:</strong> Tamil typed in English letters, and two similar problems in one area, which can end up as one issue. Admins can join issues or make a report a separate one.</p>
 <p><strong>Limits:</strong> an AI tool wrote the translations and no native speaker has checked them. Reports by different people vary more, so real scores would probably be lower. We also changed the test and the joining rule after seeing earlier scores; docs/results.md in the repo says how.</p>
 <h2>The 22 scheduled languages</h2>
 <p>Does Param 2 match the same sentence across India's 22 scheduled languages and English? Real sentences translated by people, from public sets (IN22-Gen, CC BY 4.0; FLORES-200, CC BY-SA 4.0). They are general text, not complaints, and none was written by an AI tool. This is a translation-matching check, not proof that complaints are routed correctly in these languages. Score: how often a sentence's closest match among the English (and Hindi) versions is its own translation.</p>
 {% set scored = languages.languages if languages else {} %}
 {% if languages %}<p>Tested in {{ scored|length - (1 if 'en' in scored else 0) }} of the 22, on {{ languages.scored_on }}, with {{ languages.calls }} Param 2 calls. This test ran from the author's Mac with Param 2, outside this site, so those calls are not on this site's Model calls page; this page reads the saved results.</p>{% endif %}
-<div class="scroll"><table><tr><th>Language</th><th>Score</th><th>To English</th><th>To Hindi</th><th>Would join one card</th><th>Sentences</th></tr>
+<div class="scroll"><table><tr><th>Language</th><th>Score</th><th>To English</th><th>To Hindi</th><th>Would count as one issue</th><th>Sentences</th></tr>
 {% for code, s in scored.items()|sort(attribute='1.score', reverse=true) %}
 <tr><td>{{ s.language }}</td><td><strong>{{ pc(s.score) }}</strong></td><td>{{ pc(s.top1_to_english) if s.top1_to_english is not none else '' }}</td><td>{{ pc(s.top1_to_hindi) if s.top1_to_hindi is not none else '' }}</td><td>{{ pc(s.twin_above_limit) }}</td><td>{{ s.sentences }}, {{ s.source }}</td></tr>{% endfor %}
 {% for code, name, _ in all_languages if code not in scored %}
 <tr><td>{{ name }}</td><td>Waiting for data</td><td></td><td></td><td></td><td></td></tr>{% endfor %}
 </table></div>
-<p>"Would join one card": how often the sentence and its English twin score at or above the app's joining limit, so the app would put them on one card. The limit was not changed for this test.</p>
+<p>"Would count as one issue": how often the sentence and its English twin score at or above the app's joining limit, so the app would treat them as one issue. The limit was not changed for this test.</p>
 <h2>Urgency</h2>
 <p>Each report is rated routine, urgent or emergency. A danger word (fire, live wire, gas leak, injured and others, in India's ten most spoken languages and in Hindi and Tamil typed in English letters) makes it an emergency, shown to admins as "Needs admin check". Otherwise Param 2 compares the report's own vector with 30 example sentences, so rating adds no model call per report. Emergencies come first on the admin dashboard.</p>
 <p><strong>Often wrong:</strong> on 140 labelled test reports, with the limits the app runs, the rating matched the label for 64% (89 of 140), against 46% for calling everything routine. 22 of 35 emergencies were rated emergency, but only 6 of 40 urgent reports were rated urgent. Generated test complaints, written from the perspective of how real citizen complaints read; they are not from real people. An AI tool wrote the examples and the danger words, and no native speaker has checked them.</p>
 <h2>Generated test complaints (separate from the scores above)</h2>
 <p class="note"><strong>Generated test complaints, written from the perspective of how real citizen complaints read.</strong> 50 short, informal messages in India's ten most spoken languages, most of them in Hindi (some typed in English letters) and Marathi, written by an AI tool and not checked by native speakers. They are not real reports and are not part of the numbers above.</p>
 {% if generated %}<div class="scroll"><table><tr><th>On the generated set</th><th>Score</th></tr>
-<tr><td>Pairs on one card that belong together</td><td>{{ pc(generated.grouping.precision) }}</td></tr>
-<tr><td>Pairs that belong together and share a card</td><td>{{ pc(generated.grouping.recall) }}</td></tr>
+<tr><td>Pairs grouped together that belong together</td><td>{{ pc(generated.grouping.precision) }}</td></tr>
+<tr><td>Pairs that belong together and were grouped</td><td>{{ pc(generated.grouping.recall) }}</td></tr>
 <tr><td>Closest to the right department</td><td>{{ pc(generated.routing.accuracy_no_limit) }}</td></tr></table></div>
 {% else %}<p>Not scored yet. Scoring needs the Param 2 key: <code>scripts/evaluate_generated.py</code>.</p>{% endif %}{% endblock %}

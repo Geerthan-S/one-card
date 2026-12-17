@@ -15,9 +15,9 @@
 {% if results is not none %}<h2>Closest reports ({{ results|length }})</h2>
 {% if results %}{% set scripts = {} %}{% for r in results %}{% set _ = scripts.update({r.script: scripts.get(r.script, 0) + 1}) %}{% endfor %}
 <p>{% for s, n in scripts|dictsort(by='value', reverse=true) %}<span class="chip">{{ s|script }}: {{ n }}</span>{% endfor %}</p>
-<div class="scroll"><table><tr><th>Report</th><th>Script</th><th>Area</th><th>Department</th><th>Card</th><th>Match</th></tr>
+<div class="scroll"><table><tr><th>Report</th><th>Script</th><th>Area</th><th>Department</th><th>Issue</th><th>Match</th></tr>
 {% for r in results %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.script|script }}</td><td>{{ r.area }}</td>
-<td>{{ r.department or missing_label }}</td><td><a href="/console/cards/{{ r.card }}">Card {{ r.card }}</a>{% if r.closed %} (fixed){% endif %}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
+<td>{{ r.department or missing_label }}</td><td><a href="/console/cards/{{ r.card }}">Open</a>{% if r.closed %} (fixed){% endif %}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
 <p><small>Match is the similarity of meaning from Param 2 (1 is the same meaning). The list is sorted by it; there is no cut-off, so read the lower ones with care. “Script” is how a report is written, not a check of its language.</small></p>
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
 
@@ -48,7 +48,7 @@
   svg.style.width = "100%"; svg.style.height = "auto"; svg.style.display = "block";
   const at = (x, y) => [pad + x * (W - 2 * pad), H - pad - y * (H - 2 * pad)];
   const reading = document.getElementById("reading");
-  const show = p => { reading.textContent = `${p.script}, card ${p.card}: ${p.text}`; };
+  const show = p => { reading.textContent = `${p.script}: ${p.text}`; };
   const sorted = [...data.points].sort((a, b) => found.has(a.id) - found.has(b.id));
   for (const p of sorted) {
     const [cx, cy] = at(p.x, p.y), dot = document.createElementNS(ns, "circle");

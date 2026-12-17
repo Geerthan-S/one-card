@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block title %}Departments{% endblock %}
-{% block main %}{% if moved is not none and moved is defined %}<p role="status"><strong>Department added. {{ moved }} waiting {{ 'card' if moved == 1 else 'cards' }} moved to it.</strong></p>{% endif %}
+{% block main %}{% if moved is not none and moved is defined %}<p role="status"><strong>Department added. {{ moved }} waiting {{ 'issue' if moved == 1 else 'issues' }} moved to it.</strong></p>{% endif %}
 {% include "_done.html" %}
-<h2>{{ missing_label }}: {{ waiting }} {{ 'card' if waiting == 1 else 'cards' }}{% if waiting %} in {{ groups|length }} {{ 'group' if groups|length == 1 else 'groups' }}{% endif %}</h2>
-{% if waiting %}<p>No department was clearly the closest, so a person decides. Similar cards sit together: one choice moves the whole group, and new complaints like them follow. You can undo it.</p>{% endif %}
+<h2>{{ missing_label }}: {{ waiting }} {{ 'issue' if waiting == 1 else 'issues' }}{% if waiting %} in {{ groups|length }} {{ 'group' if groups|length == 1 else 'groups' }}{% endif %}</h2>
+{% if waiting %}<p>No department was clearly the closest, so a person decides. Similar issues sit together: one choice moves the whole group, and new complaints like them follow. You can undo it.</p>{% endif %}
 {% for g in groups %}{% set n = g.ids|length %}<section class="card" aria-label="Group {{ loop.index }}">
-<h3>{{ n }} {{ 'card' if n == 1 else 'similar cards' }}{% if g.like %} <small>closest to {{ g.like }}</small>{% endif %}</h3>
+<h3>{{ n }} {{ 'issue' if n == 1 else 'similar issues' }}{% if g.like %} <small>closest to {{ g.like }}</small>{% endif %}</h3>
 <ul>{% for c in g.cards[:5] %}<li><a href="/console/cards/{{ c.id }}">{{ c.area }}</a>: <span dir="auto">{{ c.reports[0].text[:220] }}{{ '…' if c.reports[0].text|length > 220 }}</span></li>{% endfor %}</ul>{% if n > 5 %}<p><small>and {{ n - 5 }} more</small></p>{% endif %}
 <form method="post" action="/console/groups"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="action" value="department">{% for i in g.ids %}<input type="hidden" name="cards" value="{{ i }}">{% endfor %}
 <label for="d{{ loop.index }}">Send to</label><select id="d{{ loop.index }}" name="department" required><option value="">Choose a department</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>

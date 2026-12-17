@@ -16,38 +16,38 @@
 {%- set active = [chosen, status, source, due, urgency]|select|list|length -%}
 
 <section class="kpis" aria-label="Today at a glance">
-  <div class="kpi k-brand"><span class="k-ic">{{ ic.icon('layers', 20) }}</span><span class="num">{{ stats.open_cards }}</span><span class="what">Grievance cards</span><small>Open, grouped from citizen messages.</small></div>
+  <div class="kpi k-brand"><span class="k-ic">{{ ic.icon('layers', 20) }}</span><span class="num">{{ stats.open_cards }}</span><span class="what">Separate issues</span><small>Open, grouped from citizen messages.</small></div>
   <a class="kpi k-bad" href="/console?urgency=emergency"><span class="k-ic">{{ ic.icon('shield', 20) }}</span><span class="num">{{ stats.emergencies }}</span><span class="what">Need admin check</span><small>Danger word or rated an emergency.</small></a>
   <a class="kpi k-warn" href="/console?department=waiting"><span class="k-ic">{{ ic.icon('inbox', 20) }}</span><span class="num">{{ stats.waiting }}</span><span class="what">Unassigned</span><small>Waiting for a department: none was close enough.</small></a>
   <div class="kpi k-ok"><span class="k-ic">{{ ic.icon('check', 20) }}</span><span class="num">{{ stats.fixed_today }}</span><span class="what">Fixed today</span><small>Marked fixed since midnight, India time.</small></div>
 </section>
 
 <section class="row3" aria-label="How the work is spread">
-  <div class="panel flow" aria-labelledby="flow-title"><h2 id="flow-title">One problem. One card.</h2>
+  <div class="panel flow" aria-labelledby="flow-title"><h2 id="flow-title">Many messages. One issue.</h2>
     <div class="flow-row">
       <div class="flow-end"><span class="stack" aria-hidden="true">{{ ic.icon('message', 18) }}{{ ic.icon('message', 18) }}{{ ic.icon('message', 18) }}</span>
         <span class="num">{{ stats.open_reports }}</span><small>citizen {{ 'message' if stats.open_reports == 1 else 'messages' }}</small></div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="flow-end"><span class="stack one" aria-hidden="true">{{ ic.icon('layers', 22) }}</span>
-        <span class="num">{{ stats.open_cards }}</span><small>grievance {{ 'card' if stats.open_cards == 1 else 'cards' }}</small></div>
+        <span class="num">{{ stats.open_cards }}</span><small>{{ 'issue' if stats.open_cards == 1 else 'issues' }}</small></div>
     </div>
-    <p class="flow-sum"><span class="visually-hidden">{{ stats.open_reports }} {{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'card' if stats.open_cards == 1 else 'cards' }}. </span>
-    {% if stats.folded %}<strong>{{ stats.folded }}</strong> {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded in{% if stats.open_reports %}: <strong>{{ '%.1f'|format(stats.folded / stats.open_reports * 100) }}%</strong> fewer items to handle{% endif %}.{% else %}No repeats yet: each report has its own card.{% endif %} <a href="/console/groups">Act on several cards at once</a>{% if saved %}: <strong>{{ saved }}</strong> {{ 'step' if saved == 1 else 'steps' }} saved so far{% endif %}.</p>
+    <p class="flow-sum"><span class="visually-hidden">{{ stats.open_reports }} {{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'issue' if stats.open_cards == 1 else 'issues' }}. </span>
+    {% if stats.folded %}<strong>{{ stats.folded }}</strong> {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded in{% if stats.open_reports %}: <strong>{{ '%.1f'|format(stats.folded / stats.open_reports * 100) }}%</strong> fewer items to handle{% endif %}.{% else %}No repeats yet: each report is its own issue.{% endif %} <a href="/console/groups">Act on several issues at once</a>{% if saved %}: <strong>{{ saved }}</strong> {{ 'step' if saved == 1 else 'steps' }} saved so far{% endif %}.</p>
   </div>
 
   <div class="panel routing" aria-labelledby="route-title"><h2 id="route-title">Department routing</h2>
     {% if stats.open_cards %}{% set pct = stats.routed / stats.open_cards * 100 %}
     <p class="route-big"><span class="num">{{ '%.1f'|format(pct) }}%</span> sent to a department</p>
-    <div class="seg" role="img" aria-label="{{ stats.routed }} of {{ stats.open_cards }} cards sent to a department, {{ stats.waiting }} waiting">
+    <div class="seg" role="img" aria-label="{{ stats.routed }} of {{ stats.open_cards }} issues sent to a department, {{ stats.waiting }} waiting">
       <i class="s-ok" style="width: {{ pct }}%"></i><i class="s-warn" style="width: {{ 100 - pct }}%"></i></div>
     <p class="seg-key"><span><i class="s-ok"></i>Sent: <b>{{ stats.routed }}</b></span>
       <a href="/console?department=waiting"><i class="s-warn"></i>Waiting: <b>{{ stats.waiting }}</b></a></p>
-    {% if by_department %}{% set top = by_department[0][1] %}<ol class="hbars" aria-label="Open cards per department">
+    {% if by_department %}{% set top = by_department[0][1] %}<ol class="hbars" aria-label="Open issues per department">
       {% for name, n in by_department %}<li class="linked"><a href="/console?department={{ name|urlencode }}"><span class="name">{{ name }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></a></li>{% endfor %}</ol>{% endif %}
-    {% else %}<p class="muted">No open cards yet.</p>{% endif %}
+    {% else %}<p class="muted">No open issues yet.</p>{% endif %}
   </div>
 
-  <div class="panel scripts" aria-labelledby="scripts-title"><h2 id="scripts-title">{{ 'Written in, today' if stats.scripts_today else 'Written in, open cards' }}</h2>
+  <div class="panel scripts" aria-labelledby="scripts-title"><h2 id="scripts-title">{{ 'Written in, today' if stats.scripts_today else 'Written in, open issues' }}</h2>
     <p class="chips">{% for s in (stats.scripts_today or stats.scripts_open)[:6] %}<span class="tag">{{ s|script }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
     <p class="small muted">{{ stats.reports_today }} {{ 'report' if stats.reports_today == 1 else 'reports' }} today. This is the script a report is written in, not a language check.</p>
     <p class="small"><a href="/console/search">{{ ic.icon('languages', 14) }} Ask in any language</a></p>
@@ -57,7 +57,7 @@
 <div class="cc">
 <section class="panel queue" aria-labelledby="queue-title">
   <div class="q-head"><h2 id="queue-title">Action queue</h2>
-    <span class="muted small">Admin check first, then urgent, then routine; bigger cards first.</span></div>
+    <span class="muted small">Admin check first, then urgent, then routine; bigger issues first.</span></div>
   <div class="tabs" role="navigation" aria-label="Priority">
     {% for level, label in [('', 'All'), ('emergency', 'Needs admin check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}
     {% set n = tabs['all' if not level else level] %}{% if level != 'unrated' or n or urgency == 'unrated' %}
@@ -76,11 +76,11 @@
       <select id="due" name="due" data-autosubmit><option value="">All</option><option value="overdue"{% if due == 'overdue' %} selected{% endif %}>Overdue</option><option value="escalated"{% if due == 'escalated' %} selected{% endif %}>Escalated</option></select></div></div></details>
     <noscript><button>Show</button></noscript>
   </form>
-  <p class="q-count small"><span><strong>{{ total }}</strong> {{ 'card' if total == 1 else 'cards' }}{% if active %} · {{ active }} {{ 'filter' if active == 1 else 'filters' }} on{% endif %}</span>{% if active %}<a href="/console">Clear filters</a>{% endif %}</p>
+  <p class="q-count small"><span><strong>{{ total }}</strong> {{ 'issue' if total == 1 else 'issues' }}{% if active %} · {{ active }} {{ 'filter' if active == 1 else 'filters' }} on{% endif %}</span>{% if active %}<a href="/console">Clear filters</a>{% endif %}</p>
   {% if cards %}<div class="q-cols small" aria-hidden="true"><span>Priority</span><span>Grievance and area</span><span>Reports</span><span>Status</span><span>Open for</span><span></span></div>
   <ol class="qlist">{% for card in cards %}{% include "_queue_row.html" %}{% endfor %}</ol>
-  {% else %}<p class="empty">No open cards here.{% if active %} <a href="/console">Clear filters</a>.{% else %} <a href="/app/report">Report a problem</a>.{% endif %}</p>{% endif %}
-  {% if total > cards|length %}<p class="muted small">Showing the first {{ cards|length }} of {{ total }} cards.</p>{% endif %}
+  {% else %}<p class="empty">No open issues here.{% if active %} <a href="/console">Clear filters</a>.{% else %} <a href="/app/report">Report a problem</a>.{% endif %}</p>{% endif %}
+  {% if total > cards|length %}<p class="muted small">Showing the first {{ cards|length }} of {{ total }} issues.</p>{% endif %}
 </section>
 
 <aside class="side">
@@ -90,10 +90,10 @@
     <p class="w-main"><strong>{{ a.reports }} reports in one day</strong>, {{ 'usually ' ~ a.usual ~ ' a day' if a.usual else 'none in the week before' }}.</p>
     <ol class="hbars" aria-label="Reports per area">{% for area, n in a.areas[:5] %}<li><span class="name">{{ area }}</span><span class="bar"><i style="width: {{ (n / top * 100)|round(1) }}%"></i></span><b>{{ n }}</b></li>{% endfor %}</ol>
     {% if a.cards %}<p><a class="btn" href="/console/map?card={{ a.cards[0] }}">{{ ic.icon('map', 15) }}Investigate on the map</a></p>{% endif %}
-    <details class="more"><summary>Reports, scripts and cards</summary>
+    <details class="more"><summary>Reports and scripts</summary>
       <p>{% for script, n in a.scripts %}<span class="tag">{{ script|script }}: {{ n }}</span>{% endfor %}</p>
       <blockquote dir="auto">{{ a.text }}</blockquote>
-      <p>{% for id in a.cards %}<a href="/console/cards/{{ id }}">Card {{ id }}</a> {% endfor %}</p></details>
+      {% if a.cards %}<p><a href="/console/cards/{{ a.cards[0] }}">Open this issue</a></p>{% endif %}</details>
   </section>
   {% else %}<section class="panel calm"><p class="w-title">{{ ic.icon('check', 18) }}<strong>No early warnings</strong></p><p class="small muted">No sudden rise in reports in the last day.</p></section>{% endfor %}
 

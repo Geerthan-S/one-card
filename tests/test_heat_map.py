@@ -1,4 +1,6 @@
 """The officer heat map: real per-area counts from the database, and the page. No Param 2 call (tests use fake vectors)."""
+import re
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -97,3 +99,15 @@ def test_filters_work_with_all_issues_picked(client, filed):  # noqa: F811
 def test_card_page_links_to_its_issue_on_the_map(client, filed):  # noqa: F811
     page = client.get(f"/console/cards/{filed['water_adugodi']}").text
     assert f'href="/console/map?card={filed["water_adugodi"]}"' in page
+
+
+def test_pages_name_the_issue_and_never_say_card(client, filed):  # noqa: F811
+    """Judges and officers see the problem in words. "Card" stays only in the product's name."""
+    issue = core.heat_map()["wards"][0]["issues"][0]
+    assert issue["text"] and issue["text"] in client.get("/console/map").text
+    for path in ("/", "/console", "/console/map", "/console/departments", "/console/search", "/console/intake", "/evaluation", "/results",
+                 "/demo", "/ledger", "/app/login", *(f"/console/cards/{c}" for c in filed.values())):
+        page = client.get(path)
+        assert page.status_code == 200, path
+        seen = re.sub(r"<(style|script).*?</\1>|<[^>]+>", " ", page.text, flags=re.S)
+        assert not re.search(r"(?<!One )\bcards?\b", re.sub(r"One\s+Card", "", seen), re.I), path

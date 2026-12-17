@@ -47,7 +47,7 @@ LANE_OF = {"accepted": "accepted", "accepted_offline": "accepted", "held": "held
 
 REPLY_ACCEPTED = "Thank you. Your complaint is registered and sent to the {department} department. Tracking number: {number}."
 REPLY_NO_DEPARTMENT = "Thank you. Your complaint is registered. An admin will send it to the right department. Tracking number: {number}."
-REPLY_JOINED = "Thank you. Others reported this too, so your complaint was added to the open card with the {department} department. Tracking number: {number}."
+REPLY_JOINED = "Thank you. Others reported this too, so your complaint was added to the open issue already with the {department} department. Tracking number: {number}."
 REPLY_HELD = ("We need a little more to act on this. Please reply with your area and an FIR or complaint number, "
               "or when it happened.")
 REPLY_BLOCKED = "We could not accept this post: {reason}. If this is a real problem, post it again with the details."
@@ -111,20 +111,20 @@ def _filed(number):
             LEFT JOIN departments ON departments.id=cards.department_id WHERE tracking.number=?""", (number,)).fetchone()
 
 
-def _group_detail(decision, card, area):
+def _group_detail(decision, area):
     score, limit = decision.get("card_score"), decision.get("card_limit")
     if decision.get("joined"):
-        return f"Joined card {card}: similarity {score:.2f} with its reports (limit {limit:.2f})"
+        return f"Joined an issue already open: similarity {score:.2f} with its reports (limit {limit:.2f})"
     if score is None:
-        return f"No open card in {area} yet, so it starts card {card}"
-    return f"New card {card}: the closest open card in {area} was {score:.2f} (limit {limit:.2f})"
+        return f"No open issue in {area} yet, so it starts a new one"
+    return f"New issue: the closest open one in {area} was {score:.2f} (limit {limit:.2f})"
 
 
 def _route_step(decision, department, joined):
     scores = [[name, s] for name, s in (decision.get("departments") or [])[:3]]
     limit = decision.get("department_limit")
     if joined:
-        detail = f"The card it joined is with {department}" if department else "The card it joined is waiting for a department"
+        detail = f"The issue it joined is with {department}" if department else "The issue it joined is waiting for a department"
     elif department:
         detail = department + (" (department named in the text)" if decision.get("word_department") == department else
                                ": its description and past complaints are closest" if scores and scores[0][0] == department else ": a fallen or live wire always goes there")
@@ -206,7 +206,7 @@ async def demo_post(request: Request):
             steps += [
                 {"id": "embed", "label": "Param 2 Embedding", "status": "done", "detail": embed_detail},
                 {"id": "group", "label": "Grouped with similar reports", "status": "done",
-                 "detail": _group_detail(decision, card, row["area"])},
+                 "detail": _group_detail(decision, row["area"])},
                 _route_step(decision, row["department"], bool(decision.get("joined"))),
                 {"id": "urgency", "label": "Urgency", "status": "done",
                  "detail": f"{URGENCY_LABELS.get(urgency_level, urgency_level)}: {row['urgency_why'] or 'no reason saved'}"},

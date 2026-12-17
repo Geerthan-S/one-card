@@ -76,8 +76,8 @@
       const urgency = (p.step.urgency.detail || "").split(":")[0];
       return {
         cls: "accepted",
-        head: !p.department ? "✓ Accepted: waiting for an admin to pick the department" : joined ? `✓ Accepted: added to a card the ${p.department} department already has` : `✓ Accepted: sent to the ${p.department} department`,
-        sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open card with similar reports in ${p.area}` : `Started a new card for ${p.area}`}. Urgency: ${urgency}.`,
+        head: !p.department ? "✓ Accepted: waiting for an admin to pick the department" : joined ? `✓ Accepted: added to an issue the ${p.department} department already has` : `✓ Accepted: sent to the ${p.department} department`,
+        sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open issue with similar reports in ${p.area}` : `Started a new issue for ${p.area}`}. Urgency: ${urgency}.`,
       };
     }
     if (v === "accepted_offline") return { cls: "held", head: "Passed the checks, but not filed yet", sub: "Param 2 is offline right now, so the post could not be read. Nothing was saved as a complaint." };
