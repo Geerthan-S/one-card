@@ -2,7 +2,6 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -39,16 +38,7 @@ templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
 
 
-def ist(stored):
-    """A stored UTC time shown as India time."""
-    try:
-        then = datetime.strptime(str(stored)[:19], "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        return str(stored or "")
-    return (then + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M IST")
-
-
-templates.env.filters["ist"] = ist
+templates.env.filters["ist"] = core.ist
 
 
 @app.exception_handler(RequestValidationError)
@@ -191,7 +181,20 @@ def card(request: Request, card_id: Id):
     with db.connect() as con:
         depts = core.departments(con)
     maybe = [] if found[0]["closed"] else core.maybe_same(card_id, found[0]["area"])
-    return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id)})
+    history, assigned = core.case_history(card_id)
+    return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id),
+                                       "history": history, "assigned": assigned, "case_length": core.CASE_LENGTH})
+
+
+@app.post("/cards/{card_id}/event")
+def case_event(request: Request, card_id: Id, kind: Annotated[str, Form(max_length=10)],
+               text: Annotated[str, Form(max_length=core.CASE_LENGTH)] = ""):
+    """Assign, note or reply. Officers only (not in PUBLIC_PATHS). No model call."""
+    if kind not in ("assign", "note", "reply") or not text.strip():
+        raise HTTPException(422, "Please write something first")
+    if not core.add_event(card_id, request.state.officer, kind, text.strip()):
+        raise HTTPException(404, "No such card")
+    return RedirectResponse(f"/cards/{card_id}#history", 303)
 
 
 @app.post("/cards/{card_id}/join")
@@ -202,17 +205,21 @@ def join(card_id: Id, other: Annotated[int, Form(le=MAX_ID)]):
 
 
 @app.post("/cards/{card_id}/department")
-def choose_department(card_id: Id, department: Annotated[int, Form(le=MAX_ID)]):
+def choose_department(request: Request, card_id: Id, department: Annotated[int, Form(le=MAX_ID)]):
     try:
         core.set_department(card_id, department)
     except db.IntegrityError:
         raise HTTPException(404, "No such department")
+    with db.connect() as con:
+        name = next((d["name"] for d in core.departments(con) if d["id"] == department), "")
+    core.add_event(card_id, request.state.officer, "department", f"changed to {name}")
     return RedirectResponse(f"/cards/{card_id}", 303)
 
 
 @app.post("/cards/{card_id}/fixed")
-def fixed(card_id: Id, fixed: Annotated[bool, Form()]):
+def fixed(request: Request, card_id: Id, fixed: Annotated[bool, Form()]):
     core.set_fixed(card_id, fixed)
+    core.add_event(card_id, request.state.officer, "fixed", "marked fixed" if fixed else "opened again")
     return RedirectResponse(f"/cards/{card_id}", 303)
 
 

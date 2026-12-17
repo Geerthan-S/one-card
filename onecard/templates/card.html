@@ -4,6 +4,13 @@
 <form method="post" action="/cards/{{ card.id }}/fixed"><input type="hidden" name="fixed" value="{{ 'false' if card.closed else 'true' }}"><button>{{ 'Open again' if card.closed else 'Mark as fixed' }}</button></form>
 {% if depts and not card.closed %}<form method="post" action="/cards/{{ card.id }}/department"><label for="department">Change department</label>
 <select id="department" name="department" required><option value="">Choose</option>{% for d in depts %}<option value="{{ d.id }}"{% if d.name == card.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select><button>Save</button></form>{% endif %}
+<h2 id="history">Case work</h2>
+<p>Assigned to: <strong dir="auto">{{ assigned or 'no one yet' }}</strong></p>
+{% for kind, label, button in [('assign', 'Assign to an officer or team', 'Assign'), ('note', 'Internal note (citizens never see it)', 'Add note'), ('reply', 'Reply to citizens (shown on their tracking page)', 'Send reply')] %}
+<form method="post" action="/cards/{{ card.id }}/event"><input type="hidden" name="kind" value="{{ kind }}"><label for="case-{{ kind }}">{{ label }}</label>
+<input id="case-{{ kind }}" name="text" maxlength="{{ case_length }}" required dir="auto"><button>{{ button }}</button></form>{% endfor %}
+{% if history %}<h3>History</h3><div class="scroll"><table><tr><th>When</th><th>Who</th><th>What</th><th></th></tr>
+{% for e in history|reverse %}<tr><td>{{ e.created|ist }}</td><td>{{ e.officer }}</td><td>{{ e.label }}</td><td dir="auto">{{ e.text }}</td></tr>{% endfor %}</table></div>{% endif %}
 {% if maybe %}<h2>Possibly the same problem</h2>{% for id, text in maybe %}<blockquote dir="auto">{{ text }}<br><a href="/cards/{{ id }}">Card {{ id }}</a>
 <form class="inline" method="post" action="/cards/{{ card.id }}/join"><input type="hidden" name="other" value="{{ id }}"><button>Same problem: join card {{ id }} to this one</button></form></blockquote>{% endfor %}{% endif %}
 <h2>Reports</h2>

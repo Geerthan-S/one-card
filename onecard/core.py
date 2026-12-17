@@ -5,7 +5,7 @@ import secrets
 import time
 import unicodedata
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -253,7 +253,10 @@ def track(typed):
                               (row["report"],)).fetchall()
         raised = con.execute("SELECT reason, note, handled, date(created, '+330 minutes') AS day FROM flags WHERE complaint_id=? ORDER BY id",
                              (row["report"],)).fetchall()
-    return {"number": row["number"], "text": row["text"], "area": row["area"], "department": row["department"],
+    with connect() as con:
+        replies = con.execute("SELECT text, created FROM case_events WHERE complaint_id=? AND kind='reply' ORDER BY id",
+                              (row["report"],)).fetchall()
+    return {"replies": [{"text": r["text"], "at": ist(r["created"])} for r in replies], "number": row["number"], "text": row["text"], "area": row["area"], "department": row["department"],
             "received": row["received"], "fixed": row["fixed"], "others": row["others"], "earlier": row["earlier"],
             "editable": not row["closed"], "corrections": [dict(c) for c in changes],
             "corrections_left": max(0, CORRECTION_LIMIT - len(changes)),
@@ -301,6 +304,7 @@ def _move(con, row, vector, area):
         target = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id", (area, row["department_id"])).fetchone()[0]
     con.execute("UPDATE complaints SET card_id=? WHERE id=?", (target, row["report"]))
     if alone:
+        con.execute("UPDATE case_events SET card_id=? WHERE card_id=?", (target, row["card"]))
         con.execute("DELETE FROM cards WHERE id=?", (row["card"],))
     return target
 
@@ -431,6 +435,15 @@ def speed(last=200):
     return {"reports": rate(1), "cached": rate(0), "batches": batches}
 
 
+def ist(stored):
+    """A stored UTC time shown as India time."""
+    try:
+        then = datetime.strptime(str(stored)[:19], "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return str(stored or "")
+    return (then + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M IST")
+
+
 def age(created):
     """How long ago a UTC database time was, in the largest whole unit: "5 min", "3 h", "2 d". Empty if unreadable."""
     try:
@@ -503,6 +516,7 @@ def join_cards(card, other):
             return False
         con.execute("UPDATE cards SET department_id=COALESCE(department_id, (SELECT department_id FROM cards WHERE id=?)) WHERE id=?", (other, card))
         con.execute("UPDATE complaints SET card_id=? WHERE card_id=?", (card, other))
+        con.execute("UPDATE case_events SET card_id=? WHERE card_id=?", (card, other))
         con.execute("DELETE FROM cards WHERE id=?", (other,))
     return True
 
@@ -769,3 +783,34 @@ def archive_search(vector, department="", area="", limit=ARCHIVE_RESULTS):
     scores = np.stack([np.frombuffer(r["vector"], np.float32) for r in rows]) @ vector
     return [dict({k: rows[i][k] for k in columns.split(", ")}, score=float(scores[i]))
             for i in np.argsort(-scores, kind="stable")[:limit]]
+
+
+# Officer work on a card. Every entry records who and when, and is never edited or removed by the app.
+# A reply is stored once per report on the card, so it stays with each citizen's report if cards are joined or split.
+CASE_KINDS = {"assign": "Assigned to", "note": "Internal note", "reply": "Reply to citizens", "fixed": "Status", "department": "Department"}
+CASE_LENGTH = 500
+
+
+def add_event(card, officer, kind, text):
+    """Records one officer action. Returns False if there is no such card."""
+    with connect(write=True) as con:
+        if not con.execute("SELECT 1 FROM cards WHERE id=?", (card,)).fetchone():
+            return False
+        reports = [None]
+        if kind == "reply":
+            reports = [r[0] for r in con.execute("SELECT id FROM complaints WHERE card_id=?", (card,)).fetchall()]
+        at = now()
+        con.executemany("INSERT INTO case_events(card_id, complaint_id, created, officer, kind, text) VALUES(?,?,?,?,?,?)",
+                        [(card, report, at, officer, kind, text) for report in reports])
+    return True
+
+
+def case_history(card):
+    """(entries oldest first, who it is assigned to or None)."""
+    with connect() as con:
+        rows = con.execute("""SELECT created, officer, kind, text FROM case_events
+            WHERE (complaint_id IS NULL AND card_id=?) OR complaint_id IN (SELECT id FROM complaints WHERE card_id=?) ORDER BY id""",
+                           (card, card)).fetchall()
+    history = list({(r["created"], r["officer"], r["kind"], r["text"]): dict(r, label=CASE_KINDS[r["kind"]]) for r in rows}.values())
+    assigned = next((e["text"] for e in reversed(history) if e["kind"] == "assign"), None)
+    return history, assigned

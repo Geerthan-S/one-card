@@ -23,6 +23,11 @@ CREATE INDEX IF NOT EXISTS corrections_complaint ON corrections(complaint_id);
 CREATE TABLE IF NOT EXISTS flags(id {key}, complaint_id INTEGER NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
   created TEXT NOT NULL DEFAULT {now}, reason TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', handled TEXT);
 CREATE INDEX IF NOT EXISTS flags_complaint ON flags(complaint_id);
+CREATE TABLE IF NOT EXISTS case_events(id {key}, card_id INTEGER NOT NULL,
+  complaint_id INTEGER REFERENCES complaints(id) ON DELETE CASCADE, created TEXT NOT NULL,
+  officer TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS case_events_card ON case_events(card_id);
+CREATE INDEX IF NOT EXISTS case_events_complaint ON case_events(complaint_id);
 CREATE TABLE IF NOT EXISTS vector_cache(key TEXT PRIMARY KEY, vector {blob} NOT NULL);
 CREATE TABLE IF NOT EXISTS model_calls(id {key}, created TEXT NOT NULL DEFAULT {now},
   purpose TEXT NOT NULL, texts INTEGER NOT NULL, ms INTEGER NOT NULL, result TEXT NOT NULL);

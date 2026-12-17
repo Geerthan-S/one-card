@@ -12,6 +12,8 @@
 <li class="{{ 'done' if report.department else 'wait' }}"><strong>Department</strong>: {% if report.department %}{{ report.department }}{% else %}waiting for an officer to choose one{% endif %}.</li>
 <li class="{{ 'done' if report.fixed else 'wait' }}"><strong>Fixed</strong>: {% if report.fixed %}an officer marked it fixed on {{ report.fixed }}.{% else %}not yet.{% endif %}</li>
 </ol>
+{% if report.replies %}<h3>Replies from the office</h3>
+{% for r in report.replies %}<blockquote dir="auto">{{ r.text }}<br><small>{{ r.at }}</small></blockquote>{% endfor %}{% endif %}
 <p><small>Other people's reports are never shown here.</small></p></section>
 {% include "_yours.html" %}
 <section class="card" id="correct" aria-labelledby="correct-title"><h2 id="correct-title">Something wrong?</h2>

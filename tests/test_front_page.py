@@ -26,7 +26,7 @@ def test_a_card_without_a_department_is_not_said_to_have_one(client):  # noqa: F
 
 
 def test_times_are_shown_in_india_time(client):  # noqa: F811
-    from onecard.app import ist
+    from onecard.core import ist
     assert ist("2026-12-17 20:00:00") == "2026-12-18 01:30 IST"
     assert "UTC" not in client.get("/ledger").text
 
