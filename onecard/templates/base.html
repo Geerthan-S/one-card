@@ -43,6 +43,7 @@
   nav a:hover { background: rgba(0, 0, 0, .045); color: var(--ink) }
   nav form { margin: auto 0 0 } nav form button { margin: 0; width: 100% }
   .shell { margin-left: 232px }
+  footer { margin-top: 1rem; text-align: center }
   main { padding: 1.5rem 1.75rem 1.75rem; border-radius: 20px }
   h1 { margin: .2rem 0 1rem; font-size: 2rem; color: var(--ink) } h2 { font-size: 1.25rem; margin-top: 1.6rem; color: var(--ink) }
   a { color: var(--main) } a:hover { color: var(--blue) }
@@ -124,7 +125,7 @@
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  {{ link('/report', 'Report a problem') }}{{ link('/track', 'Track my complaint') }}
+  {% if not request.state.officer %}{{ link('/', 'Home') }}{% endif %}{{ link('/report', 'Report a problem') }}{{ link('/track', 'Track my complaint') }}
   {% if request.state.officer %}{{ link('/', 'Command centre') }}{{ link('/map', 'Map') }}{{ link('/departments', 'Departments') }}{{ link('/search', 'Ask in any language') }}{% endif %}
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}{{ link('/login', 'Officer login') }}{% endif %}
@@ -135,5 +136,6 @@
 <main><h1>{{ self.title() }}</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block main %}{% endblock %}</main>
+<footer><small>A prototype built for the BharatGen Embeddathon. Not an official Government of India service.</small></footer>
 </div></div>
 </html>

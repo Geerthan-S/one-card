@@ -40,7 +40,7 @@ def log_in(client, password=PASSWORD, username="officer", next="/"):
 
 
 @pytest.mark.parametrize(
-    "path", ["/", "/map", "/cards/1", "/departments", "/?department=waiting"]
+    "path", ["/search", "/map", "/cards/1", "/departments", "/departments?moved=1"]
 )
 def test_officer_pages_send_visitors_to_login(anon, path):
     r = anon.get(path)
@@ -95,7 +95,7 @@ def test_login_opens_officer_pages_and_logout_closes_them(anon):
     assert anon.get("/map").status_code == 200
     assert "Log out" in anon.get("/").text
     anon.post("/logout")
-    assert anon.get("/").status_code == 303
+    assert anon.get("/map").status_code == 303
 
 
 def test_wrong_password_or_name_is_refused(anon):
@@ -108,7 +108,7 @@ def test_wrong_password_or_name_is_refused(anon):
         assert r.status_code in (401, 422) and auth.COOKIE not in r.headers.get(
             "set-cookie", ""
         )
-    assert anon.get("/").status_code == 303
+    assert anon.get("/map").status_code == 303
 
 
 def test_login_is_locked_when_not_set_up(anon, monkeypatch):
@@ -126,7 +126,7 @@ def test_forged_old_or_stale_cookies_do_not_work(anon, monkeypatch):
 
     def opens(value):
         return (
-            anon.get("/", headers={"cookie": f"{auth.COOKIE}={value}"}).status_code
+            anon.get("/map", headers={"cookie": f"{auth.COOKIE}={value}"}).status_code
             == 200
         )
 

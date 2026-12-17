@@ -47,7 +47,7 @@ async def bad_address(request: Request, error: RequestValidationError):
 
 
 # Pages anyone may open. Everything else is for logged-in officers only.
-PUBLIC_PATHS = {"/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/healthz"}
+PUBLIC_PATHS = {"/", "/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/healthz"}
 PUBLIC_PREFIXES = ("/sent/", "/static/")
 
 
@@ -124,6 +124,9 @@ def logout():
 
 @app.get("/")
 def home(request: Request, department: str = "", urgency: str = ""):
+    """The command centre for an officer; everyone else gets the citizens' front page."""
+    if not request.state.officer:
+        return page(request, "welcome.html", {})
     cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
     missing = sum(1 for c in cards if not c["department"])
