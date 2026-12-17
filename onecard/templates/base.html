@@ -2,146 +2,138 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b5c5e">
 <title>{% block title %}{% endblock %} · One Card</title>
+{% include "_theme.html" %}
 <style>
-  /* The Grievance router look: white with a dot grid and soft teal light, frosted panels, one dark teal accent. */
-  :root {
-    color-scheme: light;
-    --ink: #10201f; --muted: #465554; --line: #dfe7e6; --line-strong: #7f8d8c;
-    --glass: rgba(255, 255, 255, .68); --glass-strong: #ffffff; --soft: #f4f8f8; --sky: #e5f1f0; --sky-2: #c3d6d4; --mint: #e5f1f0;
-    --main: #0b5c5e; --blue: #0b5c5e; --gold: #a84a00; --gold-soft: #fff4d6;
-    --bad: #b42318; --bad-line: #b42318; --bad-soft: #fdecea; --ok: #15803d;
-    --button: #0b5c5e;
-    --shadow: 0 0 0 1px rgba(20, 40, 50, .06), 0 16px 40px rgba(20, 40, 50, .08);
-  }
-  * { box-sizing: border-box }
-  html { min-height: 100% }
-  body { font: 15px/1.6 Inter, Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif; color: #2c3b3a; margin: 0; min-height: 100vh; background: #fff; -webkit-font-smoothing: antialiased }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
-    radial-gradient(#c3d6d4 1px, transparent 1.2px) 0 0 / 24px 24px,
-    radial-gradient(48vw 44vh at 88% 4%, #b5dcd8, transparent 72%),
-    radial-gradient(44vw 52vh at 26% 62%, #d3e6f0, transparent 72%),
-    radial-gradient(46vw 48vh at 92% 96%, #b5dcd8, transparent 72%) }
-  h1, h2, h3 { letter-spacing: -.022em; text-wrap: balance; line-height: 1.25 }
-  .page { max-width: 62rem; margin: auto; padding: 2rem 2rem 4rem } .page.wide { max-width: 80rem }
-  .glass, nav, main, .card {
-    background: var(--glass); border: 1px solid var(--line); border-radius: 16px;
-    backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
-    box-shadow: var(--shadow);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass, nav, main, .card { background: var(--glass-strong) } }
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    .glass, nav, main, .card { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none }
-    :root { --line: #5b8f8a; --muted: #334155 }
-  }
-  /* Left sidebar on wide screens, a wrapping bar on small ones. */
-  nav { position: fixed; inset: 0 auto 0 0; width: 232px; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 24px 16px; overflow-y: auto; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, .62) }
-  nav strong { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; font-size: 1.05rem; color: var(--ink) }
-  nav strong::before { content: ""; width: 24px; height: 24px; border-radius: 7px; background: var(--main) radial-gradient(circle, var(--main) 2px, #fff 3px 4px, var(--main) 5px 6px, #fff 7px 8px, transparent 9px) }
-  nav a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--muted); font-weight: 500; font-size: .93rem; text-decoration: none }
-  nav a:hover { background: rgba(0, 0, 0, .045); color: var(--ink) }
-  nav form { margin: auto 0 0 } nav form button { margin: 0; width: 100% }
-  .shell { margin-left: 232px }
-  footer { margin-top: 1rem; text-align: center }
-  main { padding: 1.5rem 1.75rem 1.75rem; border-radius: 20px }
-  h1 { margin: .2rem 0 1rem; font-size: 2rem; color: var(--ink) } h2 { font-size: 1.25rem; margin-top: 1.6rem; color: var(--ink) }
-  a { color: var(--main) } a:hover { color: var(--blue) }
-  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
-  .card { padding: 1rem; margin: 1rem 0; background: var(--soft) }
-  .card h2 { margin: 0; font-size: 1.2rem } .big { font-size: 2rem; font-weight: 700; color: var(--blue) }
-  .chip { display: inline-block; background: var(--sky); border: 1px solid var(--sky-2); color: var(--ink); border-radius: 99px; padding: .1rem .7rem; margin: .2rem .3rem .2rem 0; font-size: .9rem }
-  label { display: block; font-weight: 600; margin-top: 1rem; color: var(--ink) }
-  input, textarea, select, button { font: inherit; padding: .65rem .85rem; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--ink) }
-  input, textarea, select { width: 100%; background: #fff }
-  input::placeholder, textarea::placeholder { color: #64748b }
-  select option { background: #fff; color: var(--ink) }
-  button { margin-top: 1rem; padding-inline: 1.25rem; border-radius: 999px; background: var(--button); color: #fff; font-weight: 500; cursor: pointer; border-color: var(--button) }
-  button:hover { filter: brightness(1.08) }
-  .error { color: var(--bad); font-weight: 600 }
-  blockquote { margin: .6rem 0; padding: .3rem 0 .3rem .8rem; border-left: 3px solid var(--main); overflow-wrap: anywhere; color: var(--ink) }
-  small, .muted { color: var(--muted) }
-  .note { background: var(--sky); border: 1px solid var(--sky-2); padding: .5rem .8rem; border-radius: 10px; font-size: .9rem; color: var(--ink) }
-  .alert { border: 2px solid var(--bad-line); background: var(--bad-soft) }
-  .urgency { font-weight: 700; text-transform: capitalize }
-  .urgency.emergency { background: var(--bad); border-color: var(--bad); color: #fff }
-  .urgency.urgent { background: var(--gold-soft); border-color: #f59e0b; color: var(--gold) }
-  .urgency.routine, .urgency.unrated { background: #f1f5f9; border-color: #e2e8f0; color: var(--muted) }
-  .card.emergency { border: 2px solid var(--bad-line) }
-  form.inline { display: inline } form.inline button { margin: .3rem 0; padding: .3rem .7rem; font-size: .9rem; background: #fff; color: var(--main); border-color: var(--line-strong); box-shadow: none }
-  #map { height: 60vh; border-radius: 14px; z-index: 0; border: 1px solid var(--line) }
-  .scroll { overflow-x: auto } table { border-collapse: collapse; width: 100% } td, th { text-align: left; padding: .45rem; border-bottom: 1px solid var(--line) }
-  th { color: var(--main); font-weight: 700; background: var(--soft) }
-  #map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: #fff; color: var(--ink) }
-  #map .leaflet-popup-content-wrapper { border: 1px solid var(--line); box-shadow: var(--shadow) } #map .leaflet-popup-close-button { color: var(--muted) } #map .leaflet-popup-content a { color: var(--main) }
+  /* Public pages: a floating rounded top nav. The console: a calm sidebar on wide screens, a Menu pill on small ones. */
+  body { font-size: 15.5px }
+  .shell { min-height: calc(100vh - 4.6rem); display: flex; flex-direction: column } body.console .shell { min-height: 100vh } .shell > .page { flex: 1 0 auto; width: 100% }
+  .topnav { position: sticky; top: .75rem; z-index: 30; display: flex; align-items: center; gap: 1rem; max-width: 76rem; margin: .75rem auto 0; padding: .45rem .55rem .45rem 1.2rem;
+            background: rgba(255, 255, 255, .92); border: 1px solid var(--oc-line); border-radius: var(--oc-pill); box-shadow: var(--oc-shadow);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px) }
+  .brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--oc-ink); font: 700 1.1rem/1 var(--oc-display); text-decoration: none; white-space: nowrap }
+  .brand::before { content: ""; width: 1.4rem; height: 1.4rem; border-radius: 7px; background: var(--oc-blue); box-shadow: inset 0 -4px 0 var(--oc-saffron) }
+  .brand small { font: 500 .78rem/1 var(--oc-body); color: var(--oc-eyebrow) }
+  #nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; margin-left: auto }
+  #nav-links a { display: inline-flex; align-items: center; min-height: 40px; padding: .25rem .85rem; border-radius: var(--oc-pill); color: var(--oc-text);
+                 font-weight: 500; font-size: .93rem; text-decoration: none; transition: background var(--oc-fast), color var(--oc-fast) }
+  #nav-links a:hover { background: var(--oc-surface-2); color: var(--oc-ink) }
+  #nav-links a[aria-current="page"] { background: var(--oc-blue-tint); color: var(--oc-blue-press) }
+  #nav-links form { margin: 0 } #nav-links button { margin: 0; min-height: 40px; padding: .25rem 1rem }
+  .menu-toggle { display: none; margin: 0 0 0 auto; min-height: 44px }
+  .page { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1.5rem 2rem } .page.wide { max-width: 82rem }
+  main { margin-top: .5rem; padding: 1.75rem 2rem 2rem; background: var(--oc-surface); border: 1px solid var(--oc-line); border-radius: var(--oc-r4); box-shadow: var(--oc-shadow) }
+  h1 { margin: 0 0 1rem; font-size: 2.1rem } h1::after { content: ""; display: block; width: 2.5rem; height: 4px; margin-top: .55rem; border-radius: 4px; background: var(--oc-saffron) }
+  h2 { margin: 1.8rem 0 .6rem; font-size: 1.3rem } h3 { font-size: 1.05rem }
+  /* Console: denser and calmer. */
+  body.console { font-size: 15px }
+  body.console .topnav { position: fixed; inset: 0 auto 0 0; width: 240px; margin: 0; padding: 1.4rem .9rem; flex-direction: column; align-items: stretch; gap: 1.2rem;
+                         border-radius: 0; border-width: 0 1px 0 0; box-shadow: none; background: var(--oc-surface); backdrop-filter: none; -webkit-backdrop-filter: none; overflow-y: auto }
+  body.console .brand { padding: 0 .5rem }
+  body.console #nav-links { flex-direction: column; flex-wrap: nowrap; align-items: stretch; margin: 0; flex: 1 }
+  body.console #nav-links a { border-radius: var(--oc-r1); padding: .25rem .75rem }
+  body.console #nav-links form { margin-top: auto; padding-top: 1rem } body.console #nav-links button { width: 100% }
+  body.console .shell { margin-left: 240px } body.console .page { padding-top: 1.75rem }
+  body.console main { padding: 1.4rem 1.6rem 1.6rem; border-radius: var(--oc-r3) } body.console h1 { font-size: 1.75rem } body.console h2 { font-size: 1.15rem; margin-top: 1.4rem }
+  .site-footer.console { margin: 2rem 0 0; border-radius: var(--oc-r3) var(--oc-r3) 0 0 }
+  /* Shared blocks */
+  .card { margin: 1rem 0; padding: 1rem 1.1rem; background: var(--oc-surface); border: 1px solid var(--oc-line); border-radius: var(--oc-r3) }
+  .card h2 { margin: 0; font-size: 1.1rem } .big { font-size: 1.9rem; font-weight: 600; color: var(--oc-blue) }
+  .note { margin: .8rem 0 }
+  .alert { border: 1px solid #F5B8B2; background: var(--oc-danger-bg) }
+  .card.emergency { border-color: #F5B8B2 }
+  form.inline { display: inline } form.inline button { margin: .3rem .3rem .3rem 0; min-height: 36px; padding: .2rem .85rem; font-size: .88rem; background: var(--oc-surface); color: var(--oc-blue); border-color: var(--oc-blue-line) }
+  form.inline button:hover { background: var(--oc-blue-tint); color: var(--oc-blue-press) }
+  #map { height: 62vh; border: 1px solid var(--oc-line); border-radius: var(--oc-r3); z-index: 0 }
+  #map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: #fff; color: var(--oc-ink) }
+  #map .leaflet-popup-content-wrapper { border: 1px solid var(--oc-line); box-shadow: var(--oc-shadow) } #map .leaflet-popup-content a { color: var(--oc-blue) }
   #heat-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; margin-bottom: .8rem }
-  /* Command centre */
+  .scroll { overflow-x: auto; border: 1px solid var(--oc-line); border-radius: var(--oc-r2) }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem } td, th { padding: .55rem .7rem; text-align: left; border-bottom: 1px solid var(--oc-line); vertical-align: top }
+  tr:last-child td { border-bottom: 0 } th { background: var(--oc-surface-2); color: var(--oc-heading); font-weight: 600 }
   .num, .big, td, .score { font-variant-numeric: tabular-nums }
-  .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; margin-bottom: 1rem; box-shadow: var(--shadow) }
-  .panel h2 { margin: 0 0 .5rem; font-size: 1.1rem } .panel.alert { border: 2px solid var(--bad-line); background: var(--bad-soft) } .panel.alert h2 { color: var(--bad) }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: 0 0 1.2rem }
-  .kpi { display: flex; flex-direction: column; gap: .15rem; padding: 1.1rem 1.2rem; border-radius: 20px; border: 1px solid var(--line);
-         background: var(--glass); color: var(--ink); text-decoration: none; min-height: 6.5rem; box-shadow: var(--shadow) }
-  .kpi.fixed .num { color: var(--ok) }
-  a.kpi:hover { border-color: var(--main) } a.kpi:hover .what { text-decoration: underline; text-underline-offset: .25em }
-  .kpi .num { font-size: 2.75rem; font-weight: 600; letter-spacing: -.045em; line-height: 1.1; color: var(--ink) } .kpi .num .of { white-space: nowrap; font-size: 1rem; color: var(--muted); font-weight: 600 }
-  .kpi .what { font-weight: 500; color: var(--ink) } .kpi small { color: var(--muted); font-size: .82rem; line-height: 1.35 } .kpi .chips { margin: .2rem 0 }
-  .kpi.lead { grid-column: 1 / -1; min-height: 0; background: var(--main); border-color: transparent; color: #fff }
-  .kpi.lead .num, .kpi.lead .what { color: #fff } .kpi.lead small { color: #d8ecea } .kpi.lead .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff }
-  .kpi.lead .num { font-size: 2.6rem } .kpi.lead .what { font-size: 1.25rem }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
-  .row-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center } .row-form select, .row-form input { width: auto; margin: 0 }
-  .pills { display: flex; gap: .5rem; flex-wrap: wrap } .pills a[aria-current] { font-weight: 700 }
-  .chip.hot { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad); font-weight: 600 }
-  label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400 } label.check input { width: auto; margin: 0 }
-  .kpi.hot { border: 2px solid var(--bad-line); background: var(--bad-soft) } .kpi.hot .num { color: var(--bad) }
+  .panel { margin-bottom: 1rem; padding: 1rem 1.1rem; background: var(--oc-surface); border: 1px solid var(--oc-line); border-radius: var(--oc-r3) }
+  .panel h2 { margin: 0 0 .5rem; font-size: 1.05rem }
+  .side .panel, .side > .note { background: var(--oc-stone); border-color: transparent; color: var(--oc-stone-ink) }
+  .side .panel h2 { color: var(--oc-stone-ink) } .side .panel small, .side .panel .muted { color: var(--oc-stone-ink) }
+  .side .panel a:not(.button) { color: #3B2A1E }
+  .panel.alert, .side .panel.alert { background: var(--oc-danger-bg); border: 1px solid #F5B8B2; color: var(--oc-ink) } .panel.alert h2, .panel.alert strong { color: var(--oc-danger) }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 0 0 1.25rem }
+  .kpi { display: flex; flex-direction: column; gap: .15rem; min-height: 6.4rem; padding: 1rem 1.1rem; background: var(--oc-surface); border: 1px solid var(--oc-line);
+         border-radius: var(--oc-r3); color: var(--oc-ink); text-decoration: none; transition: border-color var(--oc-fast), box-shadow var(--oc-fast) }
+  a.kpi:hover { border-color: var(--oc-blue-line); box-shadow: var(--oc-shadow) } a.kpi:hover .what { text-decoration: underline; text-underline-offset: .25em }
+  .kpi .num { font: 650 2.3rem/1.1 var(--oc-display); letter-spacing: -.03em; color: var(--oc-ink) } .kpi .num .of { font: 600 .95rem var(--oc-body); color: var(--oc-muted); white-space: nowrap }
+  .kpi .what { font-weight: 600; color: var(--oc-heading) } .kpi small { font-size: .82rem; line-height: 1.4 } .kpi .eyebrow { margin: 0 }
+  .kpi.lead { grid-column: 1 / -1; min-height: 0; background: var(--oc-blue) var(--oc-grain); border-color: transparent }
+  .kpi.lead .num, .kpi.lead .what, .kpi.lead .eyebrow { color: #fff } .kpi.lead small { color: #DCE8F5 } .kpi.lead .what { font-size: 1.15rem }
+  .kpi.lead .chip { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .35); color: #fff }
+  .kpi.sky { background: var(--oc-blue-tint); border-color: var(--oc-blue-line) }
+  .kpi.mint { background: var(--oc-olive); border-color: transparent } .kpi.mint .what, .kpi.mint small, .kpi.mint .num { color: var(--oc-olive-ink) }
+  .kpi.fixed .num { color: var(--oc-ok) } .kpi.mint.fixed .num { color: var(--oc-olive-ink) }
+  .kpi.hot { background: var(--oc-danger-bg); border-color: #F5B8B2 } .kpi.hot .num, .kpi.hot .what { color: var(--oc-danger) }
   .cc { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start }
-  .queue .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; margin-bottom: .6rem }
-  .queue .filters label { margin-top: .3rem }
-  .card.row { border-radius: 16px; display: flex; gap: .9rem; align-items: flex-start; padding: .75rem .9rem; margin: .6rem 0; background: #fff;
-              backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); border-left: 4px solid var(--main) }
-  .card.row.emergency { border-left: 4px solid var(--bad-line) }
-  .card.row .count { display: flex; flex-direction: column; align-items: center; min-width: 3.2rem } .card.row .count .big { font-size: 1.7rem; line-height: 1.1 }
-  .card.row .body { min-width: 0; flex: 1 } .card.row h2 { font-size: 1.05rem } .card.row blockquote { margin: .3rem 0 0; font-size: .95rem }
-  .card.row .meta { margin: .25rem 0 0 } .age { color: var(--muted); font-size: .85rem; margin-left: .2rem; white-space: nowrap }
-  .side .note { margin-bottom: 1rem } ul.tight { padding-left: 1.1rem; margin: .3rem 0 } ul.tight li { margin: .25rem 0 }
-  a.button { display: inline-block; background: var(--button); color: #fff; font-weight: 600; padding: .5rem .9rem; border-radius: 999px; text-decoration: none }
-  /* How this was decided */
-  details.why { margin: .5rem 0 .2rem; border: 1px solid var(--sky-2); border-radius: 10px; padding: .35rem .7rem; background: var(--soft) }
-  details.why summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: .92rem } details.why p { margin: .45rem 0 }
-  ol.bars { list-style: none; padding: 0; margin: .4rem 0 } ol.bars li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3rem; gap: .6rem; align-items: center; margin: .3rem 0; font-size: .92rem }
+  .queue .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 .9rem; margin-bottom: .6rem } .queue .filters label { margin-top: .3rem; font-size: .88rem }
+  .card.row { display: flex; gap: .9rem; align-items: flex-start; margin: .6rem 0; padding: .8rem .95rem; border-left: 4px solid var(--oc-blue); transition: border-color var(--oc-fast), box-shadow var(--oc-fast) }
+  .card.row:hover { box-shadow: var(--oc-shadow) } .card.row.emergency { border-left-color: var(--oc-danger) }
+  .card.row .count { display: flex; flex-direction: column; align-items: center; min-width: 3.2rem } .card.row .count .big { font-size: 1.6rem; line-height: 1.1 }
+  .card.row .body { flex: 1; min-width: 0 } .card.row h2 { font-size: 1.02rem } .card.row h2 a { color: var(--oc-ink) } .card.row blockquote { margin: .3rem 0 0; font-size: .93rem }
+  .card.row .meta { margin: .3rem 0 0 } .age { margin-left: .2rem; color: var(--oc-muted); font-size: .85rem; white-space: nowrap }
+  .side .note { margin-bottom: 1rem } ul.tight { margin: .3rem 0; padding-left: 1.1rem } ul.tight li { margin: .25rem 0 }
+  a.button { margin-top: .4rem }
+  label.check { display: flex; align-items: center; gap: .55rem; font-weight: 500 } label.check input { width: auto; margin: 0 }
+  .row-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem } .row-form select, .row-form input { width: auto; margin: 0 } .row-form button { margin: 0 }
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem }
+  .pill { display: inline-flex; align-items: center; min-height: 40px; padding: .25rem 1rem; border: 1px solid var(--oc-line); border-radius: var(--oc-pill); background: var(--oc-surface); color: var(--oc-text); font-weight: 600; text-decoration: none }
+  .pill:hover { background: var(--oc-surface-2) } .pill[aria-current="page"] { background: var(--oc-blue); border-color: var(--oc-blue); color: #fff }
+  .preview { margin: 1rem 0; padding: 1rem 1.2rem; background: var(--oc-sand) var(--oc-grain); border-radius: var(--oc-r4); color: var(--oc-sand-ink) }
+  .preview ol.timeline { list-style: none; margin: .3rem 0 0; padding: 0 } .preview li { padding: .7rem .9rem; background: #fff; border-radius: var(--oc-r2); color: var(--oc-ink) }
+  details.why { margin: .5rem 0 .2rem; padding: .4rem .75rem; background: var(--oc-surface-2); border: 1px solid var(--oc-line); border-radius: var(--oc-r2) }
+  details.why summary { cursor: pointer; color: var(--oc-blue); font-weight: 600; font-size: .92rem } details.why p { margin: .45rem 0 }
+  ol.bars { list-style: none; margin: .4rem 0; padding: 0 } ol.bars li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3rem; gap: .6rem; align-items: center; margin: .3rem 0; font-size: .92rem }
   ol.bars .name { overflow-wrap: anywhere } ol.bars .score { text-align: right; font-weight: 600 }
-  .bar { position: relative; height: .6rem; background: #e2e8f0; border-radius: 99px }
-  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--main) }
-  .bar b { position: absolute; top: -.25rem; bottom: -.25rem; width: 3px; border-radius: 2px; background: #d97706 }
-  nav a[aria-current="page"] { background: var(--sky); color: var(--ink) }
+  .bar { position: relative; height: .6rem; background: var(--oc-band); border-radius: var(--oc-pill) } .bar i { display: block; height: 100%; border-radius: var(--oc-pill); background: var(--oc-blue) }
+  .bar b { position: absolute; top: -.25rem; bottom: -.25rem; width: 3px; border-radius: 2px; background: var(--oc-saffron) }
   @media (max-width: 60rem) { .cc { grid-template-columns: 1fr } }
-  @media (max-width: 40rem) {
-    .kpi.lead { grid-column: 1 / -1 } .kpi.lead .num { font-size: 2.2rem } .kpi.lead .what { font-size: 1.05rem } .kpis { grid-template-columns: 1fr 1fr; gap: .5rem } .kpi small { font-size: .78rem } .kpi { min-height: 0 } .kpi .num { font-size: 1.7rem }
-    ol.bars li { grid-template-columns: minmax(0, 1fr) 2.6rem; } ol.bars .bar { grid-column: 1 / -1; grid-row: 2 }
-    .page { padding: .6rem } main { padding: .8rem } h1 { font-size: 1.5rem }
+  @media (max-width: 63.99rem) {
+    .topnav, body.console .topnav { position: sticky; inset: auto; top: .5rem; width: auto; margin: .5rem .6rem 0; padding: .4rem .45rem .4rem 1rem; flex-direction: row; flex-wrap: wrap;
+                                    align-items: center; gap: .5rem; border-width: 1px; border-radius: var(--oc-r4); box-shadow: var(--oc-shadow) }
+    .js .menu-toggle { display: inline-flex }
+    .js #nav-links, .js body.console #nav-links { display: none }
+    .js .topnav.open #nav-links { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; flex-basis: 100%; margin: 0; padding: .3rem 0 .4rem }
+    #nav-links a { min-height: 48px } .topnav.open #nav-links form, body.console #nav-links form { margin: 0; padding-top: .3rem }
+    body.console .shell { margin-left: 0; min-height: calc(100vh - 4.6rem) } .page, body.console .page { padding: 1rem .75rem 2rem }
   }
-  @media (max-width: 60rem) {
-    nav { position: static; width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px; overflow: visible; border-width: 0 0 1px }
-    nav strong { flex-basis: 100%; padding: 0 4px 6px } nav a { min-height: 40px; padding: 0 10px; font-size: .88rem } nav form { margin: 0 } nav form button { min-height: 40px; padding-block: .3rem }
-    .shell { margin-left: 0 } .page { padding: 1rem .75rem 2rem }
+  @media (max-width: 40rem) {
+    main, body.console main { padding: 1.1rem 1rem 1.3rem; border-radius: var(--oc-r3) } h1, body.console h1 { font-size: 1.55rem }
+    .kpis { grid-template-columns: 1fr 1fr; gap: .5rem } .kpi { min-height: 0; padding: .8rem } .kpi .num { font-size: 1.7rem } .kpi small { font-size: .78rem }
+    ol.bars li { grid-template-columns: minmax(0, 1fr) 2.6rem } ol.bars .bar { grid-column: 1 / -1; grid-row: 2 }
+    button, a.button, select, input { min-height: 48px }
   }
 </style>
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
-<nav aria-label="Main">
-  <strong>One <span>Card</span></strong>
+<body class="{{ 'console' if request.state.officer else 'public' }}">
+<script nonce="{{ request.state.nonce }}">document.documentElement.classList.add("js")</script>
+<header class="topnav"><a class="brand" href="{{ '/console' if request.state.officer else '/' }}">One Card{% if request.state.officer %} <small>Console</small>{% endif %}</a>
+<button class="menu-toggle quiet" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+<nav id="nav-links" aria-label="Main">
   {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}{{ link('/console/reports', 'Reports') }}{% if request.state.role == 'admin' %}{{ link('/console/team', 'Team') }}{% endif %}
   {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
-  {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}
-</nav>
-<div class="shell"><div class="page{% block wide %}{% endblock %}">
+  {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button class="quiet">Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}
+</nav></header>
+<div class="shell">{% block page %}<div class="page{% block wide %}{% endblock %}">
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
 {% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}
-<main><h1>{{ self.title() }}</h1>
+<main>{% block eyebrow %}{% endblock %}<h1>{{ self.title() }}</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block main %}{% endblock %}</main>
-<footer><small>Built for the BharatGen Embeddathon. Not an official Government of India service.</small></footer>
-</div></div>
-<script nonce="{{ request.state.nonce }}">for (const s of document.querySelectorAll("select[data-autosubmit]")) s.addEventListener("change", () => s.form.submit());</script>
+</div>{% endblock %}
+<footer class="site-footer{{ ' console' if request.state.officer else '' }}">A prototype built for the BharatGen Embeddathon. Not an official Government of India service.</footer>
+</div>
+<script nonce="{{ request.state.nonce }}">
+for (const s of document.querySelectorAll("select[data-autosubmit]")) s.addEventListener("change", () => s.form.submit());
+const menu = document.querySelector(".menu-toggle");
+menu.addEventListener("click", () => { const open = menu.closest(".topnav").classList.toggle("open"); menu.setAttribute("aria-expanded", open) });
+</script>
+</body>
 </html>

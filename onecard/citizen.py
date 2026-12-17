@@ -34,7 +34,15 @@ def view(request, template, context=None, status=200):
 
 @router.get("/app")
 def app_home(request: Request):
-    return RedirectResponse("/app/report" if request.state.citizen else "/app/login", 303)
+    """Signed-in citizens get a short home page; everyone else goes to sign in (or to the name step)."""
+    who = request.state.citizen
+    if not who:
+        return RedirectResponse("/app/login", 303)
+    if not who["name"]:
+        return RedirectResponse("/app/name?next=/app", 303)
+    filed, backed = core.mine(who["id"])
+    waiting = sum(r["status"] != "Resolved" for r in filed)
+    return view(request, "app/home.html", {"name": who["name"], "filed": len(filed), "waiting": waiting, "backed": len(backed)})
 
 
 # Sign-in. The SMS and the code are between the browser and Firebase; this server only ever sees the signed result.

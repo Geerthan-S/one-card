@@ -684,7 +684,7 @@ def report_numbers(days):
             WHERE complaints.created >= ? ORDER BY complaints.id""", (since,))]
     cards = {r["card"]: r for r in rows}
     fixed = [c for c in cards.values() if c["closed"]]
-    hours = sorted((datetime.fromisoformat(c["closed"]) - datetime.fromisoformat(c["opened"])).total_seconds() / 3600 for c in fixed)
+    hours = sorted(max(0.0, (datetime.fromisoformat(c["closed"]) - datetime.fromisoformat(c["opened"])).total_seconds() / 3600) for c in fixed)
     by_dept, by_source = {}, Counter(r["source"] for r in rows)
     for r in rows:
         d = by_dept.setdefault(r["department"] or MISSING, {"reports": 0, "cards": set(), "fixed": set()})

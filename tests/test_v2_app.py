@@ -253,3 +253,12 @@ def test_a_postgres_database_from_before_v2_is_upgraded():
     with db.connect() as con:
         assert tuple(con.execute("SELECT source, imported_from_archive, citizen_id FROM complaints").fetchone()) == ("city_portal", False, None)
         assert [r[0] for r in con.execute("SELECT status FROM cards ORDER BY id")] == ["New", "Resolved"]
+
+
+def test_app_home_needs_a_session_and_counts_my_complaints(anon):
+    assert anon.get("/app").headers["location"] == "/app/login"
+    sign_in_citizen(anon)
+    page = anon.get("/app").text
+    assert "Hello, Asha Test" in page and "You have not filed a complaint yet." in page
+    send(anon)
+    assert "You filed 1 complaint; 1 is not resolved yet." in anon.get("/app").text

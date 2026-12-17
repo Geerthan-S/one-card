@@ -1,14 +1,35 @@
 {% extends "base.html" %}{% block title %}Welcome{% endblock %}
-{% block main %}<p>Report a civic problem in your own language. One Card puts every report of the same problem on one card, so it is handled once.</p>
+{% block page %}<div class="page wide landing">
+{% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
+{% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}
+<section class="hero grain"><span class="eyebrow">Civic complaints, in every Indian language</span>
+<h1>One problem, one card, handled once.</h1>
+<p class="lede">Report a civic problem in your own language. One Card puts every report of the same problem on one card, so it is handled once.</p>
 <div class="doors">
-<a class="door" href="/app/report"><strong>Citizen app</strong><span>Report a problem, add your voice, track your complaints. Sign in with your phone.</span></a>
-<a class="door" href="/console"><strong>Admin console</strong><span>For municipal admins: cards, map, departments. Username and password.</span></a>
-</div>
-<p><small>Param 2 Embedding is the only model this site uses. <a href="/ledger">Every call is listed</a>.</small></p>
+<a class="door" href="/app/report"><strong>Citizen app</strong><span>Report a problem, add your voice, track your complaints. Sign in with your phone.</span><em>Open the citizen app</em></a>
+<a class="door" href="/console"><strong>Admin console</strong><span>For municipal admins: cards, map, departments. Username and password.</span><em>Open the console</em></a>
+</div></section>
+<section class="band grain"><div class="facts">
+<div class="fact tan"><span class="eyebrow">The model</span><h2>Param 2 Embedding is the only model this site uses.</h2><a class="more" href="/ledger">Every call is listed</a></div>
+<div class="fact olive"><span class="eyebrow">The results</span><h2>How well it groups and routes, with its limits.</h2><a class="more" href="/results">Read the results</a></div>
+<div class="fact stone"><span class="eyebrow">Your data</span><h2>What the citizen app keeps, and who can see it.</h2><a class="more" href="/app/privacy">Read the privacy page</a></div>
+</div></section></div>
 <style>
-  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1.2rem 0 }
-  .door { display: flex; flex-direction: column; gap: .4rem; padding: 1.3rem; border-radius: 18px; border: 1px solid var(--line); background: #fff;
-          text-decoration: none; color: var(--ink); box-shadow: var(--shadow); min-height: 8rem }
-  .door strong { font-size: 1.3rem; color: var(--main) } .door span { color: var(--muted) }
-  .door:hover { border-color: var(--main) } .door:first-child { background: var(--main) } .door:first-child strong, .door:first-child span { color: #fff }
+  .landing { padding-top: 1rem }
+  .hero { margin-top: .5rem; padding: 3rem 2.5rem 2.5rem; background-color: var(--oc-surface); border: 1px solid var(--oc-line); border-radius: var(--oc-r4); box-shadow: var(--oc-shadow) }
+  .hero h1 { max-width: 20ch; font-size: clamp(2.2rem, 5vw, 3.6rem); margin: .3rem 0 1rem } .lede { max-width: 46rem; font-size: 1.15rem; color: var(--oc-text) }
+  .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: 1.8rem 0 0 }
+  .door { display: flex; flex-direction: column; gap: .45rem; min-height: 9rem; padding: 1.4rem 1.5rem; border: 1px solid var(--oc-line); border-radius: var(--oc-r4);
+          background: var(--oc-surface); color: var(--oc-text); text-decoration: none; transition: border-color var(--oc-slow), box-shadow var(--oc-slow), transform var(--oc-slow) }
+  .door:hover { border-color: var(--oc-blue-line); box-shadow: var(--oc-shadow); transform: translateY(-2px) }
+  .door strong { font: 650 1.45rem/1.2 var(--oc-display); color: var(--oc-ink) }
+  .door em { margin-top: auto; font-style: normal; font-weight: 600; color: var(--oc-blue); text-decoration: underline; text-underline-offset: .2em } .door em::after { content: " →" }
+  .door:first-child { background: var(--oc-blue); border-color: var(--oc-blue) } .door:first-child strong, .door:first-child span, .door:first-child em { color: #fff }
+  .band { margin-top: 1.5rem; padding: 1.5rem; background-color: var(--oc-band); border-radius: var(--oc-r4) }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem }
+  .fact { padding: 1.3rem 1.4rem; border-radius: var(--oc-r3) } .fact h2 { margin: 0 0 .8rem; font-size: 1.2rem }
+  .fact.tan { background: var(--oc-tan) } .fact.tan h2, .fact.tan a { color: var(--oc-tan-ink) }
+  .fact.olive { background: var(--oc-olive) } .fact.olive h2, .fact.olive a { color: var(--oc-olive-ink) }
+  .fact.stone { background: var(--oc-stone) } .fact.stone h2, .fact.stone a { color: var(--oc-stone-ink) }
+  @media (max-width: 40rem) { .hero { padding: 1.8rem 1.2rem 1.4rem } .band { padding: .8rem } }
 </style>{% endblock %}

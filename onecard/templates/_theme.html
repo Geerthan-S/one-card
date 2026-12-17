@@ -1,0 +1,73 @@
+<meta name="theme-color" content="#04529B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Tamil:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Sans+Telugu:wght@400..700&family=Noto+Sans+Malayalam:wght@400..700&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Gujarati:wght@400..700&family=Noto+Sans+Gurmukhi:wght@400..700&family=Noto+Sans+Oriya:wght@400..700&display=swap">
+<style>
+  /* One Card theme: deep blue actions, saffron only as decoration, near-white page, slate text, earthy tinted panels. */
+  :root {
+    color-scheme: light;
+    --oc-blue: #04529B; --oc-blue-press: #003F90; --oc-blue-tint: #E7EEF6; --oc-blue-line: #B7D1EB;
+    --oc-saffron: #F49121; --oc-saffron-soft: #F5A64E;
+    --oc-bg: #FAFAFB; --oc-surface: #FFFFFF; --oc-surface-2: #F2F4F7; --oc-line: #E3E6EA;
+    --oc-ink: #293441; --oc-heading: #3E4854; --oc-text: #475260; --oc-muted: #56606D;
+    --oc-band: #D3DDE5; --oc-navy: #0E2641; --oc-footer: #2F5A88;
+    --oc-tan: #D4C6BB; --oc-tan-ink: #5D402C; --oc-sand: #DED5C5; --oc-sand-ink: #564729;
+    --oc-olive: #DAD8C4; --oc-olive-ink: #494D1C; --oc-stone: #DDD7CE; --oc-stone-ink: #4E453C; --oc-eyebrow: #6F4F39;
+    --oc-danger: #B42318; --oc-danger-bg: #FEF3F2; --oc-warn: #7A4A00; --oc-warn-bg: #FEF0DC; --oc-ok: #1F7A4D; --oc-ok-bg: #ECF7F0;
+    --oc-r1: 8px; --oc-r2: 12px; --oc-r3: 16px; --oc-r4: 24px; --oc-pill: 999px;
+    --oc-shadow: 0 1px 2px rgba(14, 38, 65, .04), 0 8px 24px rgba(14, 38, 65, .06);
+    --oc-fast: 150ms; --oc-slow: 250ms;
+    --oc-display: "Bricolage Grotesque", Inter, system-ui, sans-serif;
+    --oc-body: Inter, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Telugu", "Noto Sans Malayalam",
+               "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --oc-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --oc-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box }
+  html { -webkit-text-size-adjust: 100% }
+  body { margin: 0; background: var(--oc-bg); color: var(--oc-text); font: 16px/1.6 var(--oc-body); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility }
+  h1, h2, h3 { font-family: var(--oc-display); color: var(--oc-heading); letter-spacing: -.015em; line-height: 1.2; text-wrap: balance; font-weight: 650 }
+  h1 { color: var(--oc-ink) }
+  code, kbd, .mono, .big { font-family: var(--oc-mono) }
+  a { color: var(--oc-blue); text-decoration-thickness: 1px; text-underline-offset: .2em; transition: color var(--oc-fast) }
+  a:hover { color: var(--oc-blue-press) }
+  :focus-visible { outline: 3px solid var(--oc-blue); outline-offset: 2px; border-radius: 4px }
+  .eyebrow { display: block; margin: 0 0 .35rem; color: var(--oc-eyebrow); font-size: .85rem; font-weight: 600; letter-spacing: .01em }
+  a.more { font-weight: 600; text-decoration: underline } a.more::after { content: " →" }
+  small, .muted { color: var(--oc-muted) }
+  label { display: block; margin-top: 1rem; font-weight: 600; color: var(--oc-ink) }
+  input, textarea, select, button { font: inherit; color: var(--oc-ink) }
+  input, textarea, select { width: 100%; min-height: 44px; padding: .65rem .9rem; background: var(--oc-surface); border: 1px solid #A9B1BC; border-radius: var(--oc-r2);
+                            transition: border-color var(--oc-fast), box-shadow var(--oc-fast) }
+  input:hover, textarea:hover, select:hover { border-color: var(--oc-muted) }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; border-color: var(--oc-blue); box-shadow: 0 0 0 3px var(--oc-blue-line) }
+  input::placeholder, textarea::placeholder { color: #6B7480 }
+  input[type="checkbox"] { width: 1.2rem; min-height: 1.2rem; accent-color: var(--oc-blue) }
+  button, a.button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; margin-top: 1rem; padding: .55rem 1.3rem;
+                     border: 1px solid var(--oc-blue); border-radius: var(--oc-pill); background: var(--oc-blue); color: #fff; font-weight: 600;
+                     text-decoration: none; cursor: pointer; transition: background var(--oc-fast), border-color var(--oc-fast), transform var(--oc-fast) }
+  button:hover, a.button:hover { background: var(--oc-blue-press); border-color: var(--oc-blue-press); color: #fff }
+  button:active, a.button:active { transform: translateY(1px) }
+  button[disabled] { opacity: .55; cursor: default }
+  button.quiet, a.button.quiet { background: var(--oc-surface); color: var(--oc-blue); border-color: var(--oc-blue-line) }
+  button.quiet:hover, a.button.quiet:hover { background: var(--oc-blue-tint); color: var(--oc-blue-press) }
+  .chip, .status { display: inline-flex; align-items: center; gap: .3rem; margin: .15rem .3rem .15rem 0; padding: .12rem .7rem; border-radius: var(--oc-pill);
+                   border: 1px solid var(--oc-line); background: var(--oc-surface-2); color: var(--oc-ink); font-size: .85rem; font-weight: 500; line-height: 1.5 }
+  .note { padding: .7rem .95rem; border-radius: var(--oc-r2); background: var(--oc-blue-tint); border: 1px solid var(--oc-blue-line); color: var(--oc-ink); font-size: .95rem }
+  .error { color: var(--oc-danger); font-weight: 600 } .error:empty { display: none }
+  blockquote { margin: .5rem 0; padding: .15rem 0 .15rem .9rem; border-left: 3px solid var(--oc-blue-line); color: var(--oc-ink); overflow-wrap: anywhere }
+  .grain { background-image: var(--oc-grain) }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  /* Status words always shown; colour only adds to them. */
+  .status.Resolved, .chip.ok { background: var(--oc-ok-bg); border-color: #A8D5BC; color: var(--oc-ok) }
+  .status.Reopened, .chip.warn { background: var(--oc-warn-bg); border-color: #F2C98A; color: var(--oc-warn) }
+  .status.New, .status.Assigned, .status.In { background: var(--oc-blue-tint); border-color: var(--oc-blue-line); color: var(--oc-blue-press) }
+  .chip.hot { background: var(--oc-danger-bg); border-color: #F5B8B2; color: var(--oc-danger); font-weight: 600 }
+  .urgency { font-weight: 600; text-transform: capitalize }
+  .urgency.emergency { background: var(--oc-danger); border-color: var(--oc-danger); color: #fff }
+  .urgency.urgent { background: var(--oc-warn-bg); border-color: #F2C98A; color: var(--oc-warn) }
+  .urgency.routine, .urgency.unrated { background: var(--oc-surface-2); border-color: var(--oc-line); color: var(--oc-muted) }
+  .site-footer { margin-top: 3rem; padding: 2rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); background: var(--oc-footer) var(--oc-grain); color: #E7EEF6; text-align: center; font-size: .9rem }
+  .site-footer a { color: #fff }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important } }
+</style>

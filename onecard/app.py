@@ -96,11 +96,11 @@ def secure_cookies(request):
 
 
 def content_policy(nonce):
-    """Scripts from this site (with this response's nonce), Firebase sign-in and reCAPTCHA; map tiles from CARTO."""
+    """Scripts from this site (with this response's nonce), Firebase sign-in and reCAPTCHA; map tiles from CARTO; Google Fonts."""
     domain = (firebase.config() or {}).get("authDomain", "")
     google = "https://www.gstatic.com https://www.google.com https://apis.google.com"
     return "; ".join([
-        "default-src 'self'", f"script-src 'self' 'nonce-{nonce}' {google}", "style-src 'self' 'unsafe-inline'",
+        "default-src 'self'", f"script-src 'self' 'nonce-{nonce}' {google}", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src https://fonts.gstatic.com",
         "img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://www.gstatic.com https://www.google.com",
         "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com",
         f"frame-src https://www.google.com https://recaptcha.google.com{' https://' + domain if domain else ''}",

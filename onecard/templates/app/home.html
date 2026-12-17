@@ -1,0 +1,7 @@
+{% extends "app/base.html" %}{% block title %}Hello, {{ name }}{% endblock %}
+{% block main %}<p>Report a civic problem in your own language, or see what has happened to the ones you sent.</p>
+<div class="home-actions"><a class="button" href="/app/report">Report a problem</a><a class="button quiet" href="/app/mine">My complaints</a></div>
+<section class="card warm"><h2>Your complaints</h2>
+<p>{% if filed %}You filed {{ filed }} {{ 'complaint' if filed == 1 else 'complaints' }}; {{ waiting }} {{ 'is' if waiting == 1 else 'are' }} not resolved yet.{% else %}You have not filed a complaint yet.{% endif %}{% if backed %} You added your voice to {{ backed }} more.{% endif %}</p>
+<a class="more" href="/app/mine">See them all</a></section>
+<p><a class="more" href="/app/track">Track with a tracking number</a></p>{% endblock %}

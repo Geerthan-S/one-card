@@ -131,7 +131,11 @@ def _add_columns(con, postgres=False):
             if postgres:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}")
             elif name not in have:
-                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+                try:
+                    con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+                except sqlite3.OperationalError as e:  # another process starting at the same moment added it first
+                    if "duplicate column" not in str(e):
+                        raise
     for statement in filter(str.strip, AFTER.split(";")):
         con.execute(statement)
 
