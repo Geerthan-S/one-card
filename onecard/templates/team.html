@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Team{% endblock %}
+{% block main %}<p>Accounts for the console. <strong>Admins</strong> see citizens' full phone numbers on a complaint and manage this page. <strong>Officers</strong> see phone numbers masked. A department is shown with the account and picks the officer's queue first.</p>
+<div class="scroll"><table><tr><th>Username</th><th>Role</th><th>Department</th><th>Since</th><th>Account</th></tr>
+{% for o in officers %}<tr><td>{{ o.username }}</td>
+{% if o.username == first_admin or not o.added %}<td>{{ o.role }}</td><td>{{ o.department or '' }}</td><td>{{ (o.created_at|ist)[:10] }}</td><td><small>{% if o.username == first_admin %}First admin, set in the server settings{% else %}Not active{% endif %}</small></td>
+{% else %}<td colspan="4"><form class="row-form" method="post" action="/console/team/{{ o.username }}"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
+<label class="sr" for="role-{{ loop.index }}">Role</label><select id="role-{{ loop.index }}" name="role">{% for r in roles %}<option{% if r == o.role %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+<label class="sr" for="dept-{{ loop.index }}">Department</label><select id="dept-{{ loop.index }}" name="department"><option value="">None</option>{% for d in depts %}<option{% if d.name == o.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+<label class="check"><input type="checkbox" name="active" value="true"{% if not o.disabled_at %} checked{% endif %}> Active</label>
+<label class="sr" for="pw-{{ loop.index }}">New password (optional)</label><input id="pw-{{ loop.index }}" name="password" type="password" autocomplete="new-password" minlength="12" placeholder="New password (optional)">
+<button>Save</button></form><small>Since {{ (o.created_at|ist)[:10] }}{% if o.disabled_at %} · disabled {{ (o.disabled_at|ist)[:10] }}{% endif %}</small></td>{% endif %}</tr>{% endfor %}</table></div>
+<h2>Add an account</h2>
+<form method="post" action="/console/team"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
+<label for="username">Username</label><input id="username" name="username" value="{{ username or '' }}" required maxlength="40" autocomplete="off" pattern="[a-z0-9][a-z0-9._\-]{2,39}">
+<label for="password">Password (12 or more characters; give it to them in person)</label><input id="password" name="password" type="password" required minlength="12" autocomplete="new-password">
+<label for="role">Role</label><select id="role" name="role" required>{% for r in roles %}<option{% if r == role %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+<label for="department">Department</label><select id="department" name="department"><option value="">None</option>{% for d in depts %}<option{% if d.name == department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+<button>Add account</button></form>
+<p><small>Changes are written to the security log. Disabling an account or setting a new password signs that person out.</small></p>{% endblock %}

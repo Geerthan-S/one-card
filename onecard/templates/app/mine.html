@@ -6,5 +6,5 @@
 {% else %}<p>Nothing yet. <a href="/app/report">Report a problem</a>.</p>{% endif %}
 <h2>Problems you added your voice to</h2>
 {% if backed %}<ul class="list">{% for c in backed %}<li><span class="status {{ c.status }}">{{ c.status }}</span> {{ c.area }} · {{ c.department or 'An admin will check this' }}<br>
-<small>{{ c.reports }} {{ 'report' if c.reports == 1 else 'reports' }} · you added your voice on {{ c.added_at|ist }}</small></li>{% endfor %}</ul>
+<small>{{ c.reports }} {{ 'report' if c.reports == 1 else 'reports' }} · you added your voice on {{ c.added_at|ist }}</small>{% if c.last_reply %}<br><span class="reply"><strong>Reply from the office:</strong> <span dir="auto">{{ c.last_reply }}</span></span>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">None.</p>{% endif %}{% endblock %}

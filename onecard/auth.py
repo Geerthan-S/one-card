@@ -77,12 +77,107 @@ def _key(kind):
 
 
 def check_password(username: str, password: str) -> bool:
+    """The first admin's login from OFFICER_USERNAME and OFFICER_PASSWORD."""
     found = settings()
     if not found:
         return False
     user, real, _ = found
     # Both comparisons always run, so timing does not tell which one failed.
     return _same(username.strip(), user) & _same(password, real)
+
+
+# Accounts the first admin adds. Passwords are kept as scrypt hashes only (standard library, no new dependency).
+ROLES = ("officer", "admin")
+USERNAME = re.compile(r"[a-z0-9][a-z0-9._-]{2,39}")
+_SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1}
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode(), salt=salt, **_SCRYPT)
+    return f"scrypt${salt.hex()}${digest.hex()}"
+
+
+def _password_ok(password: str, stored: str | None) -> bool:
+    if not stored or stored.count("$") != 2:
+        hashlib.scrypt(password.encode(), salt=b"0" * 16, **_SCRYPT)  # same work either way, so timing hides unknown names
+        return False
+    _, salt, digest = stored.split("$")
+    return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **_SCRYPT).hex(), digest)
+
+
+def login(username: str, password: str) -> str | None:
+    """The username if these are right, else None. The env login is the first admin: its row is made on first use."""
+    name = username.strip().lower()
+    found = settings()
+    if found and check_password(username, password):
+        name = found[0]
+        with db.connect(write=True) as con:
+            con.execute("INSERT INTO officers(username, role) VALUES(?, 'admin') ON CONFLICT DO NOTHING", (name,))
+            con.execute("UPDATE officers SET role='admin', disabled_at=NULL WHERE username=?", (name,))
+        return name
+    row = officer_record(name)
+    ok = _password_ok(password, row["password_hash"] if row else None)
+    return name if ok and not row["disabled_at"] else None
+
+
+def add_officer(username, password, role, department):
+    """Raises ValueError with a message for the form. Returns the username."""
+    name = username.strip().lower()
+    if not USERNAME.fullmatch(name):
+        raise ValueError("Usernames are 3 to 40 lowercase letters, digits, dots, dashes or underscores.")
+    if role not in ROLES:
+        raise ValueError("Please choose a role.")
+    if len(password) < MIN_PASSWORD:
+        raise ValueError(f"Passwords need {MIN_PASSWORD} or more characters.")
+    found = settings()
+    if found and _same(name, found[0]):
+        raise ValueError("That username is taken.")
+    with db.connect(write=True) as con:
+        if con.execute("SELECT 1 FROM officers WHERE username=?", (name,)).fetchone():
+            raise ValueError("That username is taken.")
+        con.execute("INSERT INTO officers(username, role, department, password_hash) VALUES(?,?,?,?)",
+                    (name, role, department or None, hash_password(password)))
+    return name
+
+
+def update_officer(username, role, department, active, password=""):
+    """Changes an added account. The first admin (from the env settings) cannot be changed here. False if no such account."""
+    if role not in ROLES:
+        raise ValueError("Please choose a role.")
+    if password and len(password) < MIN_PASSWORD:
+        raise ValueError(f"Passwords need {MIN_PASSWORD} or more characters.")
+    found = settings()
+    if found and _same(username, found[0]):
+        raise ValueError("The first admin is set in the server settings, not here.")
+    with db.connect(write=True) as con:
+        row = con.execute("SELECT disabled_at FROM officers WHERE username=? AND password_hash IS NOT NULL", (username,)).fetchone()
+        if not row:
+            return False
+        disabled = None if active else (row["disabled_at"] or db.now())
+        con.execute("UPDATE officers SET role=?, department=?, disabled_at=? WHERE username=?", (role, department or None, disabled, username))
+        if password:
+            con.execute("UPDATE officers SET password_hash=? WHERE username=?", (hash_password(password), username))
+        if not active or password:  # a disabled account or a new password ends that person's open sessions
+            con.execute("DELETE FROM sessions WHERE kind='officer' AND subject=?", (username,))
+    return True
+
+
+def officers():
+    with db.connect() as con:
+        return [dict(r) for r in con.execute("SELECT username, role, department, created_at, disabled_at, "
+                                             "password_hash IS NOT NULL AS added FROM officers ORDER BY username")]
+
+
+def role_of(username):
+    """officer or admin, for a logged-in console user."""
+    if not username:
+        return None
+    found = settings()
+    if found and _same(username, found[0]):
+        return "admin"  # the first admin, from the server settings
+    row = officer_record(username)
+    return row["role"] if row else None
 
 
 # Sessions
@@ -128,10 +223,15 @@ def end_session(kind, value):
 
 
 def officer_from_cookie(value):
-    """The officer's username if the session is live and that officer still has the password account, else None."""
+    """The username if the session is live and the account still exists and is not disabled, else None."""
     found = settings()
     name = session("officer", value) if found else None
-    return name if name and _same(name, found[0]) else None
+    if not name:
+        return None
+    if _same(name, found[0]):
+        return name
+    row = officer_record(name)
+    return name if row and row["password_hash"] and not row["disabled_at"] else None
 
 
 def citizen_from_cookie(value):
@@ -169,7 +269,8 @@ def mask_phone(phone):
 
 def officer_record(username):
     with db.connect() as con:
-        return con.execute("SELECT username, role, department, phone_e164 FROM officers WHERE username=?", (username,)).fetchone()
+        return con.execute("SELECT username, role, department, phone_e164, password_hash, disabled_at FROM officers WHERE username=?",
+                           (username,)).fetchone()
 
 
 def security_event(kind, officer, text):

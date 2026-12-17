@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Reports{% endblock %}{% block wide %} wide{% endblock %}
+{% block main %}<nav class="pills" aria-label="Date range">{% for key, label in ranges.items() %}<a class="pill" href="/console/reports?days={{ key }}"{% if key == days %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<p class="muted">Reports received in this range, counted from the database. Nothing is estimated and no model is called.</p>
+<section class="kpis" aria-label="Totals">
+<div class="kpi lead"><span class="num">{{ n.reports }}</span><span class="what">{{ 'report' if n.reports == 1 else 'reports' }} received</span><small>On {{ n.cards }} {{ 'card' if n.cards == 1 else 'cards' }}.</small></div>
+<div class="kpi mint fixed"><span class="num">{{ n.fixed }}</span><span class="what">{{ 'card' if n.fixed == 1 else 'cards' }} fixed</span><small>Of the cards these reports are on.</small></div>
+<div class="kpi sky"><span class="num">{{ n.open }}</span><span class="what">still open</span><small>Cards not marked fixed yet.</small></div>
+<div class="kpi"><span class="num">{% if n.median_hours is none %}–{% elif n.median_hours < 48 %}{{ n.median_hours|round(1) }}<span class="of"> h</span>{% else %}{{ (n.median_hours / 24)|round(1) }}<span class="of"> days</span>{% endif %}</span><span class="what">median time to fix</span><small>{% if n.median_hours is none %}No card fixed yet.{% else %}From a card's first report to Mark as fixed.{% endif %}</small></div>
+</section>
+<h2>By department</h2>
+{% if n.departments %}<div class="scroll"><table><tr><th>Department</th><th>Reports</th><th>Cards</th><th>Fixed</th><th>Open</th></tr>
+{% for d in n.departments %}<tr><td>{{ d.department }}</td><td>{{ d.reports }}</td><td>{{ d.cards }}</td><td>{{ d.fixed }}</td><td>{{ d.open }}</td></tr>{% endfor %}</table></div>{% else %}<p>No reports in this range.</p>{% endif %}
+<h2>By source</h2>
+{% if n.sources %}<div class="scroll"><table><tr><th>Came in through</th><th>Reports</th></tr>
+{% for s in n.sources %}<tr><td>{{ s.source }}</td><td>{{ s.reports }}</td></tr>{% endfor %}</table></div>
+<p><small>CPGRAMS, RailMadad and X are grievances an admin copied in by hand. One Card is not connected to them.</small></p>{% else %}<p>No reports in this range.</p>{% endif %}
+<p><a class="button" href="/console/reports.csv?days={{ days }}" download>Download CSV</a> <small>One row per report. No names, phone numbers, locations or report text.</small></p>{% endblock %}

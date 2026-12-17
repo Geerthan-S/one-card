@@ -76,6 +76,7 @@ PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", 
                 "/report", "/track", "/login", "/map", "/search", "/departments"}  # old addresses: they only redirect
 PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
 CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine", "/app/name"}
+ADMIN_ONLY = ("/console/team",)  # officers may not open these; the admin role may
 
 
 def needs(path, method):
@@ -109,6 +110,7 @@ def content_policy(nonce):
 @app.middleware("http")
 async def who_and_headers(request: Request, call_next):
     request.state.officer = auth.officer_from_cookie(request.cookies.get(auth.OFFICER_COOKIE))
+    request.state.role = auth.role_of(request.state.officer)
     request.state.citizen = auth.citizen_from_cookie(request.cookies.get(auth.CITIZEN_COOKIE))
     request.state.nonce = secrets.token_urlsafe(16)
     new_csrf = None if request.cookies.get(auth.CSRF_COOKIE) else auth.new_csrf_cookie()
@@ -119,6 +121,8 @@ async def who_and_headers(request: Request, call_next):
         if request.method == "GET":
             return RedirectResponse(f"/console/login?{urlencode({'next': target})}", 303)
         return PlainTextResponse("Please log in as an admin", 401)
+    if need == "officer" and path.startswith(ADMIN_ONLY) and request.state.role != "admin":
+        return PlainTextResponse("Only the admin role may open this page", 403)
     if need == "citizen" and not request.state.citizen:
         if request.method == "GET":
             return RedirectResponse(f"/app/login?{urlencode({'next': target})}", 303)
@@ -203,11 +207,11 @@ def login(request: Request, username: Annotated[str, Form(max_length=100)], pass
     context = {"next": target, "username": username}
     if auth.too_many_failures(client) or guard.too_many(request, "login", 20):
         return page(request, "login.html", {**context, "error": "Too many wrong tries. Please wait 15 minutes."}, 429)
-    if not auth.check_password(username, password):
+    name = auth.login(username, password)
+    if not name:
         auth.note_failure(client)
         auth.security_event("admin login refused", None, "wrong username or password")
         return page(request, "login.html", {**context, "error": "Wrong username or password."}, 401)
-    name = username.strip()
     guard.forget(request, "login")
     auth._failures.pop(client, None)
     auth.end_session("officer", request.cookies.get(auth.OFFICER_COOKIE))
@@ -236,6 +240,10 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
     """The officers' command centre."""
     cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
+    own = None  # an officer with a department sees that department's queue first; choosing All shows every card
+    if request.state.role == "officer" and "department" not in request.query_params:
+        own = (auth.officer_record(request.state.officer) or {"department": None})["department"]
+        department = own or ""
     missing = sum(1 for c in cards if not c["department"])
     counts = {level: sum(c["urgency"] == level for c in cards) for level in ("emergency", "urgent", "routine")}
     if department:
@@ -258,7 +266,7 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
                                        "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
                                        "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
                                        "cap": cap, "status": status, "source": source, "due": due,
-                                       "statuses": core.STATUSES, "sources": core.SOURCE_LABELS})
+                                       "statuses": core.STATUSES, "sources": core.SOURCE_LABELS, "own": own})
 
 
 def _whole_number(text: str) -> int | None:
@@ -311,8 +319,48 @@ def card(request: Request, card_id: Id):
 
 
 def is_admin(request):
-    """Everyone who passes the console login is an admin."""
-    return bool(request.state.officer)
+    """The admin role sees full phone numbers and manages accounts; the officer role does not."""
+    return request.state.role == "admin"
+
+
+def team_page(request, status=200, **extra):
+    with db.connect() as con:
+        depts = core.departments(con)
+    return page(request, "team.html", {"officers": auth.officers(), "depts": depts, "roles": auth.ROLES,
+                                       "first_admin": (auth.settings() or ("",))[0], **extra}, status)
+
+
+@app.get("/console/team")
+def team(request: Request):
+    return team_page(request)
+
+
+@app.post("/console/team")
+def add_to_team(request: Request, username: Annotated[str, Form(max_length=40)], password: Annotated[str, Form(max_length=200)],
+                role: Annotated[str, Form(max_length=10)], department: Annotated[str, Form(max_length=200)] = ""):
+    """Admin role only (ADMIN_ONLY). The password is never shown again."""
+    try:
+        name = auth.add_officer(username, password, role, department.strip())
+    except ValueError as e:
+        return team_page(request, 422, error=str(e), username=username, role=role, department=department)
+    auth.security_event("account added", request.state.officer, f"{name} as {role}")
+    return RedirectResponse("/console/team", 303)
+
+
+@app.post("/console/team/{username}")
+def change_team(request: Request, username: Annotated[str, PathParam(max_length=40)], role: Annotated[str, Form(max_length=10)],
+                department: Annotated[str, Form(max_length=200)] = "", active: Annotated[bool, Form()] = False,
+                password: Annotated[str, Form(max_length=200)] = ""):
+    if username == request.state.officer:
+        return team_page(request, 422, error="You cannot change your own account here.")
+    try:
+        if not auth.update_officer(username, role, department.strip(), active, password):
+            raise HTTPException(404, "No such account")
+    except ValueError as e:
+        return team_page(request, 422, error=str(e))
+    auth.security_event("account changed", request.state.officer,
+                        f"{username}: {role}, {'active' if active else 'disabled'}{', new password' if password else ''}")
+    return RedirectResponse("/console/team", 303)
 
 
 @app.post("/console/cards/{card_id}/event")
@@ -325,6 +373,18 @@ def case_event(request: Request, card_id: Id, kind: Annotated[str, Form(max_leng
     if not record(card_id, request.state.officer, text.strip()):
         raise HTTPException(404, "No such card")
     return RedirectResponse(f"/console/cards/{card_id}#history", 303)
+
+
+@app.post("/console/cards/{card_id}/reply")
+def reply_check(request: Request, card_id: Id, text: Annotated[str, Form(max_length=core.CASE_LENGTH)]):
+    """The confirm sheet: how the reply reads in the citizen app, and who it reaches. Nothing is sent yet."""
+    audience = core.reply_audience(card_id)
+    if audience is None:
+        raise HTTPException(404, "No such card")
+    if not text.strip():
+        raise HTTPException(422, "Please write something first")
+    return page(request, "reply_confirm.html", {"card_id": card_id, "text": text.strip(), "audience": audience,
+                                                "card": core.cards("cards.id=?", (card_id,))[0]})
 
 
 @app.post("/console/cards/{card_id}/status")
@@ -502,6 +562,41 @@ def search(request: Request, question: Annotated[str, Form(max_length=core.SEARC
     except ModelUnavailable as e:
         return search_page(request, question, department, area, error=str(e), status=503)
     return search_page(request, question, department, area, found)
+
+
+def _range(days):
+    return days if days in core.REPORT_RANGES else "30"
+
+
+@app.get("/console/reports")
+def reports(request: Request, days: str = "30"):
+    days = _range(days)
+    return page(request, "reports.html", {"days": days, "ranges": core.REPORT_RANGES, "n": core.report_numbers(days)})
+
+
+def _cell(value):
+    """A CSV cell that a spreadsheet will not run as a formula."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@app.get("/console/reports.csv")
+def reports_csv(days: str = "30"):
+    import csv
+    import io
+    days = _range(days)
+    out = io.StringIO()
+    write = csv.writer(out).writerow
+    write(["tracking_number", "received_ist", "source", "source_ref", "imported_from_archive", "area", "department", "urgency",
+           "card", "status", "fixed_ist", "due_ist"])
+    for r in core.report_rows(days):
+        write([_cell(v) for v in (r["number"], core.ist(r["created"]), core.SOURCE_LABELS.get(r["source"], r["source"]), r["source_ref"],
+                                  "yes" if r["imported_from_archive"] else "no", r["area"], r["department"] or core.MISSING,
+                                  r["urgency"] or "not rated", r["card"], r["status"],
+                                  core.ist(r["closed"]) if r["closed"] else "", core.ist(r["due_at"]) if r["due_at"] else "")])
+    name = f"one-card-reports-{'all' if days == 'all' else days + '-days'}.csv"
+    return Response(out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/model-calls")

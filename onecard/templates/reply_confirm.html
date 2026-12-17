@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Check your reply{% endblock %}
+{% block main %}<p>This is how your reply reads in the citizen app. Nothing has been sent yet.</p>
+<section class="preview" aria-label="Preview in the citizen app"><p class="eyebrow">Citizen app · {{ card.area }}</p>
+<ol class="timeline"><li><strong>Reply from the office</strong>: <span dir="auto">{{ text }}</span><br><small>Today, India time</small></li></ol></section>
+<p>It goes to <strong>{{ audience.reports }} {{ 'report' if audience.reports == 1 else 'reports' }}</strong> on this card: on each one's tracking page{% if audience.citizens %}, and in My complaints for {{ audience.citizens }} signed-in {{ 'citizen' if audience.citizens == 1 else 'citizens' }}{% endif %}{% if audience.supporters %}. {{ audience.supporters }} {{ 'person who' if audience.supporters == 1 else 'people who' }} added their voice see it in My complaints{% endif %}. No SMS or email is sent. A reply cannot be taken back.</p>
+<form method="post" action="/console/cards/{{ card_id }}/event"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="kind" value="reply"><input type="hidden" name="text" value="{{ text }}">
+<button>Send to {{ audience.reports }} {{ 'report' if audience.reports == 1 else 'reports' }}</button> <a href="/console/cards/{{ card_id }}#history">Go back and change it →</a></form>{% endblock %}

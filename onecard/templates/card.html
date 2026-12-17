@@ -13,8 +13,8 @@
 <input id="due" name="due" type="date" value="{{ (card.due_at|ist)[:10] if card.due_at else '' }}"><button>Save due date</button></form>
 {% if not card.closed and not card.escalated_at %}<form method="post" action="/console/cards/{{ card.id }}/escalate"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="escalate">Escalate: why? (shown on the queue; nobody is sent a message)</label>
 <input id="escalate" name="text" maxlength="{{ case_length }}" required dir="auto"><button>Escalate</button></form>{% endif %}
-{% for kind, label, button in [('assign', 'Assign to an admin or team', 'Assign'), ('note', 'Internal note (citizens never see it)', 'Add note'), ('reply', 'Reply to citizens (shown on their tracking page)', 'Send reply')] %}
-<form method="post" action="/console/cards/{{ card.id }}/event"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="kind" value="{{ kind }}"><label for="case-{{ kind }}">{{ label }}</label>
+{% for kind, label, button in [('assign', 'Assign to an officer or team', 'Assign'), ('note', 'Internal note (citizens never see it)', 'Add note'), ('reply', 'Reply to every citizen on this card (you check it before it is sent)', 'Preview reply')] %}
+<form method="post" action="/console/cards/{{ card.id }}/{{ 'reply' if kind == 'reply' else 'event' }}"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="kind" value="{{ kind }}"><label for="case-{{ kind }}">{{ label }}</label>
 <input id="case-{{ kind }}" name="text" maxlength="{{ case_length }}" required dir="auto"><button>{{ button }}</button></form>{% endfor %}
 {% if history %}<h3>History</h3><div class="scroll"><table><tr><th>When</th><th>Who</th><th>What</th><th></th></tr>
 {% for e in history|reverse %}<tr><td>{{ e.created|ist }}</td><td>{{ e.officer }}</td><td>{{ e.label }}</td><td dir="auto">{{ e.text }}</td></tr>{% endfor %}</table></div>{% endif %}

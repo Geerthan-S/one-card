@@ -113,7 +113,8 @@ ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_m
                         ("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
          "cards": [("status", "TEXT NOT NULL DEFAULT 'New'"), ("assigned_to", "TEXT"), ("due_at", "TEXT"), ("escalated_at", "TEXT")],
          "citizens": [("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
-         "officers": [("role", "TEXT NOT NULL DEFAULT 'officer'"), ("department", "TEXT"), ("phone_e164", "TEXT")]}
+         "officers": [("role", "TEXT NOT NULL DEFAULT 'officer'"), ("department", "TEXT"), ("phone_e164", "TEXT"),
+                      ("password_hash", "TEXT"), ("disabled_at", "TEXT")]}
 AFTER = """
 CREATE INDEX IF NOT EXISTS complaints_citizen ON complaints(citizen_id);
 CREATE UNIQUE INDEX IF NOT EXISTS complaints_source_ref ON complaints(source, source_ref) WHERE source_ref IS NOT NULL;

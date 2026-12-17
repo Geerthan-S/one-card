@@ -13,3 +13,4 @@ data/corpus.jsonl
 data/real/real_corpus.csv
 .vercel
 .env*
+screens-ui/

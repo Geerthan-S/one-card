@@ -89,6 +89,9 @@
   .kpi.lead { grid-column: 1 / -1; min-height: 0; background: var(--main); border-color: transparent; color: #fff }
   .kpi.lead .num, .kpi.lead .what { color: #fff } .kpi.lead small { color: #d8ecea } .kpi.lead .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff }
   .kpi.lead .num { font-size: 2.6rem } .kpi.lead .what { font-size: 1.25rem }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .row-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center } .row-form select, .row-form input { width: auto; margin: 0 }
+  .pills { display: flex; gap: .5rem; flex-wrap: wrap } .pills a[aria-current] { font-weight: 700 }
   .chip.hot { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad); font-weight: 600 }
   label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400 } label.check input { width: auto; margin: 0 }
   .kpi.hot { border: 2px solid var(--bad-line); background: var(--bad-soft) } .kpi.hot .num { color: var(--bad) }
@@ -127,7 +130,7 @@
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}
+  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}{{ link('/console/reports', 'Reports') }}{% if request.state.role == 'admin' %}{{ link('/console/team', 'Team') }}{% endif %}
   {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}

@@ -319,7 +319,9 @@ def mine(citizen):
               JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
             WHERE complaints.citizen_id=? ORDER BY complaints.id DESC""", (citizen,)).fetchall()
         backed = con.execute("""SELECT cards.id, cards.area, cards.status, departments.name AS department, card_supporters.added_at,
-              (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports
+              (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports,
+              (SELECT text FROM case_events WHERE kind='reply' AND complaint_id IN (SELECT id FROM complaints WHERE card_id=cards.id)
+                 ORDER BY id DESC LIMIT 1) AS last_reply
             FROM card_supporters JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
             WHERE card_supporters.citizen_id=? ORDER BY card_supporters.added_at DESC""", (citizen,)).fetchall()
     return [dict(r) for r in filed], [dict(r) for r in backed]
@@ -652,10 +654,62 @@ def dashboard_stats():
         fixed_today = con.execute(f"SELECT COUNT(*) FROM cards WHERE closed IS NOT NULL "
                                   f"AND date(closed, '+330 minutes')={today}").fetchone()[0]
         calls = calls_today(con)  # the same daily count the cap uses
-    return {"open_cards": open_cards, "open_reports": open_reports, "folded": open_reports - open_cards,
+        india = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+        monday = (india - timedelta(days=india.weekday())).strftime("%Y-%m-%d")
+        overdue = con.execute("SELECT COUNT(*) FROM cards WHERE closed IS NULL AND due_at < ?", (now(),)).fetchone()[0]
+        due_today = con.execute("SELECT COUNT(*) FROM cards WHERE closed IS NULL AND due_at >= ? AND date(due_at, '+330 minutes')=?",
+                                (now(), india.strftime("%Y-%m-%d"))).fetchone()[0]
+        fixed_week = con.execute("SELECT COUNT(*) FROM cards WHERE closed IS NOT NULL AND date(closed, '+330 minutes') >= ?",
+                                 (monday,)).fetchone()[0]
+    return {"overdue": overdue, "due_today": due_today, "fixed_week": fixed_week, "open_cards": open_cards, "open_reports": open_reports, "folded": open_reports - open_cards,
             "routed": routed, "waiting": open_cards - routed, "emergencies": emergencies,
             "reports_today": reports_today, "scripts_today": scripts_today, "scripts_open": scripts_open,
             "fixed_today": fixed_today, "calls_today": calls}
+
+
+REPORT_RANGES = {"7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "all": "Everything"}
+
+
+def report_numbers(days):
+    """The Reports page, counted from the database for reports received in the range. No model call, nothing estimated.
+
+    days: a key of REPORT_RANGES. Cards are counted by their first report in the range.
+    """
+    since = "0000" if days == "all" else ago(days=int(days))
+    with connect() as con:
+        rows = [dict(r) for r in con.execute("""SELECT complaints.id, complaints.source, complaints.created, cards.id AS card,
+              cards.closed, cards.status, departments.name AS department,
+              (SELECT MIN(created) FROM complaints c2 WHERE c2.card_id=cards.id) AS opened
+            FROM complaints JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
+            WHERE complaints.created >= ? ORDER BY complaints.id""", (since,))]
+    cards = {r["card"]: r for r in rows}
+    fixed = [c for c in cards.values() if c["closed"]]
+    hours = sorted((datetime.fromisoformat(c["closed"]) - datetime.fromisoformat(c["opened"])).total_seconds() / 3600 for c in fixed)
+    by_dept, by_source = {}, Counter(r["source"] for r in rows)
+    for r in rows:
+        d = by_dept.setdefault(r["department"] or MISSING, {"reports": 0, "cards": set(), "fixed": set()})
+        d["reports"] += 1
+        d["cards"].add(r["card"])
+        if r["closed"]:
+            d["fixed"].add(r["card"])
+    departments_table = [{"department": name, "reports": d["reports"], "cards": len(d["cards"]), "fixed": len(d["fixed"]),
+                          "open": len(d["cards"]) - len(d["fixed"])} for name, d in sorted(by_dept.items(), key=lambda x: -x[1]["reports"])]
+    return {"reports": len(rows), "cards": len(cards), "fixed": len(fixed), "open": len(cards) - len(fixed),
+            "median_hours": hours[len(hours) // 2] if hours else None,
+            "departments": departments_table,
+            "sources": [{"source": SOURCE_LABELS.get(k, k), "reports": n} for k, n in by_source.most_common()]}
+
+
+def report_rows(days):
+    """One row per report in the range, for the CSV download. No names, phone numbers, coordinates or report text."""
+    since = "0000" if days == "all" else ago(days=int(days))
+    with connect() as con:
+        return con.execute("""SELECT tracking.number, complaints.created, complaints.source, complaints.source_ref,
+              complaints.imported_from_archive, cards.area, departments.name AS department, complaints.urgency, cards.id AS card,
+              cards.status, cards.closed, cards.due_at
+            FROM complaints JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
+            LEFT JOIN tracking ON tracking.complaint_id=complaints.id WHERE complaints.created >= ? ORDER BY complaints.id""",
+                           (since,)).fetchall()
 
 
 def split_report(report):
@@ -1023,6 +1077,15 @@ def escalate(card, officer, why):
                            (now(), card)).fetchone():
             return False
     return add_event(card, officer, "escalate", why)
+
+
+def reply_audience(card):
+    """Who a reply on this card reaches: {reports, citizens (signed-in filers), supporters}, or None if no such card."""
+    with connect() as con:
+        row = con.execute("""SELECT (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports,
+              (SELECT COUNT(DISTINCT citizen_id) FROM complaints WHERE card_id=cards.id) AS citizens,
+              (SELECT COUNT(*) FROM card_supporters WHERE card_id=cards.id) AS supporters FROM cards WHERE id=?""", (card,)).fetchone()
+    return dict(row) if row else None
 
 
 def case_history(card):
