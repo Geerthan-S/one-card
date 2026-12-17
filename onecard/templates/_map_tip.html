@@ -1,0 +1,9 @@
+{#- A hint over the map that fades once the person touches, clicks, zooms or uses the keyboard on it. -#}
+{%- import "_icons.html" as ic -%}
+<p class="map-tip" id="map-tip" aria-hidden="true">{{ ic.icon('zoomin', 22) }}Zoom in and tap an area to see its reports</p>
+<script nonce="{{ request.state.nonce }}">(() => {
+  const box = document.getElementById("map"), tip = document.getElementById("map-tip");
+  if (!box || !tip) return;
+  const hide = () => tip.classList.add("gone");
+  for (const e of ["pointerdown", "wheel", "keydown", "touchstart"]) box.addEventListener(e, hide, {once: true, passive: true});
+})();</script>
