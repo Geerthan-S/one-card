@@ -126,7 +126,7 @@ def test_empty_dashboard(client):
         0,
     )
     r = client.get("/console")
-    assert r.status_code == 200 and "No open cards" in r.text
+    assert r.status_code == 200 and "No open issues" in r.text
 
 
 def test_officer_page_shows_the_numbers_without_a_model_call(client, monkeypatch):
@@ -135,7 +135,7 @@ def test_officer_page_shows_the_numbers_without_a_model_call(client, monkeypatch
     monkeypatch.setattr(embed, "request_vectors", no_model)
     r = client.get("/console")
     assert r.status_code == 200
-    assert "messages became 1 card" in r.text and 'class="num">2<' in r.text
+    assert "messages became 1 issue" in r.text and 'class="num">2<' in r.text
     assert 'aria-label="Today at a glance"' in r.text
 
 
@@ -147,7 +147,7 @@ def test_card_page_explains_the_decision_without_a_model_call(client, monkeypatc
     r = client.get(f"/console/cards/{card}")
     assert r.status_code == 200
     assert "How this was decided" in r.text
-    assert "Joined this card" in r.text and "Started this card" in r.text
+    assert "Joined this issue" in r.text and "Started a new issue" in r.text
     assert "Water" in r.text
 
 

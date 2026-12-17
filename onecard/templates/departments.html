@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block title %}Departments{% endblock %}
-{% block main %}{% if moved is not none and moved is defined %}<p role="status"><strong>Department added. {{ moved }} waiting {{ 'card' if moved == 1 else 'cards' }} moved to it.</strong></p>{% endif %}
+{% block main %}{% if moved is not none and moved is defined %}<p role="status"><strong>Department added. {{ moved }} waiting {{ 'issue' if moved == 1 else 'issues' }} moved to it.</strong></p>{% endif %}
 {% for d in depts %}<p><strong>{{ d.name }}</strong><br>{{ d.text }}</p>{% else %}<p>No departments yet.</p>{% endfor %}
 <h2>Add a department</h2>
 <form method="post" action="/console/departments"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
 <label for="name">Name</label><input id="name" name="name" maxlength="80" required value="{{ name }}">
 <label for="text">Two sentences about what it handles</label><textarea id="text" name="text" rows="3" minlength="20" maxlength="600" required>{{ text }}</textarea>
 <button>Add department</button></form>
-<h2>{{ missing_label }}: {{ waiting|length }} {{ 'card' if waiting|length == 1 else 'cards' }}</h2>
+<h2>{{ missing_label }}: {{ waiting|length }} {{ 'issue' if waiting|length == 1 else 'issues' }}</h2>
 {% for card in waiting %}{% include "_card.html" %}{% endfor %}{% endblock %}

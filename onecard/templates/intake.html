@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Add a grievance from another channel{% endblock %}
-{% block main %}<p class="note">One Card is <strong>not connected</strong> to CPGRAMS, RailMadad or X. Use this page when a grievance reached your office there: copy it in by hand with its reference number. The card will always say where it came from and that an admin copied it in.</p>
+{% block main %}<p class="note">One Card is <strong>not connected</strong> to CPGRAMS, RailMadad or X. Use this page when a grievance reached your office there: copy it in by hand with its reference number. The issue will always say where it came from and that an admin copied it in.</p>
 <form method="post" action="/console/intake"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
 <label for="source">Where it came from</label>
 <select id="source" name="source" required><option value="">Choose</option>{% for key, name in sources.items() %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>

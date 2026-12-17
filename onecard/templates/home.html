@@ -1,18 +1,18 @@
 {% extends "base.html" %}{% block title %}Command centre{% endblock %}{% block wide %} wide{% endblock %}
 {% block main %}<section class="kpis" aria-label="Today at a glance">
-<div class="kpi lead"><span class="num">{{ stats.open_reports }}</span><span class="what">{{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'card' if stats.open_cards == 1 else 'cards' }}</span>
-<small>{% if stats.folded %}{{ stats.folded }} {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded into one card each.{% else %}Reports of the same problem in one area share a card.{% endif %}</small></div>
-<a class="kpi{% if stats.emergencies %} hot{% endif %}" href="/console?urgency=emergency"><span class="num">{{ stats.emergencies }}</span><span class="what">{{ 'needs' if stats.emergencies == 1 else 'need' }} admin check</span><small>Cards with a danger word or rated as an emergency.</small></a>
+<div class="kpi lead"><span class="num">{{ stats.open_reports }}</span><span class="what">{{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'issue' if stats.open_cards == 1 else 'issues' }}</span>
+<small>{% if stats.folded %}{{ stats.folded }} {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area put together as one issue.{% else %}Reports of the same problem in one area are put together as one issue.{% endif %}</small></div>
+<a class="kpi{% if stats.emergencies %} hot{% endif %}" href="/console?urgency=emergency"><span class="num">{{ stats.emergencies }}</span><span class="what">{{ 'needs' if stats.emergencies == 1 else 'need' }} admin check</span><small>Issues with a danger word or rated as an emergency.</small></a>
 <a class="kpi sky" href="/console?department=waiting"><span class="num">{{ stats.routed }}<span class="of"> of {{ stats.open_cards }}</span></span><span class="what">sent to a department</span><small>{% if stats.waiting %}{{ stats.waiting }} {{ 'waits' if stats.waiting == 1 else 'wait' }} for an admin: no department was close enough.{% else %}None waiting for an admin.{% endif %}</small></a>
-<div class="kpi mint"><span class="what">{{ 'Scripts today' if stats.scripts_today else 'Scripts on open cards' }}</span>
+<div class="kpi mint"><span class="what">{{ 'Scripts today' if stats.scripts_today else 'Scripts in open issues' }}</span>
 <p class="chips">{% for s in (stats.scripts_today or stats.scripts_open)[:6] %}<span class="chip">{{ s|script }}</span>{% else %}<span class="muted">None yet</span>{% endfor %}</p>
 <small>How reports are written, not a language check. {{ stats.reports_today }} {{ 'report' if stats.reports_today == 1 else 'reports' }} today.</small></div>
-<div class="kpi mint fixed"><span class="num">{{ stats.fixed_today }}</span><span class="what">fixed today</span><small>Cards an admin marked fixed since midnight, India time.</small></div>
+<div class="kpi mint fixed"><span class="num">{{ stats.fixed_today }}</span><span class="what">fixed today</span><small>Issues an admin marked fixed since midnight, India time.</small></div>
 <a class="kpi sky" href="/ledger"><span class="num">{{ stats.calls_today }}{% if cap is not none %}<span class="of"> of {{ cap }}</span>{% endif %}</span><span class="what">Param 2 calls today</span><small>The only model. Every call is listed.</small></a>
 </section>
 <div class="cc">
 <section class="panel queue" aria-labelledby="queue-title"><h2 id="queue-title">Queue</h2>
-<p class="muted">Cards that need an admin check first, then urgent, then routine; largest first within each.
+<p class="muted">Issues that need an admin check first, then urgent, then routine; largest first within each.
 <strong>{{ counts.emergency }}</strong> {{ 'needs' if counts.emergency == 1 else 'need' }} admin check, <strong>{{ counts.urgent }}</strong> urgent, {{ counts.routine }} routine.</p>
 <form method="get" action="/console" class="filters"><div><label for="urgency">Urgency</label>
 <select id="urgency" name="urgency" data-autosubmit><option value="">All</option>{% for level, label in [('emergency', 'Needs admin check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
@@ -25,18 +25,18 @@
 <div><label for="due">Deadline</label>
 <select id="due" name="due" data-autosubmit><option value="">All</option><option value="overdue"{% if due == 'overdue' %} selected{% endif %}>Overdue</option><option value="escalated"{% if due == 'escalated' %} selected{% endif %}>Escalated</option></select></div>
 <noscript><button>Show</button></noscript></form>
-{% for card in cards %}{% include "_card.html" %}{% else %}<p>No open cards here. <a href="/app/report">Report a problem</a>.</p>{% endfor %}
-{% if total > cards|length %}<p class="muted">Showing the first {{ cards|length }} of {{ total }} cards.</p>{% endif %}</section>
+{% for card in cards %}{% include "_card.html" %}{% else %}<p>No open issues here. <a href="/app/report">Report a problem</a>.</p>{% endfor %}
+{% if total > cards|length %}<p class="muted">Showing the first {{ cards|length }} of {{ total }} issues.</p>{% endif %}</section>
 <aside class="side">
 {% for a in alerts %}<section class="panel alert" aria-label="Early warning"><strong>Early warning: {{ a.reports }} reports in one day</strong>, {{ 'usually ' ~ a.usual ~ ' a day' if a.usual else 'none in the week before' }}.
 <p>{% for area, n in a.areas %}<span class="chip">{{ area }}: {{ n }}</span>{% endfor %}{% for script, n in a.scripts %}<span class="chip">{{ script|script }}: {{ n }}</span>{% endfor %}</p>
 <blockquote dir="auto">{{ a.text }}</blockquote>
-{% for id in a.cards %}<a href="/console/cards/{{ id }}">Card {{ id }}</a> {% endfor %}{% if a.cards %}· <a href="/console/map?card={{ a.cards[0] }}">See it on the map</a>{% endif %}</section>{% endfor %}
+{% if a.cards %}<a href="/console/cards/{{ a.cards[0] }}">Open this issue</a> · <a href="/console/map?card={{ a.cards[0] }}">See it on the map</a>{% endif %}</section>{% endfor %}
 {% if flags %}<section class="panel" aria-labelledby="flags-title"><h2 id="flags-title">Citizen flags ({{ flags|length }})</h2>
 <p><small>Citizens say something is wrong with their report. You decide what to change.</small></p><ul class="tight">
 {% for f in flags[:10] %}<li><a href="/console/cards/{{ f.card }}">{{ f.area }} · {{ f.department or missing_label }}</a>: {{ f.reason_text }}{% if f.note %}: “<span dir="auto">{{ f.note }}</span>”{% endif %}</li>{% endfor %}</ul>
 {% if flags|length > 10 %}<p><small>Showing the newest 10.</small></p>{% endif %}</section>{% endif %}
-{% if missing and chosen != 'waiting' %}<p class="note"><a href="/console?department=waiting">{{ missing_label }}: {{ missing }} {{ 'card fits' if missing == 1 else 'cards fit' }} no department yet</a></p>{% endif %}
+{% if missing and chosen != 'waiting' %}<p class="note"><a href="/console?department=waiting">{{ missing_label }}: {{ missing }} {{ 'issue fits' if missing == 1 else 'issues fit' }} no department yet</a></p>{% endif %}
 <section class="panel"><h2>Where it is worst</h2><p>The heat map shows open reports by ward, with real counts when you tap an area.</p><p><a class="button" href="/console/map">Open the map</a></p></section>
 {% include "_speed.html" %}
 </aside>

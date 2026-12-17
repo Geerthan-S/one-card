@@ -56,10 +56,18 @@ for (const w of shown) {
     if (listPlaces) box.append(Object.assign(document.createElement("a"), {href: `/console/past?place=${encodeURIComponent(w.name)}`, textContent: "Read them"}), " ");
   }
   if (rising.has(w.name)) line("Early warning in this area");
-  for (const id of w.cards.slice(0, 5)) {
-    box.append(Object.assign(document.createElement("a"), {href: `/cards/${id}`, textContent: `Card ${id}`}), " ");
+  if (w.issues.length) {
+    const list = document.createElement("ul");
+    list.style.cssText = "margin: .4rem 0; padding-left: 1.1rem";
+    for (const i of w.issues) {
+      const item = document.createElement("li"), link = Object.assign(document.createElement("a"), {href: `/console/cards/${i.id}`, textContent: i.text, dir: "auto"});
+      item.append(i.department ? `${i.department}: ` : "", link, i.reports > 1 ? ` (${i.reports} complaints)` : "");
+      list.append(item);
+    }
+    box.append(list);
   }
-  if (w.cards.length > 5) line(`and ${w.cards.length - 5} more ${w.cards.length - 5 === 1 ? "card" : "cards"} in this area`);
+  const more = w.cards.length - w.issues.length;
+  if (more > 0) line(`and ${more} more ${more === 1 ? "issue" : "issues"} in this area`);
   const ring = rising.has(w.name);
   L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
     .bindPopup(box).addTo(map);

@@ -748,7 +748,7 @@ def heat_map(department="", urgency_level=""):
     for cards with none) and urgency ("unrated" for cards not rated yet).
 
     Returns {"wards": [...], "groups": [...], "total": n, "unmapped": n}. A ward is {"name", "at", "reports",
-    "emergencies", "cards"}; a group adds "id", "label", "department", "urgency", "reports" and its "wards". Reports in an
+    "emergencies", "cards", "issues" (the first five, in words)}; a group adds "id", "label", "department", "urgency", "reports" and its "wards". Reports in an
     area with no map location are counted in "unmapped", never placed.
     """
     found = cards("closed IS NULL")
@@ -762,12 +762,15 @@ def heat_map(department="", urgency_level=""):
 
     def wards_of(group_cards):
         wards = {}
-        for c in group_cards:
+        for c in most_pressing_first(group_cards):
             if c["area"] in AREAS:
-                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": []})
+                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": [], "issues": []})
                 w["reports"] += len(c["reports"])
                 w["emergencies"] += sum(r["urgency"] == "emergency" for r in c["reports"])
                 w["cards"].append(c["id"])
+                if len(w["issues"]) < 5:  # the map names these in words
+                    w["issues"].append({"id": c["id"], "department": c["department"], "text": " ".join(c["reports"][0]["text"].split())[:90],
+                                        "reports": len(c["reports"])})
         for w in wards.values():
             w["heat"] = w["reports"] + (EMERGENCY_HEAT - 1) * w["emergencies"]
         return sorted(wards.values(), key=lambda w: (-w["reports"], w["name"]))

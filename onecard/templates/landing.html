@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% import "_brand.html" as brand %}{% block title %}Welcome{% endblock %}
-{% block main %}<p>Report a civic problem in your own language. One Card puts every report of the same problem on one card, so it is handled once.</p>
+{% block main %}<p>Report a civic problem in your own language. One Card puts every report of the same problem together as one issue, so it is handled once.</p>
 <div class="doors">
 <a class="door" href="/app/report"><strong>Citizen app</strong><span>Report a problem, add your voice, track your complaints. Just your name and number.</span></a>
-<a class="door" href="/console"><strong>Admin console</strong><span>For municipal admins: cards, map, departments. One-click login while judges test.</span></a>
+<a class="door" href="/console"><strong>Admin console</strong><span>For municipal admins: issues, map, departments. One-click login while judges test.</span></a>
 <a class="door" href="/demo/"><strong><span class="door-icons">{{ brand.x(22) }}{{ brand.threads(22) }}</span>Integration in X &amp; Threads</strong><span>Tag @civichelp in a post on X or Threads (simulated here) and watch the guardrail and Param 2 handle it, step by step.</span></a>
 </div>
 <p><a href="/evaluation">How we tested Param 2, and how often it is right</a> · <a href="/app/map">Complaints across Bengaluru on the map</a></p>

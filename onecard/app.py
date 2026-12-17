@@ -274,7 +274,7 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
     return page(request, "map.html", {"heat": heat, "past": india_data.past_total(shown), "chosen": chosen, "shown": shown, "rising": rising, "names": names,
                                       "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                       "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
-                                      "asked": group if card is None else card, "asked_card": card is not None})
+                                      "asked": group if card is None else card})
 
 
 @app.get("/console/past")
@@ -302,7 +302,7 @@ def report_photo(report_id: Id):
 def card(request: Request, card_id: Id):
     found = core.cards("cards.id=?", (card_id,))
     if not found:
-        raise HTTPException(404, "No such card")
+        raise HTTPException(404, "No such issue")
     with db.connect() as con:
         depts = core.departments(con)
     maybe = [] if found[0]["closed"] else core.maybe_same(card_id, found[0]["area"])
@@ -320,7 +320,7 @@ def case_event(request: Request, card_id: Id, kind: Annotated[str, Form(max_leng
         raise HTTPException(422, "Please write something first")
     record = core.assign if kind == "assign" else lambda card, officer, text: core.add_event(card, officer, kind, text)
     if not record(card_id, request.state.officer, text.strip()):
-        raise HTTPException(404, "No such card")
+        raise HTTPException(404, "No such issue")
     return RedirectResponse(f"/console/cards/{card_id}#history", 303)
 
 
@@ -329,7 +329,7 @@ def work_status(request: Request, card_id: Id, status: Annotated[str, Form(max_l
     if status not in core.WORK_STATUSES:
         raise HTTPException(422, "Please choose a status")
     if not core.set_status(card_id, request.state.officer, status):
-        raise HTTPException(409, "This card is fixed or gone. Open it again first.")
+        raise HTTPException(409, "This issue is fixed or gone. Open it again first.")
     return RedirectResponse(f"/console/cards/{card_id}#history", 303)
 
 
@@ -342,7 +342,7 @@ def due_date(request: Request, card_id: Id, due: Annotated[str, Form(max_length=
         except ValueError:
             raise HTTPException(422, "Please choose a date")
     if not core.set_due(card_id, request.state.officer, due or None):
-        raise HTTPException(404, "No such card")
+        raise HTTPException(404, "No such issue")
     return RedirectResponse(f"/console/cards/{card_id}#history", 303)
 
 
@@ -351,7 +351,7 @@ def escalate(request: Request, card_id: Id, text: Annotated[str, Form(max_length
     if not text.strip():
         raise HTTPException(422, "Please say why")
     if not core.escalate(card_id, request.state.officer, text.strip()):
-        raise HTTPException(409, "This card is fixed, gone or already escalated.")
+        raise HTTPException(409, "This issue is fixed, gone or already escalated.")
     return RedirectResponse(f"/console/cards/{card_id}#history", 303)
 
 
@@ -394,7 +394,7 @@ def intake(request: Request, source: Annotated[str, Form(max_length=20)], source
 @app.post("/console/cards/{card_id}/join")
 def join(card_id: Id, other: Annotated[int, Form(le=MAX_ID)]):
     if not core.join_cards(card_id, other):
-        raise HTTPException(409, "These cards cannot be joined. One may have changed, so go back and reload.")
+        raise HTTPException(409, "These issues cannot be joined. One may have changed, so go back and reload.")
     return RedirectResponse(f"/console/cards/{card_id}", 303)
 
 

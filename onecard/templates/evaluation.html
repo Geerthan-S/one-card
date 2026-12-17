@@ -28,7 +28,7 @@
 <li><strong>Collect complaints with known answers.</strong> {{ routing.dev + routing.test }} real Bengaluru complaints, each with the type the city recorded, and more that none of our five departments handles.</li>
 <li><strong>Split them in two.</strong> {{ routing.dev }} to tune on and {{ routing.test }} to score on. Limits were chosen on the first half; the scores here are from the second.</li>
 <li><strong>Turn each text into a Param 2 vector.</strong> Texts close in meaning get close vectors, whatever the language or script.</li>
-<li><strong>Choose the limits.</strong> A complaint goes to its closest department at {{ fit }} or more. Two reports share a card at {{ rules[rule].same }} or more. For cards we preferred a strict limit: a wrong join hides a problem, while a missed one is still shown to the admin as a possible match.</li>
+<li><strong>Choose the limits.</strong> A complaint goes to its closest department at {{ fit }} or more. Two reports count as the same issue at {{ rules[rule].same }} or more. For grouping we preferred a strict limit: a wrong join hides a problem, while a missed one is still shown to the admin as a possible match.</li>
 <li><strong>Compare with no AI.</strong> The same complaints, sorted by shared words only.</li>
 <li><strong>Try to break it.</strong> Very different wordings, many similar problems in one area, complaints no department handles, and {{ tested }} Indian languages.</li>
 </ol>
@@ -45,8 +45,8 @@
 {% if urg %}<tr><td>Does it rate urgency correctly?</td><td>{{ urg.of }} generated reports</td><td><strong>{{ pc(urg.accuracy) }}</strong></td></tr>{% endif %}</table></div>
 
 {% if scored %}<h2>Languages</h2>
-<p>Given a sentence in one language, is its closest match its own translation? General sentences translated by people, not complaints. "Would share a card" is stricter: the pair also has to pass the app's joining limit.</p>
-<div class="scroll"><table><tr><th>Language</th><th>Finds its translation</th><th>Would share a card</th><th>Sentences</th></tr>
+<p>Given a sentence in one language, is its closest match its own translation? General sentences translated by people, not complaints. "Would count as one issue" is stricter: the pair also has to pass the app's joining limit.</p>
+<div class="scroll"><table><tr><th>Language</th><th>Finds its translation</th><th>Would count as one issue</th><th>Sentences</th></tr>
 {% for code, s in scored.items()|sort(attribute='1.twin_above_limit', reverse=true) if code != 'en' %}<tr><td>{{ s.language }}</td><td><strong>{{ pc(s.score) }}</strong></td><td>{{ pc(s.twin_above_limit) }}</td><td>{{ s.sentences }}</td></tr>
 {% endfor %}</table></div>{% endif %}
 
@@ -54,7 +54,7 @@
 <ul>
 <li><strong>Very different wordings:</strong> only {{ pc(grouping.loose_test.recall) }} of matching reports join by themselves. The admin sees the others as possible matches.</li>
 {% if urg %}<li><strong>Urgency:</strong> {{ urg.right }} of {{ urg.of }} right, against {{ pc(urgent.test_always_routine_baseline) }} for calling everything routine. It caught {{ urg.by_true_level.emergency }} emergencies but only {{ urg.by_true_level.urgent }} urgent reports, so a person checks.</li>{% endif %}
-<li><strong>Some languages:</strong> {% for code, s in scored.items()|sort(attribute='1.twin_above_limit') if s.twin_above_limit < 0.8 %}{{ s.language }} ({{ pc(s.twin_above_limit) }}){{ ', ' if not loop.last }}{% endfor %} often fall below the joining limit and may start separate cards.</li>
+<li><strong>Some languages:</strong> {% for code, s in scored.items()|sort(attribute='1.twin_above_limit') if s.twin_above_limit < 0.8 %}{{ s.language }} ({{ pc(s.twin_above_limit) }}){{ ', ' if not loop.last }}{% endfor %} often fall below the joining limit and may start separate issues.</li>
 </ul>
 
 <h2>What these scores do not prove</h2>

@@ -77,7 +77,7 @@
       return {
         cls: "accepted",
         head: p.department ? `✓ Accepted: sent to the ${p.department} department` : "✓ Accepted: an admin will pick the department",
-        sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open card with similar reports in ${p.area}` : `Started a new card for ${p.area}`}. Urgency: ${urgency}.`,
+        sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open issue with similar reports in ${p.area}` : `Started a new issue for ${p.area}`}. Urgency: ${urgency}.`,
       };
     }
     if (v === "accepted_offline") return { cls: "held", head: "Passed the checks, but not filed yet", sub: "Param 2 is offline right now, so the post could not be read. Nothing was saved as a complaint." };

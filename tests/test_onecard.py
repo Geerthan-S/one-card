@@ -103,7 +103,7 @@ def test_pages(client, monkeypatch):
     assert r.status_code == 200 and "<script>water" not in r.text
     assert client.post("/app/report", data={"text": "no water", "area": "Nowhere"}).status_code == 422
     water = {"name": "Water", "text": "Handles water supply and pipe leaks."}
-    assert "1 waiting card moved" in client.post("/console/departments", data=water).text
+    assert "1 waiting issue moved" in client.post("/console/departments", data=water).text
     assert client.post("/console/departments", data=water).status_code == 422
     for path in ("/", "/report", "/console/departments", "/ledger"):
         assert client.get(path).status_code == 200

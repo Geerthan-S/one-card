@@ -41,7 +41,7 @@ def on_map(wards):
     """The live map's areas with the past reports added. An area in both becomes one point, its live count kept apart."""
     merged = {w["name"]: {**w} for w in wards}
     for p in points():
-        w = merged.setdefault(p["name"], {"name": p["name"], "at": p["at"], "reports": 0, "emergencies": 0, "cards": [], "heat": 0})
+        w = merged.setdefault(p["name"], {"name": p["name"], "at": p["at"], "reports": 0, "emergencies": 0, "cards": [], "issues": [], "heat": 0})
         w["past"] = {k: p[k] for k in ("real", "problems", "waiting", "kinds")}
         w["heat"] += p["real"]
     return list(merged.values())
