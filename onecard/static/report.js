@@ -30,9 +30,9 @@
     mapBox.hidden = false;
     if (!map) {
       map = L.map(mapBox).setView([lat, lng], 16);
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}",
-        { key: encodeURIComponent(mapBox.dataset.carto), subdomains: "abcd", maxZoom: 19,
-          attribution: "&copy; OpenStreetMap contributors &copy; CARTO" }).addTo(map);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
+          attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
       const icon = L.divIcon({ className: "pin", html: "<span></span>", iconSize: [30, 30], iconAnchor: [15, 30] });
       pin = L.marker([lat, lng], { icon, draggable: true, keyboard: true, title: "Drag to the exact spot" }).addTo(map);
       pin.on("dragend", () => {  // a moved pin is the citizen's own correction: no GPS accuracy any more
