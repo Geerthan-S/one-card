@@ -97,9 +97,11 @@
       const data = await r.json();
       if (r.ok && data.match) {
         const m = data.match;
+        const others = m.supporters - m.backed;
         $("match-text").textContent = `${m.reports} ${m.reports === 1 ? "report" : "reports"} in ${m.area}` +
-          (m.supporters ? `, and ${m.supporters} more ${m.supporters === 1 ? "person" : "people"} added their voice` : "") +
-          `. Status: ${m.status}. ${m.department ? "Sent to " + m.department : "An admin will check this"}.`;
+          (others ? `, and ${others} more ${others === 1 ? "person" : "people"} added their voice` : "") +
+          `. Status: ${m.status}. ${m.department ? "Sent to " + m.department : "An admin will check this"}.` +
+          (m.backed ? " You have already added your voice to it." : "");
         $("match-card").value = m.id;
         $("match").hidden = false;
         $("match").focus();

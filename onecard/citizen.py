@@ -194,7 +194,7 @@ async def check(request: Request):
     if guard.too_many(request, "report", 30):
         return refused("Too many reports from this connection. Please wait 10 minutes.", 429)
     try:
-        return {"match": core.already_reported(text, area)}
+        return {"match": core.already_reported(text, area, request.state.citizen["id"])}
     except ModelUnavailable as e:
         return refused(str(e), 503)
 

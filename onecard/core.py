@@ -259,7 +259,7 @@ def add_complaint(text, area):
     return file_complaint(text, area)[0]
 
 
-def already_reported(text, area):
+def already_reported(text, area, citizen=None):
     """The open card in this area that the grouping rule would join this text to, or None. Before the citizen sends it.
 
     One Param 2 call for new text (the same texts filing sends, so filing it afterwards reuses the saved vectors).
@@ -274,8 +274,9 @@ def already_reported(text, area):
             return None
         row = con.execute("""SELECT cards.id, cards.area, cards.status, departments.name AS department,
               (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports,
-              (SELECT COUNT(*) FROM card_supporters WHERE card_id=cards.id) AS supporters
-            FROM cards LEFT JOIN departments ON departments.id=department_id WHERE cards.id=?""", (card,)).fetchone()
+              (SELECT COUNT(*) FROM card_supporters WHERE card_id=cards.id) AS supporters,
+              (SELECT COUNT(*) FROM card_supporters WHERE card_id=cards.id AND citizen_id=?) AS backed
+            FROM cards LEFT JOIN departments ON departments.id=department_id WHERE cards.id=?""", (citizen, card)).fetchone()
     return dict(row)
 
 

@@ -7,7 +7,7 @@
 {% if report.owner %}<p><small>Keep this number. Anyone you give it to sees only the status.</small></p>{% endif %}
 </section>
 <h2>What has happened</h2>
-<ol class="timeline">{% for t in report.timeline %}<li><strong>{{ t.label }}</strong>{% if t.text %}: <span dir="auto">{{ t.text }}</span>{% endif %}<br><small>{{ t.at }} (India time)</small></li>{% endfor %}</ol>
+<ol class="timeline">{% for t in report.timeline %}<li><strong>{{ t.label }}</strong>{% if t.text %}: <span dir="auto">{{ t.text }}</span>{% endif %}<br><small>{{ t.at }}</small></li>{% endfor %}</ol>
 {% if report.owner %}
 {% if report.can_reopen %}<form method="post" action="/app/c/{{ report.number }}/reopen" class="card"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
 <p>Not really fixed? You can reopen it once, within 7 days of it being resolved.</p><button>Reopen</button></form>{% endif %}

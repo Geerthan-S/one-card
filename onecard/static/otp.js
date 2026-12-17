@@ -26,6 +26,13 @@ const MESSAGES = {
 };
 
 function say(text) { $("otp-error").textContent = text || ""; }
+// Our server's messages are shown as they are; Firebase's own are put in plain words.
+function explain(e) {
+  if (MESSAGES[e.code]) return MESSAGES[e.code];
+  if (String(e.code || "").startsWith("auth/api-key") || e.code === "auth/invalid-app-credential")
+    return "Sign-in is not set up correctly on this server. Please tell the municipal office.";
+  return e.code ? "We could not send or check the code. Please try again." : e.message;
+}
 function busy(button, on) { button.disabled = on; button.setAttribute("aria-busy", on ? "true" : "false"); }
 
 async function post(url, body) {
@@ -79,7 +86,7 @@ async function send(button) {
     $("code").focus();
     countdown();
   } catch (e) {
-    say(MESSAGES[e.code] || e.message);
+    say(explain(e));
   } finally {
     busy(button, false);
   }
@@ -108,7 +115,7 @@ $("step-code").addEventListener("submit", async (e) => {
     await auth.signOut();
     location.assign(done.next);
   } catch (err) {
-    say(MESSAGES[err.code] || err.message);
+    say(explain(err));
     busy(button, false);
   }
 });

@@ -106,7 +106,7 @@ def test_already_reported_shows_counts_but_no_words(citizen):
     send(citizen, "no water since Monday, my neighbour Ravi is ill")
     r = citizen.post("/app/report/check", json={"text": "water not coming", "area": "Domlur"})
     match = r.json()["match"]
-    assert match["reports"] == 1 and match["status"] == "New" and "Ravi" not in r.text
+    assert match["reports"] == 1 and match["status"] == "New" and match["backed"] == 0 and "Ravi" not in r.text
     assert citizen.post("/app/report/check", json={"text": "water not coming", "area": "Koramangala"}).json() == {"match": None}
     assert citizen.post("/app/report/check", json={"text": "x", "area": "Domlur"}).status_code == 422
 
