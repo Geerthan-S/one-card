@@ -37,7 +37,11 @@ Counted from the files in this repo and the scripts that pick the rows. Bold row
 
 The I Change My City complaints come from [data.opencity.in](https://data.opencity.in/dataset/i-change-my-city-data), and are reported as CC BY-SA 2.0; the team has not confirmed this licence on the dataset page.
 
-**Total: 3,143 real texts and 686 generated texts used.** The real ones are 1,903 different Bengaluru complaints and 1,240 translated FLORES-200 sentences, which are not complaints. A text used twice is counted once. Department descriptions are not counted.
+**Total: 3,143 real texts and 686 generated texts used.** The real ones are 1,903 different real I Change My City Bengaluru complaints and 1,240 translated FLORES-200 sentences, which are not complaints. A text used twice is counted once. Department descriptions are not counted.
+
+**Collected: 34,834 real public complaints, counted before duplicates were removed.** I Change My City 15,253, railway transit 8,473, railway complaints 4,328, IIIT-D 3,610, killer roads 3,170. The `citizen_nlu` set is left out because its licence is non-commercial. Embedding the rest with Param 2 is the next step.
+
+The live site shows about 500 real Bengaluru complaints.
 
 ## What One Card and Param 2 can do
 
