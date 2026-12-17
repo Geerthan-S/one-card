@@ -91,10 +91,26 @@ def feed(limit=FEED_SIZE):
             for r in rows]
 
 
+EXAMPLE_ACCEPTED = ("Thank you. Your complaint is registered and sent to the right department. "
+                    "Tracking number: you get a real one when you send this post.")
+
+
+def examples():
+    """Shown while the feed is empty: one sample per outcome with the reply it would get. Not stored, not filed."""
+    out = []
+    for s in (x for x in SAMPLES if x["id"] in ("english", "vague", "spam")):
+        result = guardrail.check(s["text"])
+        failed = result.first_failed()
+        reply = (EXAMPLE_ACCEPTED if s["lane"] == "accepted" else held_reply(result) if s["lane"] == "held"
+                 else REPLY_BLOCKED.format(reason=failed.detail[0].lower() + failed.detail[1:]))
+        out.append({"handle": "example", "text": s["text"], "lane": s["lane"], "reply": reply})
+    return out
+
+
 @router.get("/demo")
 @router.get("/demo/")
 def demo_page(request: Request):
-    return page(request, "demo.html", {"request": request, "feed": feed(), "samples": SAMPLES, "max_post": guardrail.MAX_POST,
+    return page(request, "demo.html", {"request": request, "feed": feed(), "examples": examples(), "samples": SAMPLES, "max_post": guardrail.MAX_POST,
                                        "handle": guardrail.HANDLE})
 
 

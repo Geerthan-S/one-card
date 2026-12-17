@@ -60,7 +60,12 @@
       <p dir="auto">{{ p.text }}</p>
       {% if p.reply %}<div class="reply"><div class="post-head"><span class="avatar us" aria-hidden="true">C</span><strong>@civichelp</strong><small>automatic response</small></div><p>{{ p.reply }}</p></div>
       {% elif p.not_picked_up %}<p class="small muted">{{ p.not_picked_up }}</p>{% endif %}
-    </li>{% else %}<li class="empty muted">No posts yet. Write one above or pick a sample.</li>{% endfor %}
+    </li>{% else %}<li class="empty muted">No posts yet. Here is what each outcome looks like. Write one above or pick a sample to try it.</li>
+    {% for p in examples %}<li class="post example lane-{{ p.lane }}">
+      <div class="post-head"><span class="avatar" aria-hidden="true">E</span><strong>@{{ p.handle }}</strong><small class="tag">example</small></div>
+      <p dir="auto">{{ p.text }}</p>
+      <div class="reply"><div class="post-head"><span class="avatar us" aria-hidden="true">C</span><strong>@civichelp</strong><small>automatic response</small></div><p>{{ p.reply }}</p></div>
+    </li>{% endfor %}{% endfor %}
   </ol>
 </section>
 </div>

@@ -131,6 +131,11 @@ def test_page_is_public_and_makes_no_model_call(client, monkeypatch):
     assert client.get("/demo/feed").json() == {"feed": []}
 
 
+def test_empty_feed_shows_one_example_per_outcome(client):
+    page = client.get("/demo/").text
+    assert page.count('class="post example') == 3 and "lane-accepted" in page and "lane-held" in page and "lane-blocked" in page
+
+
 # T5 to T7: posting
 
 def test_blocked_post_is_not_filed_and_makes_no_call(client):
