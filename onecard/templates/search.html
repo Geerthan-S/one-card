@@ -6,7 +6,7 @@
 <div style="display:flex;gap:1rem;flex-wrap:wrap">
 <div style="flex:1;min-width:12rem"><label for="department">Department</label>
 <select id="department" name="department"><option value="">All</option><option value="waiting"{% if department == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == department %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-<div style="flex:1;min-width:12rem"><label for="area">Area</label>
+<div style="flex:1;min-width:12rem"><label for="area">Area (Bengaluru ward)</label>
 <select id="area" name="area"><option value="">All</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
 </div>
 <button>Search</button></form>
@@ -22,9 +22,9 @@
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
 
 {% if archive_size %}<h2>Past complaints</h2>
-<p><small>{{ '{:,}'.format(archive_size) }} real public complaints, read by Param 2 and kept apart from the queue: they are not open cases and are not counted elsewhere. Bengaluru ones are from I Change My City (2019 to 2022) and have an area. The others are road and city tweets from elsewhere in India.</small></p>
+<p><small>{{ '{:,}'.format(archive_size) }} real public complaints about Bengaluru, read by Param 2 and kept apart from the queue: they are not open cases and are not counted elsewhere. They are from I Change My City (2019 to 2022).</small></p>
 {% if results is not none %}{% if archive %}<div class="scroll"><table><tr><th>Past complaint</th><th>Area</th><th>Closest department</th><th>Match</th></tr>
-{% for r in archive %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.area or 'Not given' }}</td><td>{{ r.department or missing_label }}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
+{% for r in archive %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.area if r.area in areas else 'Bengaluru, ward not given' }}</td><td>{{ r.department or missing_label }}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
 {% else %}<p>No past complaints match these filters.</p>{% endif %}{% else %}<p>Ask a question above to search them.</p>{% endif %}{% endif %}
 
 <h2>Meaning map</h2>

@@ -220,3 +220,14 @@ def test_report_text_cannot_break_out_of_the_map_script(client):
     core.add_complaint("</script><script>alert(1)</script> garbage", "Domlur")
     r = client.get("/console/search")
     assert "<script>alert(1)" not in r.text
+
+
+def test_every_area_on_the_page_is_in_bengaluru(client, monkeypatch):  # noqa: F811
+    import re
+    row = {"source": "i_change_my_city", "department": "", "text": "street dogs", "script": "Latin", "score": .9}
+    monkeypatch.setattr(core, "archive_size", lambda: 2)
+    monkeypatch.setattr(core, "archive_search", lambda *_: [{**row, "area": "NULL"}, {**row, "area": "Other"}])
+    page = client.post("/console/search", data={"question": "dogs"}).text
+    listed = re.findall(r"<option[^>]*>([^<]+)", page.split('id="area"')[1].split("</select>")[0])
+    assert listed == ["All", *sorted(core.WARDS)]
+    assert page.count("Bengaluru, ward not given") == 2 and "<td>NULL" not in page and "<td>Other" not in page

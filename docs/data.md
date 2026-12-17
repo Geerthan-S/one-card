@@ -31,7 +31,7 @@ The I Change My City complaints come from [data.opencity.in](https://data.openci
 
 The live site shows about 500 real Bengaluru complaints.
 
-**Past complaints archive.** `scripts/load_archive.py` reads with Param 2: every I Change My City complaint (15,201 after duplicates were removed), then road and IIIT-D tweets that are not marked as non-complaints, do not mention rail, and are at least as close to a city department as the app requires to route a report. That gives 15,584: 15,201 from I Change My City, 336 road tweets and 47 IIIT-D. The archive is searched on the Ask page only; it is not queued, grouped or mapped. The search runs inside Postgres (pgvector), so only the closest rows leave the database.
+**Past complaints archive.** `scripts/load_archive.py` reads with Param 2: every I Change My City complaint (15,201 after duplicates were removed), then road and IIIT-D tweets that are not marked as non-complaints, do not mention rail, and are at least as close to a city department as the app requires to route a report. That gives 15,584: 15,201 from I Change My City, 336 road tweets and 47 IIIT-D. The archive is searched on the Ask page only, which shows just the 15,201 Bengaluru ones; it is not queued, grouped or mapped. The search runs inside Postgres (pgvector), so only the closest rows leave the database.
 
 
 ## Data
