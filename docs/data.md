@@ -53,7 +53,7 @@ The live site shows about 500 real Bengaluru complaints.
 | Pullanikkat et al. 2024, [Indian transport grievance tweets (SNAM)](https://github.com/sohampoddar26/indian-transport-snam) | GPL-3.0, share-alike; copy in `data/real/snam_transport/LICENSE` |
 | NeuralSpace, [citizen_nlu](https://huggingface.co/datasets/neuralspace/citizen_nlu) | CC BY-NC-SA 4.0, non-commercial |
 
-Map: [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause, in `onecard/static/leaflet`) and OpenStreetMap tiles. City positions in `onecard/cities.csv` are approximate city centres, with district names from the Local Government Directory. Ward positions in `onecard/areas.json` are the middle of the I Change My City complaints in each ward.
+Map: [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause, in `onecard/static/leaflet`) and CARTO's light basemap, drawn from OpenStreetMap data. City positions in `onecard/cities.csv` are approximate city centres, with district names from the Local Government Directory. Ward positions in `onecard/areas.json` are the middle of the I Change My City complaints in each ward.
 
 
 ## How it was made

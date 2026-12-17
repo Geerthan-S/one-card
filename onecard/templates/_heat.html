@@ -3,7 +3,7 @@
 const listPlaces = {{ (request.state.officer is not none and request.url.path.startswith('/console'))|tojson }};
 const shown = {{ shown|tojson }}, rising = new Set({{ rising|tojson }}), groupName = {{ (chosen.label if chosen is defined and chosen else "")|tojson }};
 const map = L.map("map").setView([12.97, 77.59], 11);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"}).addTo(map);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}", {key: encodeURIComponent({{ carto_key|tojson }}), referrerPolicy: "strict-origin-when-cross-origin", subdomains: "abcd", maxZoom: 19, attribution: "&copy; OpenStreetMap contributors &copy; CARTO"}).addTo(map);
 
 // A small heat layer: soft blobs drawn in grey, then coloured blue to yellow to red by how much heat piles up.
 const HeatLayer = L.Layer.extend({
@@ -50,11 +50,10 @@ for (const w of shown) {
   if (w.reports || !w.past) line(`${w.emergencies} marked for admin check`);
   if (w.past) {
     if (w.past.real) line(`${w.past.real} past ${w.past.real === 1 ? "complaint" : "complaints"} from public data`);
-    if (w.past.generated) line(`${w.past.generated}: {{ generated_label }}`);
     line(w.past.kinds.join(", "));
     if (w.past.problems) line(`${w.past.problems} separate ${w.past.problems === 1 ? "problem" : "problems"} after grouping`);
     if (w.past.waiting) line(`${w.past.waiting} {{ not_grouped }}`);
-    if (listPlaces) box.append(Object.assign(document.createElement("a"), {href: `/console/india?place=${encodeURIComponent(w.name)}`, textContent: "Read them"}), " ");
+    if (listPlaces) box.append(Object.assign(document.createElement("a"), {href: `/console/past?place=${encodeURIComponent(w.name)}`, textContent: "Read them"}), " ");
   }
   if (rising.has(w.name)) line("Early warning in this area");
   for (const id of w.cards.slice(0, 5)) {

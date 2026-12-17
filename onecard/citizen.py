@@ -104,9 +104,11 @@ def logout(request: Request):
 
 
 @router.get("/app/map")
-def india_map(request: Request):
-    """Public: counts per place across India, nobody's words. No model call."""
-    return view(request, "app/map.html", {"shown": india.on_map([]), "india": india.summary(), "rising": []})
+def complaint_map(request: Request):
+    """Public: counts per Bengaluru area, nobody's words. No model call."""
+    shown = india.on_map([])
+    return view(request, "app/map.html", {"shown": shown, "past": india.past_total(shown), "rising": [],
+                                        "carto_key": os.environ.get("CARTO_API_KEY", "").strip()})
 
 
 @router.get("/app/privacy")
@@ -119,6 +121,7 @@ def privacy(request: Request):
 
 def report_page(request, status=200, **context):
     return view(request, "app/report.html", {"areas": sorted(core.AREAS), "centres": core.AREAS, "length": REPORT_LENGTH,
+                                             "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                              **context}, status)
 
 

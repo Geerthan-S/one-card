@@ -127,7 +127,7 @@
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/india', 'All India') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}
+  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}
   {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}{{ link('/demo/', 'Live demo') }}
   {{ link('/evaluation', 'Evaluation') }}{{ link('/results', 'All test results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}

@@ -1,4 +1,4 @@
-"""The all-India map: placing, generated rows, grouping, the loader run twice, and what each page shows. No model call."""
+"""Past public complaints: placing, generated rows, grouping, the loader run twice, and pages showing Bengaluru only. No model call."""
 import numpy as np
 import pytest
 
@@ -30,9 +30,8 @@ def test_only_one_named_city_gives_a_place():
     assert load_india.city_of("sab chala gaya", patterns) is None
 
 
-def test_every_state_has_a_city_and_people_can_report_there():
-    assert len({c["state"] for c in core.CITIES}) == 36
-    assert "Patna, Bihar" in core.AREAS and "Domlur" in core.AREAS
+def test_reports_are_for_bengaluru_wards_only():
+    assert "Domlur" in core.AREAS and "Patna, Bihar" not in core.AREAS
 
 
 def test_generated_rows_fill_only_what_real_rows_leave_open():
@@ -64,23 +63,29 @@ def test_loading_twice_adds_nothing(loaded):
     with db.connect() as con:
         n, calls = (con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("india_reports", "model_calls"))
     assert load() == (0, 0) and n > 100 and calls == 1
-    patna = next(p for p in india.points() if p["name"] == "Patna, Bihar")
-    assert patna["real"] == 2 and patna["problems"] == 1 and patna["waiting"] == patna["generated"] == 1
-    assert india.summary()["unplaced"] == 1
+    domlur = next(p for p in india.points() if p["name"] == "Domlur")
+    assert domlur["real"] == domlur["problems"] == 1 and domlur["waiting"] == 0
 
 
-def test_citizens_see_counts_and_the_label_but_no_words(loaded):
+def test_the_public_map_shows_bengaluru_counts_only(loaded):
     page = loaded.get("/app/map").text
-    assert "Patna, Bihar" in page and india.GENERATED_LABEL in page and india.NOT_GROUPED in page
-    assert "Big potholes" not in page
+    assert '"Domlur"' in page and "Patna" not in page and "All India" not in page and india.GENERATED_LABEL not in page
+    assert "Dug road" not in page  # counts only, nobody's words
 
 
-def test_console_map_and_list_are_for_officers(loaded):
-    assert loaded.get("/console/india").status_code == 303
+def test_console_map_and_past_list_are_bengaluru_only_and_for_officers(loaded):
+    assert loaded.get("/console/past?place=Domlur").status_code == 303
     sign_in_officer(loaded)
     page = loaded.get("/console/map").text
-    assert "Leh, Ladakh" in page and india.GENERATED_LABEL in page
-    assert "Leh, Ladakh" not in loaded.get("/console/map?urgency=urgent").text
-    assert "Bihar" in loaded.get("/console/india").text
-    listed = loaded.get("/console/india", params={"place": "Patna, Bihar"}).text
-    assert "Big potholes in Patna" in listed and "CC BY 4.0" in listed and india.GENERATED_LABEL in listed
+    assert '"Domlur"' in page and "Patna" not in page and "All India" not in page
+    assert '"past"' not in loaded.get("/console/map?urgency=urgent").text
+    listed = loaded.get("/console/past", params={"place": "Domlur"}).text
+    assert "Dug road" in listed and "CC BY 4.0" in listed
+    assert "Big potholes" not in loaded.get("/console/past", params={"place": "Patna, Bihar"}).text
+
+
+def test_the_old_read_them_address_still_works(loaded):
+    sign_in_officer(loaded)
+    r = loaded.get("/console/india", params={"place": "Domlur"})
+    assert r.status_code == 303 and "Dug road" in loaded.get(r.headers["location"]).text
+    assert loaded.get("/console/india").headers["location"] == "/console/map"

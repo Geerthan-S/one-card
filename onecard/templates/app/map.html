@@ -1,7 +1,7 @@
-{% extends "app/base.html" %}{% block title %}Problems across India{% endblock %}
+{% extends "app/base.html" %}{% block title %}Problems across Bengaluru{% endblock %}
 {% block main %}<link rel="stylesheet" href="/static/leaflet/leaflet.css">
 <style>#map { height: 70vh; min-height: 22rem; border-radius: 12px; border: 1px solid var(--line); z-index: 0 }</style>
 <p>Hotter means more complaints. Tap a spot for its count. Only counts are shown here, never anyone's words.</p>
-{% include "_india_note.html" %}
-<div id="map" role="region" aria-label="Map of complaints across India"></div>
+{% include "_past_note.html" %}
+<div id="map" role="region" aria-label="Map of complaints across Bengaluru"></div>
 {% include "_heat.html" %}{% endblock %}

@@ -9,10 +9,10 @@
 <p class="note" id="why-location">We use your location to send this to the right ward. It's saved with this complaint only.</p>
 <p class="row-buttons"><button type="button" id="locate">Use my location</button><button type="button" id="drop" class="quiet">Drop a pin instead</button></p>
 <p id="location-status" role="status" aria-live="polite"><small>{% if lat is not none and lat %}Pin saved.{% endif %}</small></p>
-<div id="pin-map" hidden data-centres="{{ centres|tojson|forceescape }}"></div>
+<div id="pin-map" hidden data-centres="{{ centres|tojson|forceescape }}" data-carto="{{ carto_key }}"></div>
 <input type="hidden" name="lat" id="lat" value="{{ lat or '' }}"><input type="hidden" name="lng" id="lng" value="{{ lng or '' }}">
 <input type="hidden" name="accuracy_m" id="accuracy"><input type="hidden" name="captured" id="captured">
-<label for="area">Area (Bengaluru ward, or city)</label>
+<label for="area">Area (Bengaluru ward)</label>
 <select id="area" name="area" required><option value="">Choose your area</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
 <p><small>The pin picks the nearest ward for you; change it if it is wrong.</small></p>
 
