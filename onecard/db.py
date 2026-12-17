@@ -45,6 +45,12 @@ CREATE TABLE IF NOT EXISTS security_events(id {key}, created TEXT NOT NULL DEFAU
   officer TEXT, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS photos(complaint_id INTEGER PRIMARY KEY REFERENCES complaints(id) ON DELETE CASCADE,
   mime TEXT NOT NULL, data {blob} NOT NULL);
+CREATE TABLE IF NOT EXISTS india_reports(id {key}, ref TEXT UNIQUE NOT NULL, source TEXT NOT NULL,
+  is_generated INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL, licence TEXT NOT NULL, url TEXT NOT NULL, text TEXT NOT NULL,
+  language TEXT NOT NULL, script TEXT NOT NULL, category TEXT NOT NULL, state TEXT, district TEXT, place TEXT,
+  lat {float}, lng {float}, grp INTEGER, vector {blob});
+CREATE INDEX IF NOT EXISTS india_reports_place ON india_reports(place);
+CREATE INDEX IF NOT EXISTS india_reports_state ON india_reports(state);
 """
 # Times are stored as UTC text "YYYY-MM-DD HH:MM:SS" in both databases, so text comparisons and ago() agree.
 SQLITE = {"key": "INTEGER PRIMARY KEY", "blob": "BLOB", "now": "CURRENT_TIMESTAMP", "float": "REAL",

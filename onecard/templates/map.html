@@ -11,67 +11,9 @@
 {% if asked is not none and not chosen %}<p class="note">That {{ 'card' if asked_card else 'issue' }} has no open reports with these filters. Showing all issues.</p>{% endif %}
 <p>{% if chosen %}Heat map of where <strong dir="auto">{{ chosen.label }}</strong> is worst ({{ chosen.department }}, <a href="/console/cards/{{ chosen.cards[0] }}">open card</a>).{% else %}Heat map of where open reports are worst, all issues together.{% endif %}
 Hotter means more reports; a report that needs an admin check counts {{ emergency_heat }} times. Click or tap an area for its real count.{% if rising %} Red rings: early warning.{% endif %}</p>
+{% if india %}{% include "_india_note.html" %}{% endif %}
 <div id="map" role="region" aria-label="Heat map of open reports"></div>
 <p><small>{% if shown %}{{ shown|length }} {{ 'area' if shown|length == 1 else 'areas' }} on the map.{% else %}No open reports to show.{% endif %}
 {% if not chosen and heat.unmapped %} {{ heat.unmapped }} {{ 'report is' if heat.unmapped == 1 else 'reports are' }} in areas with no map location and are not shown.{% endif %}
 Counts come from the reports in the database; nothing is estimated.</small></p>
-<script src="/static/leaflet/leaflet.js"></script>
-<script nonce="{{ request.state.nonce }}">
-const shown = {{ shown|tojson }}, rising = new Set({{ rising|tojson }}), groupName = {{ (chosen.label if chosen else "")|tojson }};
-const map = L.map("map").setView([12.97, 77.59], 11);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key={key}", {key: encodeURIComponent({{ carto_key|tojson }}), referrerPolicy: "strict-origin-when-cross-origin", subdomains: "abcd", maxZoom: 19, attribution: "&copy; OpenStreetMap contributors &copy; CARTO"}).addTo(map);
-
-// A small heat layer: soft blobs drawn in grey, then coloured blue to yellow to red by how much heat piles up.
-const HeatLayer = L.Layer.extend({
-  initialize(points) { this.points = points; },
-  onAdd(m) {
-    this.canvas = L.DomUtil.create("canvas", "leaflet-zoom-hide");
-    Object.assign(this.canvas.style, {position: "absolute", pointerEvents: "none", opacity: .8});
-    m.getPanes().overlayPane.appendChild(this.canvas);
-    m.on("moveend zoomend resize", this.draw, this);
-    this.draw();
-  },
-  onRemove(m) { this.canvas.remove(); m.off("moveend zoomend resize", this.draw, this); },
-  draw() {
-    const m = this._map, size = m.getSize(), corner = m.containerPointToLayerPoint([0, 0]);
-    L.DomUtil.setPosition(this.canvas, corner);
-    this.canvas.width = size.x; this.canvas.height = size.y;
-    if (!size.x || !size.y) return;  // the map is not laid out yet (hidden or mid-navigation): nothing to draw
-    const ctx = this.canvas.getContext("2d", {willReadFrequently: true}), top = Math.max(1, ...this.points.map(p => p.heat));
-    const r = Math.max(28, Math.min(90, 7 * (m.getZoom() - 8)));
-    for (const p of this.points) {
-      const at = m.latLngToContainerPoint(p.at), g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, r);
-      const a = .25 + .75 * Math.sqrt(p.heat / top);
-      g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(at.x, at.y, r, 0, 2 * Math.PI); ctx.fill();
-    }
-    const img = ctx.getImageData(0, 0, size.x, size.y), d = img.data;
-    for (let i = 3; i < d.length; i += 4) {
-      const t = Math.min(1, d[i] / 255);
-      if (!t) continue;
-      const [cr, cg, cb] = t < .5 ? [40 + 430 * t, 90 + 330 * t, 220 - 400 * t] : [255, 255 - 400 * (t - .5), 20];
-      d[i - 3] = cr; d[i - 2] = cg; d[i - 1] = cb; d[i] = Math.min(255, 60 + 230 * t);
-    }
-    ctx.putImageData(img, 0, 0);
-  },
-});
-new HeatLayer(shown).addTo(map);
-
-// Invisible click spots: the real count shows only when an area is clicked or tapped.
-for (const w of shown) {
-  const box = document.createElement("div");
-  box.append(Object.assign(document.createElement("strong"), {textContent: w.name}));
-  const line = (text) => box.append(Object.assign(document.createElement("div"), {textContent: text}));
-  line(`${w.reports} ${w.reports === 1 ? "complaint" : "complaints"}${groupName ? " in this issue" : " open"}`);
-  line(`${w.emergencies} marked for admin check`);
-  if (rising.has(w.name)) line("Early warning in this area");
-  for (const id of w.cards.slice(0, 5)) {
-    box.append(Object.assign(document.createElement("a"), {href: `/cards/${id}`, textContent: `Card ${id}`}), " ");
-  }
-  if (w.cards.length > 5) line(`and ${w.cards.length - 5} more ${w.cards.length - 5 === 1 ? "card" : "cards"} in this area`);
-  const ring = rising.has(w.name);
-  L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
-    .bindPopup(box).addTo(map);
-}
-if (shown.length) map.fitBounds(shown.map(w => w.at), {padding: [40, 40], maxZoom: 14});
-</script>{% endblock %}
+{% include "_heat.html" %}{% endblock %}

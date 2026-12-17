@@ -1,0 +1,69 @@
+<script src="/static/leaflet/leaflet.js"></script>
+<script nonce="{{ request.state.nonce }}">
+const listPlaces = {{ (request.state.officer is not none and request.url.path.startswith('/console'))|tojson }};
+const shown = {{ shown|tojson }}, rising = new Set({{ rising|tojson }}), groupName = {{ (chosen.label if chosen is defined and chosen else "")|tojson }};
+const map = L.map("map").setView([12.97, 77.59], 11);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {referrerPolicy: "strict-origin-when-cross-origin", maxZoom: 19, attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"}).addTo(map);
+
+// A small heat layer: soft blobs drawn in grey, then coloured blue to yellow to red by how much heat piles up.
+const HeatLayer = L.Layer.extend({
+  initialize(points) { this.points = points; },
+  onAdd(m) {
+    this.canvas = L.DomUtil.create("canvas", "leaflet-zoom-hide");
+    Object.assign(this.canvas.style, {position: "absolute", pointerEvents: "none", opacity: .8});
+    m.getPanes().overlayPane.appendChild(this.canvas);
+    m.on("moveend zoomend resize", this.draw, this);
+    this.draw();
+  },
+  onRemove(m) { this.canvas.remove(); m.off("moveend zoomend resize", this.draw, this); },
+  draw() {
+    const m = this._map, size = m.getSize(), corner = m.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(this.canvas, corner);
+    this.canvas.width = size.x; this.canvas.height = size.y;
+    if (!size.x || !size.y) return;  // the map is not laid out yet (hidden or mid-navigation): nothing to draw
+    const ctx = this.canvas.getContext("2d", {willReadFrequently: true}), top = Math.max(1, ...this.points.map(p => p.heat));
+    const r = Math.max(28, Math.min(90, 7 * (m.getZoom() - 8)));
+    for (const p of this.points) {
+      const at = m.latLngToContainerPoint(p.at), g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, r);
+      const a = .25 + .75 * Math.sqrt(p.heat / top);
+      g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(at.x, at.y, r, 0, 2 * Math.PI); ctx.fill();
+    }
+    const img = ctx.getImageData(0, 0, size.x, size.y), d = img.data;
+    for (let i = 3; i < d.length; i += 4) {
+      const t = Math.min(1, d[i] / 255);
+      if (!t) continue;
+      const [cr, cg, cb] = t < .5 ? [40 + 430 * t, 90 + 330 * t, 220 - 400 * t] : [255, 255 - 400 * (t - .5), 20];
+      d[i - 3] = cr; d[i - 2] = cg; d[i - 1] = cb; d[i] = Math.min(255, 60 + 230 * t);
+    }
+    ctx.putImageData(img, 0, 0);
+  },
+});
+new HeatLayer(shown).addTo(map);
+
+// Invisible click spots: the real count shows only when an area is clicked or tapped.
+for (const w of shown) {
+  const box = document.createElement("div");
+  box.append(Object.assign(document.createElement("strong"), {textContent: w.name}));
+  const line = (text) => box.append(Object.assign(document.createElement("div"), {textContent: text}));
+  if (w.reports || !w.past) line(`${w.reports} ${w.reports === 1 ? "complaint" : "complaints"}${groupName ? " in this issue" : " open"}`);
+  if (w.reports || !w.past) line(`${w.emergencies} marked for admin check`);
+  if (w.past) {
+    if (w.past.real) line(`${w.past.real} past ${w.past.real === 1 ? "complaint" : "complaints"} from public data`);
+    if (w.past.generated) line(`${w.past.generated}: {{ generated_label }}`);
+    line(w.past.kinds.join(", "));
+    if (w.past.problems) line(`${w.past.problems} separate ${w.past.problems === 1 ? "problem" : "problems"} after grouping`);
+    if (w.past.waiting) line(`${w.past.waiting} {{ not_grouped }}`);
+    if (listPlaces) box.append(Object.assign(document.createElement("a"), {href: `/console/india?place=${encodeURIComponent(w.name)}`, textContent: "Read them"}), " ");
+  }
+  if (rising.has(w.name)) line("Early warning in this area");
+  for (const id of w.cards.slice(0, 5)) {
+    box.append(Object.assign(document.createElement("a"), {href: `/cards/${id}`, textContent: `Card ${id}`}), " ");
+  }
+  if (w.cards.length > 5) line(`and ${w.cards.length - 5} more ${w.cards.length - 5 === 1 ? "card" : "cards"} in this area`);
+  const ring = rising.has(w.name);
+  L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
+    .bindPopup(box).addTo(map);
+}
+if (shown.length) map.fitBounds(shown.map(w => w.at), {padding: [40, 40], maxZoom: 14});
+</script>

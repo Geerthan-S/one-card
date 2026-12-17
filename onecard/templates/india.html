@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}All India{% endblock %}
+{% block main %}{% if place or state %}<p><a href="/console/india">All states</a> · <strong>{{ place or state }}</strong> (up to {{ listed }} shown)</p>
+{% for r in reports %}<div class="card"><p dir="auto">{{ r.text }}</p>
+<p><small>{{ r.place }} · {{ r.category }} · {% if r.grp is none %}{{ not_grouped }}{% else %}Problem {{ r.grp }}{% endif %} · {% if r.is_generated %}<strong>{{ r.label }}</strong>{% else %}Source: <a href="{{ r.url }}" rel="noreferrer">{{ r.source }}</a>, {{ r.licence }}{% endif %}</small></p></div>
+{% else %}<p>No past complaints for this place.</p>{% endfor %}
+{% else %}{% include "_india_note.html" %}
+<p>These are past records, kept apart from the live queue and from every accuracy score. <a href="/console/map">See them on the map</a>.</p>
+<div class="scroll"><table><tr><th>State or union territory</th><th>Real</th><th>Generated</th><th>{{ not_grouped }}</th></tr>
+{% for s in india.states %}<tr><td><a href="/console/india?state={{ s.state|urlencode }}">{{ s.state }}</a></td><td>{{ s.real }}</td><td>{{ s.generated }}</td><td>{{ s.waiting }}</td></tr>
+{% endfor %}</table></div>{% endif %}{% endblock %}

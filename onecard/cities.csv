@@ -1,0 +1,107 @@
+city,state,district,lat,lng,lang,native,aliases,rail
+Delhi,Delhi,New Delhi,28.6139,77.2090,hi,दिल्ली,new delhi|दिल्ली|dilli,1
+Mumbai,Maharashtra,Mumbai,19.0760,72.8777,mr,मुंबई,bombay|मुंबई|navi mumbai,1
+Kolkata,West Bengal,Kolkata,22.5726,88.3639,bn,কলকাতা,calcutta|কলকাতা,1
+Chennai,Tamil Nadu,Chennai,13.0827,80.2707,ta,சென்னை,madras|சென்னை,1
+Hyderabad,Telangana,Hyderabad,17.3850,78.4867,ur,حیدرآباد,secunderabad|హైదరాబాద్,1
+Ahmedabad,Gujarat,Ahmadabad,23.0225,72.5714,gu,અમદાવાદ,ahmadabad|અમદાવાદ,1
+Pune,Maharashtra,Pune,18.5204,73.8567,mr,पुणे,पुणे,1
+Surat,Gujarat,Surat,21.1702,72.8311,gu,સુરત,સુરત,1
+Jaipur,Rajasthan,Jaipur,26.9124,75.7873,hi,जयपुर,जयपुर,1
+Lucknow,Uttar Pradesh,Lucknow,26.8467,80.9462,ur,لکھنؤ,लखनऊ,1
+Kanpur,Uttar Pradesh,Kanpur Nagar,26.4499,80.3319,hi,कानपुर,कानपुर,1
+Nagpur,Maharashtra,Nagpur,21.1458,79.0882,mr,नागपूर,नागपुर,1
+Indore,Madhya Pradesh,Indore,22.7196,75.8577,hi,इंदौर,इंदौर,1
+Bhopal,Madhya Pradesh,Bhopal,23.2599,77.4126,hi,भोपाल,भोपाल,1
+Visakhapatnam,Andhra Pradesh,Visakhapatanam,17.6868,83.2185,te,విశాఖపట్నం,vizag|visakhapatanam,1
+Patna,Bihar,Patna,25.5941,85.1376,hi,पटना,पटना,1
+Vadodara,Gujarat,Vadodara,22.3072,73.1812,gu,વડોદરા,baroda,1
+Ghaziabad,Uttar Pradesh,Ghaziabad,28.6692,77.4538,hi,गाज़ियाबाद,गाजियाबाद,1
+Ludhiana,Punjab,Ludhiana,30.9010,75.8573,hi,लुधियाना,,1
+Agra,Uttar Pradesh,Agra,27.1767,78.0081,hi,आगरा,आगरा,1
+Nashik,Maharashtra,Nashik,19.9975,73.7898,mr,नाशिक,nasik,1
+Faridabad,Haryana,Faridabad,28.4089,77.3178,hi,फ़रीदाबाद,,1
+Meerut,Uttar Pradesh,Meerut,28.9845,77.7064,hi,मेरठ,मेरठ,1
+Rajkot,Gujarat,Rajkot,22.3039,70.8022,gu,રાજકોટ,,1
+Varanasi,Uttar Pradesh,Varanasi,25.3176,82.9739,hi,वाराणसी,banaras|benares|वाराणसी,1
+Srinagar,Jammu And Kashmir,Srinagar,34.0837,74.7973,ur,سرینگر,,1
+Dhanbad,Jharkhand,Dhanbad,23.7957,86.4304,hi,धनबाद,,1
+Amritsar,Punjab,Amritsar,31.6340,74.8723,hi,अमृतसर,,1
+Prayagraj,Uttar Pradesh,Prayagraj,25.4358,81.8463,hi,प्रयागराज,allahabad,1
+Ranchi,Jharkhand,Ranchi,23.3441,85.3096,hi,रांची,,1
+Howrah,West Bengal,Howrah,22.5958,88.2636,bn,হাওড়া,,1
+Coimbatore,Tamil Nadu,Coimbatore,11.0168,76.9558,ta,கோயம்புத்தூர்,,1
+Jabalpur,Madhya Pradesh,Jabalpur,23.1815,79.9864,hi,जबलपुर,,1
+Gwalior,Madhya Pradesh,Gwalior,26.2183,78.1828,hi,ग्वालियर,,1
+Vijayawada,Andhra Pradesh,Ntr,16.5062,80.6480,te,విజయవాడ,,1
+Jodhpur,Rajasthan,Jodhpur,26.2389,73.0243,hi,जोधपुर,,1
+Madurai,Tamil Nadu,Madurai,9.9252,78.1198,ta,மதுரை,,1
+Raipur,Chhattisgarh,Raipur,21.2514,81.6296,hi,रायपुर,,1
+Kota,Rajasthan,Kota,25.2138,75.8648,hi,कोटा,,1
+Guwahati,Assam,Kamrup Metro,26.1445,91.7362,bn,গুয়াহাটি,gauhati,1
+Chandigarh,Chandigarh,Chandigarh,30.7333,76.7794,hi,चंडीगढ़,,1
+Thiruvananthapuram,Kerala,Thiruvananthapuram,8.5241,76.9366,ml,തിരുവനന്തപുരം,trivandrum,1
+Kochi,Kerala,Ernakulam,9.9312,76.2673,ml,കൊച്ചി,cochin|ernakulam,1
+Kozhikode,Kerala,Kozhikode,11.2588,75.7804,ml,കോഴിക്കോട്,calicut,1
+Thrissur,Kerala,Thrissur,10.5276,76.2144,ml,തൃശൂർ,,1
+Bhubaneswar,Odisha,Khordha,20.2961,85.8245,or,ଭୁବନେଶ୍ୱର,,1
+Cuttack,Odisha,Cuttack,20.4625,85.8830,or,କଟକ,,1
+Rourkela,Odisha,Sundargarh,22.2604,84.8536,or,ରାଉରକେଲା,,1
+Puri,Odisha,Puri,19.8135,85.8312,or,ପୁରୀ,,1
+Mysuru,Karnataka,Mysuru,12.2958,76.6394,kn,ಮೈಸೂರು,mysore,1
+Hubballi,Karnataka,Dharwad,15.3647,75.1240,kn,ಹುಬ್ಬಳ್ಳಿ,hubli,1
+Mangaluru,Karnataka,Dakshina Kannada,12.9141,74.8560,kn,ಮಂಗಳೂರು,mangalore,1
+Belagavi,Karnataka,Belagavi,15.8497,74.4977,kn,ಬೆಳಗಾವಿ,belgaum,1
+Kalaburagi,Karnataka,Kalaburagi,17.3297,76.8343,kn,ಕಲಬುರಗಿ,gulbarga,1
+Bengaluru,Karnataka,Bengaluru Urban,12.9716,77.5946,kn,ಬೆಂಗಳೂರು,bangalore|ಬೆಂಗಳೂರು,1
+Warangal,Telangana,Warangal,17.9689,79.5941,te,వరంగల్,,1
+Tirupati,Andhra Pradesh,Tirupati,13.6288,79.4192,te,తిరుపతి,tirupathi,1
+Guntur,Andhra Pradesh,Guntur,16.3067,80.4365,te,గుంటూరు,,1
+Tiruchirappalli,Tamil Nadu,Tiruchirappalli,10.7905,78.7047,ta,திருச்சி,trichy,1
+Salem,Tamil Nadu,Salem,11.6643,78.1460,ta,சேலம்,,1
+Thane,Maharashtra,Thane,19.2183,72.9781,mr,ठाणे,,1
+Chhatrapati Sambhajinagar,Maharashtra,Aurangabad,19.8762,75.3433,mr,छत्रपती संभाजीनगर,,1
+Solapur,Maharashtra,Solapur,17.6599,75.9064,mr,सोलापूर,,1
+Kolhapur,Maharashtra,Kolhapur,16.7050,74.2433,mr,कोल्हापूर,,1
+Siliguri,West Bengal,Darjeeling,26.7271,88.3953,bn,শিলিগুড়ি,,1
+Asansol,West Bengal,Paschim Bardhaman,23.6739,86.9524,bn,আসানসোল,,1
+Durgapur,West Bengal,Paschim Bardhaman,23.5204,87.3119,bn,দুর্গাপুর,,1
+Bhavnagar,Gujarat,Bhavnagar,21.7645,72.1519,gu,ભાવનગર,,1
+Jamnagar,Gujarat,Jamnagar,22.4707,70.0577,gu,જામનગર,,1
+Gaya,Bihar,Gaya,24.7914,85.0002,hi,गया,,1
+Muzaffarpur,Bihar,Muzaffarpur,26.1209,85.3647,hi,मुज़फ़्फ़रपुर,,1
+Bhagalpur,Bihar,Bhagalpur,25.2425,86.9842,hi,भागलपुर,,1
+Jamshedpur,Jharkhand,East Singhbum,22.8046,86.2029,hi,जमशेदपुर,tatanagar,1
+Bilaspur,Chhattisgarh,Bilaspur,22.0797,82.1409,hi,बिलासपुर,,1
+Gurugram,Haryana,Gurugram,28.4595,77.0266,hi,गुरुग्राम,gurgaon|गुड़गांव,1
+Noida,Uttar Pradesh,Gautam Buddha Nagar,28.5355,77.3910,hi,नोएडा,greater noida,0
+Gorakhpur,Uttar Pradesh,Gorakhpur,26.7606,83.3732,hi,गोरखपुर,,1
+Aligarh,Uttar Pradesh,Aligarh,27.8974,78.0880,ur,علی گڑھ,,1
+Bareilly,Uttar Pradesh,Bareilly,28.3670,79.4304,hi,बरेली,,1
+Moradabad,Uttar Pradesh,Moradabad,28.8386,78.7733,ur,مراد آباد,,1
+Udaipur,Rajasthan,Udaipur,24.5854,73.7125,hi,उदयपुर,,1
+Ajmer,Rajasthan,Ajmer,26.4499,74.6399,hi,अजमेर,,1
+Bikaner,Rajasthan,Bikaner,28.0229,73.3119,hi,बीकानेर,,1
+Dehradun,Uttarakhand,Dehradun,30.3165,78.0322,hi,देहरादून,,1
+Haridwar,Uttarakhand,Haridwar,29.9457,78.1642,hi,हरिद्वार,,1
+Shimla,Himachal Pradesh,Shimla,31.1048,77.1734,hi,शिमला,,1
+Jammu,Jammu And Kashmir,Jammu,32.7266,74.8570,hi,जम्मू,,1
+Leh,Ladakh,Leh Ladakh,34.1526,77.5771,hi,लेह,,0
+Jalandhar,Punjab,Jalandhar,31.3260,75.5762,hi,जालंधर,,1
+Panaji,Goa,North Goa,15.4909,73.8278,mr,पणजी,panjim,0
+Vasco da Gama,Goa,South Goa,15.3860,73.8440,en,Vasco da Gama,,1
+Puducherry,Puducherry,Pondicherry,11.9416,79.8083,ta,புதுச்சேரி,pondicherry,1
+Port Blair,Andaman And Nicobar Islands,South Andamans,11.6234,92.7265,bn,পোর্ট ব্লেয়ার,,0
+Kavaratti,Lakshadweep,Lakshadweep District,10.5669,72.6420,ml,കവരത്തി,,0
+Silvassa,The Dadra And Nagar Haveli And Daman And Diu,Dadra And Nagar Haveli,20.2763,73.0083,gu,સેલવાસ,,0
+Daman,The Dadra And Nagar Haveli And Daman And Diu,Daman,20.3974,72.8328,gu,દમણ,,0
+Agartala,Tripura,West Tripura,23.8315,91.2868,bn,আগরতলা,,1
+Silchar,Assam,Cachar,24.8333,92.7789,bn,শিলচর,,1
+Dibrugarh,Assam,Dibrugarh,27.4728,94.9120,en,Dibrugarh,,1
+Imphal,Manipur,Imphal West,24.8170,93.9368,en,Imphal,,0
+Shillong,Meghalaya,East Khasi Hills,25.5788,91.8933,en,Shillong,,0
+Aizawl,Mizoram,Aizawl,23.7271,92.7176,en,Aizawl,,0
+Kohima,Nagaland,Kohima,25.6751,94.1086,en,Kohima,,0
+Dimapur,Nagaland,Dimapur,25.9091,93.7266,en,Dimapur,,1
+Itanagar,Arunachal Pradesh,Papum Pare,27.0844,93.6053,en,Itanagar,,0
+Gangtok,Sikkim,Gangtok,27.3389,88.6065,en,Gangtok,,0

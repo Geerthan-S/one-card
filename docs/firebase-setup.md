@@ -84,7 +84,6 @@ Vercel > the `one-card` project > **Settings** > **Environment Variables**, envi
 | `PARAM_DAILY_CAP` | `300` |
 | `GROUPING_RULE` | `old` |
 | `DATABASE_URL` | The Neon Postgres address (unchanged) |
-| `CARTO_API_KEY` | The map tiles key (unchanged) |
 
 Redeploy after saving. The tables and columns v2 needs are added on the first request; existing reports are kept and
 marked `source = city_portal`.

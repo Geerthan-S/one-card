@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from onecard import auth, citizen, core, db, embed, firebase, guard
+from onecard import india as india_data
 from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
 
@@ -48,6 +49,8 @@ templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
+templates.env.globals["generated_label"] = india_data.GENERATED_LABEL
+templates.env.globals["not_grouped"] = india_data.NOT_GROUPED
 templates.env.globals["intake_sources"] = core.INTAKE_SOURCES
 page = templates.TemplateResponse
 
@@ -71,7 +74,7 @@ async def bad_address(request: Request, error: RequestValidationError):
 
 
 # Who may open what. Fails closed: a path not listed here is for logged-in officers only.
-PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track",
+PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track", "/app/map",
                 "/console/login", "/console/logout", "/app/logout",
                 "/report", "/track", "/login", "/map", "/search", "/departments"}  # old addresses: they only redirect
 PUBLIC_PREFIXES = ("/static/", "/api/auth/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
@@ -95,12 +98,12 @@ def secure_cookies(request):
 
 
 def content_policy(nonce):
-    """Scripts from this site (with this response's nonce), Firebase sign-in and reCAPTCHA; map tiles from CARTO."""
+    """Scripts from this site (with this response's nonce), Firebase sign-in and reCAPTCHA; map tiles from OpenStreetMap."""
     domain = (firebase.config() or {}).get("authDomain", "")
     google = "https://www.gstatic.com https://www.google.com https://apis.google.com"
     return "; ".join([
         "default-src 'self'", f"script-src 'self' 'nonce-{nonce}' {google}", "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://www.gstatic.com https://www.google.com",
+        "img-src 'self' data: blob: https://tile.openstreetmap.org https://www.gstatic.com https://www.google.com",
         "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com",
         f"frame-src https://www.google.com https://recaptcha.google.com{' https://' + domain if domain else ''}",
         "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"])
@@ -279,11 +282,21 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
     elif group is not None:
         chosen = next((g for g in heat["groups"] if g["id"] == group), None)
     shown = chosen["wards"] if chosen else heat["wards"]
+    everything = not (chosen or department or urgency)  # past complaints have no department or urgency to filter by
+    india = india_data.summary() if everything else None
+    if everything:
+        shown = india_data.on_map(shown)
     names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
-    return page(request, "map.html", {"heat": heat, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
-                                      "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
+    return page(request, "map.html", {"heat": heat, "india": india if india and india["states"] else None, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
                                       "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
                                       "asked": group if card is None else card, "asked_card": card is not None})
+
+
+@app.get("/console/india")
+def india_page(request: Request, state: Annotated[str, Query(max_length=100)] = "", place: Annotated[str, Query(max_length=150)] = ""):
+    """Officers only. Past complaints from across India, by state, with their sources. No model call."""
+    return page(request, "india.html", {"state": state, "place": place, "listed": india_data.LISTED, "india": india_data.summary(),
+                                        "reports": india_data.reports(state, place) if state or place else []})
 
 
 @app.get("/console/photos/{report_id}")

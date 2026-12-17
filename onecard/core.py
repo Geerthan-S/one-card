@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 import re
@@ -45,8 +46,11 @@ ALERT_GROWTH = 3
 # On the heat map an emergency-rated report counts this many times; every other report counts once.
 EMERGENCY_HEAT = 3
 
-# Bengaluru wards and the middle of the complaints seen in each.
-AREAS = json.loads((Path(__file__).parent / "areas.json").read_text())
+# Bengaluru wards and the middle of the complaints seen in each, then cities in every state and union territory.
+WARDS = json.loads((Path(__file__).parent / "areas.json").read_text())
+with open(Path(__file__).parent / "cities.csv", encoding="utf-8") as _file:
+    CITIES = list(csv.DictReader(_file))  # districts are spelled as in the Local Government Directory
+AREAS = {**WARDS, **{f"{c['city']}, {c['state']}": [float(c["lat"]), float(c["lng"])] for c in CITIES if c["city"] != "Bengaluru"}}
 
 # The average complaint (scripts/build_common.py). See specific().
 COMMON = np.load(Path(__file__).parent / "common.npy")
