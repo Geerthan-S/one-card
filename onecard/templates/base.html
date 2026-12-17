@@ -89,6 +89,8 @@
   .kpi.lead { grid-column: 1 / -1; min-height: 0; background: var(--main); border-color: transparent; color: #fff }
   .kpi.lead .num, .kpi.lead .what { color: #fff } .kpi.lead small { color: #d8ecea } .kpi.lead .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff }
   .kpi.lead .num { font-size: 2.6rem } .kpi.lead .what { font-size: 1.25rem }
+  .chip.hot { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad); font-weight: 600 }
+  label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400 } label.check input { width: auto; margin: 0 }
   .kpi.hot { border: 2px solid var(--bad-line); background: var(--bad-soft) } .kpi.hot .num { color: var(--bad) }
   .cc { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start }
   .queue .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; margin-bottom: .6rem }
@@ -125,7 +127,7 @@
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
-  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}
+  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}
   {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}

@@ -193,12 +193,14 @@ def decision_of(raw):
         return None
 
 
-def file_complaint(text, area, citizen=None, location=None, photo=None):
+def file_complaint(text, area, citizen=None, location=None, photo=None, source=None, source_ref=None, archive=False):
     """Masks, embeds and files one complaint. Returns (card id, tracking number).
 
     Also rates its urgency from the same vector, and records how long handling it took, for the speed counter.
     citizen: the filing citizen's id (the citizen app; source citizen_app). location: (lat, lng, accuracy_m or None,
     captured_at), kept on this complaint only. photo: (mime, bytes), already checked and re-encoded.
+    source, source_ref, archive: a grievance an admin copied in from another channel (INTAKE_SOURCES), its reference
+    there, and whether it is an old record from an archive or dataset rather than a new grievance.
     """
     start = time.perf_counter()
     text = mask(text)
@@ -226,10 +228,11 @@ def file_complaint(text, area, citizen=None, location=None, photo=None):
         # created is written here: databases made by the first version have no default for it.
         lat, lng, accuracy, captured = location or (None, None, None, None)
         report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision, "
-                             "source, citizen_id, lat, lng, accuracy_m, location_captured_at) "
-                             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
+                             "source, source_ref, imported_from_archive, citizen_id, lat, lng, accuracy_m, location_captured_at) "
+                             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
                              (card, text, script_of(text), vector.tobytes(), now(), level, why, int(fresh), decision,
-                              "citizen_app" if citizen else "city_portal", citizen, lat, lng, accuracy, captured)).fetchone()[0]
+                              source or ("citizen_app" if citizen else "city_portal"), source_ref, bool(archive),
+                              citizen, lat, lng, accuracy, captured)).fetchone()[0]
         if photo:
             con.execute("INSERT INTO photos(complaint_id, mime, data) VALUES(?,?,?)", (report, photo[0], photo[1]))
         while True:
@@ -240,6 +243,21 @@ def file_complaint(text, area, citizen=None, location=None, photo=None):
         # Time from receiving the text to the card being saved, model call included. Measured, not estimated.
         con.execute("UPDATE complaints SET handle_ms=? WHERE id=?", (round((time.perf_counter() - start) * 1000, 1), report))
     return card, number
+
+
+# Other channels a grievance can reach the office through. None is connected: an admin copies each grievance in by hand,
+# with its reference number there, and the console always says so.
+INTAKE_SOURCES = {"cpgrams": "CPGRAMS", "railmadad": "RailMadad", "x": "X (Twitter)"}
+SOURCE_LABELS = {"city_portal": "City portal", "citizen_app": "Citizen app", **INTAKE_SOURCES}
+SOURCE_REF_LENGTH = 120
+
+
+def already_taken_in(source, source_ref):
+    """The tracking number of a grievance already copied in from this channel with this reference, or None."""
+    with connect() as con:
+        row = con.execute("""SELECT tracking.number FROM complaints JOIN tracking ON tracking.complaint_id=complaints.id
+            WHERE complaints.source=? AND complaints.source_ref=?""", (source, source_ref)).fetchone()
+    return row[0] if row else None
 
 
 def rate_unrated():
@@ -310,7 +328,7 @@ def mine(citizen):
 REOPEN_DAYS = 7
 # What citizens see of the case work. Internal notes never; an assignment without the officer's name.
 CITIZEN_EVENTS = {"department": "Sent to a department", "fixed": "Status", "reopen": "Reopened by the citizen",
-                  "assign": "An admin is working on it", "reply": "Reply from the office"}
+                  "assign": "An admin is working on it", "reply": "Reply from the office", "status": "Status"}
 
 
 def citizen_view(typed, citizen=None):
@@ -537,6 +555,7 @@ def cards(where="1=1", args=()):
         rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created,
               complaints.urgency, complaints.urgency_why,
               complaints.decision, complaints.handle_ms, complaints.fresh, complaints.source, cards.status,
+              complaints.source_ref, complaints.imported_from_archive, cards.assigned_to, cards.due_at, cards.escalated_at,
               citizens.phone_e164 AS phone, citizens.name AS citizen_name, complaints.lat, complaints.lng, complaints.accuracy_m,
               (SELECT 1 FROM photos WHERE complaint_id=complaints.id) AS photo,
               (SELECT COUNT(*) FROM card_supporters WHERE card_supporters.card_id=cards.id) AS supporters
@@ -546,7 +565,8 @@ def cards(where="1=1", args=()):
     out = {}
     for r in rows:
         card = out.setdefault(r["id"], {"id": r["id"], "area": r["area"], "department": r["department"], "closed": r["closed"],
-                                        "status": r["status"], "supporters": r["supporters"], "reports": []})
+                                        "status": r["status"], "supporters": r["supporters"], "assigned_to": r["assigned_to"],
+                                        "due_at": r["due_at"], "escalated_at": r["escalated_at"], "reports": []})
         card["reports"].append(r)
     for card in out.values():
         card["scripts"] = Counter(r["script"] for r in card["reports"]).most_common()
@@ -554,6 +574,8 @@ def cards(where="1=1", args=()):
         card["opened"] = min(r["created"] for r in card["reports"])
         card["open_for"] = age(card["opened"])
         card["decisions"] = [decision_of(r["decision"]) for r in card["reports"]]
+        card["overdue"] = bool(card["due_at"] and not card["closed"] and card["due_at"] < now())
+        card["sources"] = sorted({r["source"] for r in card["reports"]})
     return sorted(out.values(), key=lambda c: -len(c["reports"]))
 
 
@@ -940,7 +962,10 @@ def archive_search(vector, department="", area="", limit=ARCHIVE_RESULTS):
 # Officer work on a card. Every entry records who and when, and is never edited or removed by the app.
 # A reply is stored once per report on the card, so it stays with each citizen's report if cards are joined or split.
 CASE_KINDS = {"assign": "Assigned to", "note": "Internal note", "reply": "Reply to citizens", "fixed": "Status", "department": "Department",
-              "reopen": "Reopened by the citizen"}
+              "reopen": "Reopened by the citizen", "status": "Status", "due": "Due date", "escalate": "Escalated"}
+# Statuses an admin sets by hand. Resolved comes from Mark as fixed, Reopened from opening it again or the citizen.
+WORK_STATUSES = ("New", "Assigned", "In progress")
+STATUSES = (*WORK_STATUSES, "Resolved", "Reopened")
 CASE_LENGTH = 500
 
 
@@ -956,6 +981,48 @@ def add_event(card, officer, kind, text):
         con.executemany("INSERT INTO case_events(card_id, complaint_id, created, officer, kind, text) VALUES(?,?,?,?,?,?)",
                         [(card, report, at, officer, kind, text) for report in reports])
     return True
+
+
+def assign(card, officer, who):
+    """Records who works on a card; a New or Reopened card becomes Assigned. False if there is no such card."""
+    if not add_event(card, officer, "assign", who):
+        return False
+    with connect(write=True) as con:
+        con.execute("UPDATE cards SET assigned_to=?, status=CASE WHEN status IN ('New', 'Reopened') THEN 'Assigned' ELSE status END "
+                    "WHERE id=?", (who, card))
+    return True
+
+
+def set_status(card, officer, status):
+    """New, Assigned or In progress, on an open card only. False if there is no such open card."""
+    if status not in WORK_STATUSES:
+        raise ValueError(status)
+    with connect(write=True) as con:
+        if not con.execute("UPDATE cards SET status=? WHERE id=? AND closed IS NULL RETURNING id", (status, card)).fetchone():
+            return False
+    return add_event(card, officer, "status", status)
+
+
+def set_due(card, officer, due):
+    """due: a date (YYYY-MM-DD, India time) or None to clear it. Stored as the end of that day, UTC. False if no such card."""
+    stored = None
+    if due:
+        end = datetime.strptime(due, "%Y-%m-%d") + timedelta(hours=23, minutes=59, seconds=59) - timedelta(hours=5, minutes=30)
+        stored = end.strftime("%Y-%m-%d %H:%M:%S")
+    with connect(write=True) as con:
+        if not con.execute("UPDATE cards SET due_at=? WHERE id=? RETURNING id", (stored, card)).fetchone():
+            return False
+    return add_event(card, officer, "due", due or "cleared")
+
+
+def escalate(card, officer, why):
+    """Marks an open card as escalated, once; the reason goes in the history. False if there is no such open card or it
+    is already escalated. Nobody is notified: the console shows it."""
+    with connect(write=True) as con:
+        if not con.execute("UPDATE cards SET escalated_at=? WHERE id=? AND closed IS NULL AND escalated_at IS NULL RETURNING id",
+                           (now(), card)).fetchone():
+            return False
+    return add_event(card, officer, "escalate", why)
 
 
 def case_history(card):

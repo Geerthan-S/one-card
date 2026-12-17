@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Add a grievance from another channel{% endblock %}
+{% block main %}<p class="note">One Card is <strong>not connected</strong> to CPGRAMS, RailMadad or X. Use this page when a grievance reached your office there: copy it in by hand with its reference number. The card will always say where it came from and that an admin copied it in.</p>
+<form method="post" action="/console/intake"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">
+<label for="source">Where it came from</label>
+<select id="source" name="source" required><option value="">Choose</option>{% for key, name in sources.items() %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+<label for="source_ref">Its reference there</label>
+<input id="source_ref" name="source_ref" value="{{ source_ref }}" maxlength="{{ ref_length }}" required placeholder="Registration number, or the post's link">
+<label for="text">The grievance, as the citizen wrote it</label>
+<textarea id="text" name="text" maxlength="{{ length }}" required dir="auto" rows="5">{{ text }}</textarea>
+<p><small>Phone numbers, email addresses and @handles are removed before anything is saved or read by the model.</small></p>
+<label for="area">Area (ward)</label>
+<select id="area" name="area" required><option value="">Choose</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+<label class="check"><input type="checkbox" name="archive" value="true"{% if archive %} checked{% endif %}> This is an old record from an archive or dataset, not a new grievance</label>
+<button>Add to One Card</button></form>
+<p><small>One Param 2 call, like any report: it is grouped, routed and rated the same way, and listed on the Model calls page.</small></p>{% endblock %}

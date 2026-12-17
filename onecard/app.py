@@ -3,6 +3,7 @@ import logging
 import os
 import secrets
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote, urlencode, urlsplit
@@ -47,6 +48,7 @@ templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
+templates.env.globals["intake_sources"] = core.INTAKE_SOURCES
 page = templates.TemplateResponse
 
 
@@ -230,7 +232,7 @@ def landing(request: Request):
 
 
 @app.get("/console")
-def home(request: Request, department: str = "", urgency: str = ""):
+def home(request: Request, department: str = "", urgency: str = "", status: str = "", source: str = "", due: str = ""):
     """The officers' command centre."""
     cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
@@ -240,6 +242,14 @@ def home(request: Request, department: str = "", urgency: str = ""):
         cards = [c for c in cards if (c["department"] or "waiting") == department]
     if urgency:
         cards = [c for c in cards if (c["urgency"] or "unrated") == urgency]
+    if status:
+        cards = [c for c in cards if c["status"] == status]
+    if source:
+        cards = [c for c in cards if source in c["sources"]]
+    if due == "overdue":
+        cards = [c for c in cards if c["overdue"]]
+    elif due == "escalated":
+        cards = [c for c in cards if c["escalated_at"]]
     try:
         cap = embed.daily_cap()
     except ModelUnavailable:
@@ -247,7 +257,8 @@ def home(request: Request, department: str = "", urgency: str = ""):
     return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department,
                                        "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
                                        "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
-                                       "cap": cap})
+                                       "cap": cap, "status": status, "source": source, "due": due,
+                                       "statuses": core.STATUSES, "sources": core.SOURCE_LABELS})
 
 
 def _whole_number(text: str) -> int | None:
@@ -295,6 +306,7 @@ def card(request: Request, card_id: Id):
     history, assigned = core.case_history(card_id)
     return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id),
                                        "history": history, "assigned": assigned, "case_length": core.CASE_LENGTH,
+                                       "work_statuses": core.WORK_STATUSES,
                                        "admin": is_admin(request)})
 
 
@@ -309,9 +321,77 @@ def case_event(request: Request, card_id: Id, kind: Annotated[str, Form(max_leng
     """Assign, note or reply. Officers only (not in PUBLIC_PATHS). No model call."""
     if kind not in ("assign", "note", "reply") or not text.strip():
         raise HTTPException(422, "Please write something first")
-    if not core.add_event(card_id, request.state.officer, kind, text.strip()):
+    record = core.assign if kind == "assign" else lambda card, officer, text: core.add_event(card, officer, kind, text)
+    if not record(card_id, request.state.officer, text.strip()):
         raise HTTPException(404, "No such card")
     return RedirectResponse(f"/console/cards/{card_id}#history", 303)
+
+
+@app.post("/console/cards/{card_id}/status")
+def work_status(request: Request, card_id: Id, status: Annotated[str, Form(max_length=20)]):
+    if status not in core.WORK_STATUSES:
+        raise HTTPException(422, "Please choose a status")
+    if not core.set_status(card_id, request.state.officer, status):
+        raise HTTPException(409, "This card is fixed or gone. Open it again first.")
+    return RedirectResponse(f"/console/cards/{card_id}#history", 303)
+
+
+@app.post("/console/cards/{card_id}/due")
+def due_date(request: Request, card_id: Id, due: Annotated[str, Form(max_length=10)] = ""):
+    due = due.strip()
+    if due:
+        try:
+            datetime.strptime(due, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(422, "Please choose a date")
+    if not core.set_due(card_id, request.state.officer, due or None):
+        raise HTTPException(404, "No such card")
+    return RedirectResponse(f"/console/cards/{card_id}#history", 303)
+
+
+@app.post("/console/cards/{card_id}/escalate")
+def escalate(request: Request, card_id: Id, text: Annotated[str, Form(max_length=core.CASE_LENGTH)]):
+    if not text.strip():
+        raise HTTPException(422, "Please say why")
+    if not core.escalate(card_id, request.state.officer, text.strip()):
+        raise HTTPException(409, "This card is fixed, gone or already escalated.")
+    return RedirectResponse(f"/console/cards/{card_id}#history", 303)
+
+
+def intake_page(request, status=200, **extra):
+    return page(request, "intake.html", {"sources": core.INTAKE_SOURCES, "areas": sorted(core.AREAS), "ref_length": core.SOURCE_REF_LENGTH,
+                                         "length": citizen.REPORT_LENGTH, **extra}, status)
+
+
+@app.get("/console/intake")
+def intake_form(request: Request):
+    return intake_page(request)
+
+
+@app.post("/console/intake")
+def intake(request: Request, source: Annotated[str, Form(max_length=20)], source_ref: Annotated[str, Form(max_length=core.SOURCE_REF_LENGTH)],
+           text: Annotated[str, Form(max_length=citizen.REPORT_LENGTH)], area: Annotated[str, Form(max_length=80)],
+           archive: Annotated[bool, Form()] = False):
+    """An admin copies in a grievance that reached the office through another channel. One Param 2 call, like any report."""
+    source_ref, text, area = source_ref.strip(), text.strip(), area.strip()
+    form = {"source": source, "source_ref": source_ref, "text": text, "area": area, "archive": archive}
+    if source not in core.INTAKE_SOURCES:
+        return intake_page(request, 422, error="Please choose where the grievance came from.", **form)
+    if not source_ref or not text or not area:
+        return intake_page(request, 422, error="Please fill in the reference number, the grievance and the area.", **form)
+    if area not in core.AREAS:
+        return intake_page(request, 422, error="Please choose an area from the list.", **form)
+    taken = core.already_taken_in(source, source_ref)
+    if taken:
+        return intake_page(request, 409, error=f"This {core.INTAKE_SOURCES[source]} reference is already in One Card as {taken}.", **form)
+    try:
+        card_id, number = core.file_complaint(text, area, source=source, source_ref=source_ref, archive=archive)
+    except ModelUnavailable as e:
+        return intake_page(request, 503, error=str(e), **form)
+    except db.IntegrityError:  # the same reference saved a moment ago
+        return intake_page(request, 409, error=f"This {core.INTAKE_SOURCES[source]} reference is already in One Card.", **form)
+    core.add_event(card_id, request.state.officer, "note", f"Copied in from {core.INTAKE_SOURCES[source]} ({number})")
+    return RedirectResponse(f"/console/cards/{card_id}", 303)
 
 
 @app.post("/console/cards/{card_id}/join")

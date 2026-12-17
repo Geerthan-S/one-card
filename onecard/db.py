@@ -116,6 +116,7 @@ ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_m
          "officers": [("role", "TEXT NOT NULL DEFAULT 'officer'"), ("department", "TEXT"), ("phone_e164", "TEXT")]}
 AFTER = """
 CREATE INDEX IF NOT EXISTS complaints_citizen ON complaints(citizen_id);
+CREATE UNIQUE INDEX IF NOT EXISTS complaints_source_ref ON complaints(source, source_ref) WHERE source_ref IS NOT NULL;
 UPDATE cards SET status='Resolved' WHERE closed IS NOT NULL AND status='New';
 """
 

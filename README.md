@@ -121,7 +121,7 @@ Opening the map loads map pictures from CARTO (basemaps.cartocdn.com), drawn fro
 
 ## Where One Card could run
 
-One Card is not connected to any of these today. Each needs an agreement with the body that runs it. More plans, and state and city complaint apps: [docs/future.md](docs/future.md).
+One Card is not connected to any of these today. Each needs an agreement with the body that runs it. Until then, an admin can copy a grievance that reached the office through CPGRAMS, RailMadad or X into the console by hand (Copy in a grievance), with its reference number there; its card always says where it came from and that it was copied in, and the same reference cannot be added twice. More plans, and state and city complaint apps: [docs/future.md](docs/future.md).
 
 **1. A layer inside CPGRAMS.** CPGRAMS already assigns a ministry automatically (Samadhan Didi, 2026) and analyses themes after the fact (IGMS 2.0). One Card adds the step between them: it spots that ten grievances in six languages are one problem in one place, puts them on one card, and puts emergencies first, before an officer opens any of them. It runs on one Param 2 Embedding call per grievance and does not replace either system. CPGRAMS does not use One Card or BharatGen today, and we found no public CPGRAMS API, so this needs an agreement with DARPG.
 

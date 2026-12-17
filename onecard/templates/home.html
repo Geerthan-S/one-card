@@ -18,6 +18,12 @@
 <select id="urgency" name="urgency" data-autosubmit><option value="">All</option>{% for level, label in [('emergency', 'Needs admin check'), ('urgent', 'Urgent'), ('routine', 'Routine'), ('unrated', 'Not rated yet')] %}<option value="{{ level }}"{% if urgency == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
 <div><label for="department">Department</label>
 <select id="department" name="department" data-autosubmit><option value="">All</option><option value="waiting"{% if chosen == 'waiting' %} selected{% endif %}>{{ missing_label }}</option>{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div><label for="status">Status</label>
+<select id="status" name="status" data-autosubmit><option value="">All</option>{% for s in statuses if s != 'Resolved' %}<option{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+<div><label for="source">Came in through</label>
+<select id="source" name="source" data-autosubmit><option value="">All</option>{% for key, name in sources.items() %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+<div><label for="due">Deadline</label>
+<select id="due" name="due" data-autosubmit><option value="">All</option><option value="overdue"{% if due == 'overdue' %} selected{% endif %}>Overdue</option><option value="escalated"{% if due == 'escalated' %} selected{% endif %}>Escalated</option></select></div>
 <noscript><button>Show</button></noscript></form>
 {% for card in cards %}{% include "_card.html" %}{% else %}<p>No open cards here. <a href="/app/report">Report a problem</a>.</p>{% endfor %}
 {% if total > cards|length %}<p class="muted">Showing the first {{ cards|length }} of {{ total }} cards.</p>{% endif %}</section>
