@@ -1,6 +1,8 @@
 import json
+import logging
 import os
 import time
+from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -35,6 +37,18 @@ templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
+
+
+def ist(stored):
+    """A stored UTC time shown as India time."""
+    try:
+        then = datetime.strptime(str(stored)[:19], "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return str(stored or "")
+    return (then + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d %H:%M IST")
+
+
+templates.env.filters["ist"] = ist
 
 
 @app.exception_handler(RequestValidationError)
@@ -347,11 +361,16 @@ def search_page(request, question="", department="", area="", found=None, error=
         names = [d["name"] for d in core.departments(con)]
     picture = core.meaning_map(found["vector"] if found else None)
     neighbours = [r["id"] for r in found["results"]] if found else []
+    try:  # the archive is an extra: if it fails, the rest of the Ask page still works
+        archive_size = core.archive_size()
+        archive = core.archive_search(found["vector"], department, area) if found else []
+    except Exception:
+        logging.getLogger("onecard").exception("past complaints could not be read")
+        archive_size, archive = 0, []
     return page(request, "search.html", {"question": question, "department": department, "area": area, "names": names,
                                          "areas": sorted(core.AREAS), "results": found["results"] if found else None,
                                          "picture": picture, "neighbours": neighbours, "error": error,
-                                         "archive_size": core.archive_size(),
-                                         "archive": core.archive_search(found["vector"], department, area) if found else [],
+                                         "archive_size": archive_size, "archive": archive,
                                          "length": core.SEARCH_LENGTH}, status)
 
 

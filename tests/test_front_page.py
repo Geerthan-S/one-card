@@ -23,3 +23,17 @@ def test_a_card_without_a_department_is_not_said_to_have_one(client):  # noqa: F
     assert "already had its department" not in html
     if "Missing / other" in html:
         assert "still waiting for an officer to choose" in html
+
+
+def test_times_are_shown_in_india_time(client):  # noqa: F811
+    from onecard.app import ist
+    assert ist("2026-12-17 20:00:00") == "2026-12-18 01:30 IST"
+    assert "UTC" not in client.get("/ledger").text
+
+
+def test_a_broken_archive_does_not_break_the_ask_page(client, monkeypatch):  # noqa: F811
+    from onecard import core
+    monkeypatch.setattr(core, "archive_size", lambda: 1 / 0)
+    log_in(client)
+    r = client.get("/search")
+    assert r.status_code == 200 and "Past complaints" not in r.text
