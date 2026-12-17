@@ -34,7 +34,7 @@ def postgres_when_asked(request, monkeypatch):
         return
     monkeypatch.setenv("DATABASE_URL", url)
     with db.connect() as con:
-        con.execute("DROP TABLE IF EXISTS demo_posts, attempts, model_calls, vector_cache, tracking, corrections, flags,"
+        con.execute("DROP TABLE IF EXISTS group_actions, demo_posts, attempts, model_calls, vector_cache, tracking, corrections, flags,"
                     " case_events, photos, card_supporters, sessions, security_events, officers, citizens,"
                     " complaints, cards, departments CASCADE")
     db._ready.discard(url)  # so the next connection builds the tables again

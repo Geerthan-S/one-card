@@ -1,5 +1,6 @@
 """SQLite on your own machine, Postgres when DATABASE_URL is set (hosting has no lasting files)."""
 import os
+import re
 import shutil
 import sqlite3
 from contextlib import contextmanager
@@ -208,10 +209,21 @@ def _prepare_postgres(url):
     """Creates the tables and the date() helper once per process. Safe to run on every cold start."""
     with psycopg.connect(url, prepare_threshold=None, connect_timeout=10) as con:
         con.execute("SELECT pg_advisory_xact_lock(2)")  # two cold starts at once must not race on CREATE
-        con.execute(SCHEMA.format(**POSTGRES))
-        con.execute(POSTGRES_DATE)
-        _add_columns(con, postgres=True)
+        if not _up_to_date(con):  # changing tables locks them and can deadlock with a visitor's request
+            con.execute(SCHEMA.format(**POSTGRES))
+            con.execute(POSTGRES_DATE)
+            _add_columns(con, postgres=True)
     _ready.add(url)
+
+
+def _up_to_date(con):
+    """True when this Postgres database already has every table, index and column, so a cold start changes nothing."""
+    names = re.findall(r"(?:TABLE|INDEX) IF NOT EXISTS (\w+)", SCHEMA + AFTER)
+    have = {tuple(r) for r in con.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema=current_schema()").fetchall()}
+    return (con.execute("SELECT bool_and(to_regclass(n) IS NOT NULL) FROM unnest(%s::text[]) AS n", (names,)).fetchone()[0]
+            and all((table, name) in have for table, columns in ADDED.items() for name, _ in columns)
+            and con.execute("SELECT to_regprocedure('date(text,text)') IS NOT NULL").fetchone()[0]
+            and not con.execute("SELECT 1 FROM pg_constraint WHERE conname='citizens_phone_e164_key'").fetchone())
 
 
 @contextmanager

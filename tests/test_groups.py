@@ -145,3 +145,12 @@ def test_a_fallen_wire_is_an_emergency_for_electricity(text, danger):
     assert core.best_department(vector, depts, descriptions, [text]) == (2 if danger else 1)
     if danger:
         assert urgency.judge([text], vector, np.eye(2))[0] == "emergency"
+
+
+def test_a_start_on_an_up_to_date_database_changes_no_table(client, monkeypatch):  # noqa: F811
+    if not db.postgres():
+        pytest.skip("Postgres only")
+    core.add_complaint("garbage here", "Guindy")
+    monkeypatch.setattr(db, "_add_columns", lambda *a, **k: pytest.fail("tables were changed"))
+    db._ready.discard(db.url())
+    assert len(core.cards()) == 1
