@@ -1,3 +1,4 @@
+from collections import Counter
 import json
 import logging
 import os
@@ -226,10 +227,14 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
     names = sorted({c["department"] for c in cards if c["department"]})
     missing = sum(1 for c in cards if not c["department"])
     counts = {level: sum(c["urgency"] == level for c in cards) for level in ("emergency", "urgent", "routine")}
+    counts["all"] = len(cards)
+    # Real counts over every open card (before filters): the areas with most open reports, and cards per department.
+    areas = Counter()
+    for c in cards:
+        areas[c["area"]] += len(c["reports"])
+    by_department = Counter(c["department"] for c in cards if c["department"]).most_common(6)
     if department:
         cards = [c for c in cards if (c["department"] or "waiting") == department]
-    if urgency:
-        cards = [c for c in cards if (c["urgency"] or "unrated") == urgency]
     if status:
         cards = [c for c in cards if c["status"] == status]
     if source:
@@ -238,6 +243,11 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
         cards = [c for c in cards if c["overdue"]]
     elif due == "escalated":
         cards = [c for c in cards if c["escalated_at"]]
+    # Priority tab counts after the other filters, so each tab shows what clicking it will list.
+    tabs = Counter(c["urgency"] or "unrated" for c in cards)
+    tabs["all"] = len(cards)
+    if urgency:
+        cards = [c for c in cards if (c["urgency"] or "unrated") == urgency]
     try:
         cap = embed.daily_cap()
     except ModelUnavailable:
@@ -246,7 +256,8 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
                                        "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
                                        "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
                                        "cap": cap, "status": status, "source": source, "due": due,
-                                       "statuses": core.STATUSES, "sources": core.SOURCE_LABELS})
+                                       "statuses": core.STATUSES, "sources": core.SOURCE_LABELS,
+                                       "areas": areas.most_common(5), "by_department": by_department, "tabs": tabs})
 
 
 def _whole_number(text: str) -> int | None:

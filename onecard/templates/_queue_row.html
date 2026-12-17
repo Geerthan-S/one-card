@@ -1,0 +1,13 @@
+{%- import "_icons.html" as ic -%}
+{%- set u = card.urgency or 'unrated' -%}
+{%- set n = card.reports|length -%}
+<li class="qrow p-{{ u }}"><a href="/console/cards/{{ card.id }}">
+  <span class="prio p-{{ u }}"><i aria-hidden="true"></i>{{ 'Needs admin check' if u == 'emergency' else 'Not rated yet' if u == 'unrated' else u|capitalize }}</span>
+  <span class="what"><strong>{{ card.area }} · {% if card.department %}{{ card.department }}{% else %}<span class="nodept">No department yet</span>{% endif %}</strong>
+    <span class="preview" dir="auto">{{ card.reports[0].text }}</span>
+    {%- if card.overdue or card.escalated_at or card.sources|select('in', intake_sources)|list %}<span class="flags">{% if card.overdue %}<span class="tag hot">Overdue</span>{% endif %}{% if card.escalated_at %}<span class="tag hot">Escalated</span>{% endif %}{% for s in card.sources if s in intake_sources %}<span class="tag">From {{ intake_sources[s] }}, copied in</span>{% endfor %}</span>{% endif %}</span>
+  <span class="reports"><b>{{ n }}</b> {{ 'report' if n == 1 else 'reports' }}</span>
+  <span class="status">{{ card.status }}</span>
+  <span class="age">{% if card.open_for and not card.closed %}{{ ic.icon('clock', 14) }}{{ card.open_for }}{% endif %}</span>
+  <span class="go">{{ ic.icon('chevron', 16) }}</span>
+</a></li>

@@ -18,11 +18,7 @@
   * { box-sizing: border-box }
   html { min-height: 100% }
   body { font: 15px/1.6 Inter, Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif; color: #2c3b3a; margin: 0; min-height: 100vh; background: #fff; -webkit-font-smoothing: antialiased }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
-    radial-gradient(#c3d6d4 1px, transparent 1.2px) 0 0 / 24px 24px,
-    radial-gradient(48vw 44vh at 88% 4%, #b5dcd8, transparent 72%),
-    radial-gradient(44vw 52vh at 26% 62%, #d3e6f0, transparent 72%),
-    radial-gradient(46vw 48vh at 92% 96%, #b5dcd8, transparent 72%) }
+  body { background: #f6f8fa }
   h1, h2, h3 { letter-spacing: -.022em; text-wrap: balance; line-height: 1.25 }
   .page { max-width: 62rem; margin: auto; padding: 2rem 2rem 4rem } .page.wide { max-width: 80rem }
   .glass, nav, main, .card {
@@ -36,15 +32,27 @@
     :root { --line: #5b8f8a; --muted: #334155 }
   }
   /* Left sidebar on wide screens, a wrapping bar on small ones. */
-  nav { position: fixed; inset: 0 auto 0 0; width: 232px; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 24px 16px; overflow-y: auto; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, .62) }
-  nav strong { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; font-size: 1.05rem; color: var(--ink) }
+  nav { position: fixed; inset: 0 auto 0 0; width: 232px; z-index: 30; display: flex; flex-direction: column; padding: 18px 12px 14px; overflow-y: auto;
+        border-width: 0 1px 0 0; border-radius: 0; box-shadow: none; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none }
+  nav .brand-row { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 14px }
+  nav strong { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; color: var(--ink) }
   nav strong::before { content: ""; width: 24px; height: 24px; border-radius: 7px; background: var(--main) radial-gradient(circle, var(--main) 2px, #fff 3px 4px, var(--main) 5px 6px, #fff 7px 8px, transparent 9px) }
-  nav a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--muted); font-weight: 500; font-size: .93rem; text-decoration: none }
-  nav a:hover { background: rgba(0, 0, 0, .045); color: var(--ink) }
-  nav form { margin: auto 0 0 } nav form button { margin: 0; width: 100% }
+  nav .links { display: flex; flex-direction: column; gap: 1px; flex: 1 }
+  nav .group, nav details > summary { display: block; padding: 14px 10px 4px; font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #64748b }
+  nav details > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; border-radius: 6px }
+  nav details > summary::-webkit-details-marker { display: none } nav details > summary::after { content: "+"; font-size: .95rem } nav details[open] > summary::after { content: "−" }
+  nav details > summary:hover { color: var(--ink) }
+  nav a, nav .bottom button { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; color: #3f4d4c; font-weight: 500; font-size: .9rem; text-decoration: none; line-height: 1.25 }
+  nav a .ic, nav .bottom .ic { color: #64748b; flex: none }
+  nav a:hover { background: #f1f5f9; color: var(--ink) } nav a:hover .ic { color: var(--ink) }
+  nav a[aria-current="page"] { background: var(--sky); color: var(--main); font-weight: 600; box-shadow: inset 3px 0 0 var(--main) } nav a[aria-current="page"] .ic { color: var(--main) }
+  nav .bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line) }
+  nav .bottom form { margin: 0 } nav .bottom button { width: 100%; margin: 0; background: transparent; border: 0; cursor: pointer }
+  nav .bottom button:hover { background: var(--bad-soft); color: var(--bad); filter: none } nav .bottom button:hover .ic { color: var(--bad) }
+  nav .menu-btn { display: none }
   .shell { margin-left: 232px }
   footer { margin-top: 1rem; text-align: center }
-  main { padding: 1.5rem 1.75rem 1.75rem; border-radius: 20px }
+  main { padding: 1.5rem 1.75rem 1.75rem; border-radius: 14px; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 1px 2px rgba(15, 23, 42, .04) }
   h1 { margin: .2rem 0 1rem; font-size: 2rem; color: var(--ink) } h2 { font-size: 1.25rem; margin-top: 1.6rem; color: var(--ink) }
   a { color: var(--main) } a:hover { color: var(--blue) }
   a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
@@ -119,29 +127,41 @@
     .page { padding: .6rem } main { padding: .8rem } h1 { font-size: 1.5rem }
   }
   @media (max-width: 60rem) {
-    nav { position: static; width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px; overflow: visible; border-width: 0 0 1px }
-    nav strong { flex-basis: 100%; padding: 0 4px 6px } nav a { min-height: 40px; padding: 0 10px; font-size: .88rem } nav form { margin: 0 } nav form button { min-height: 40px; padding-block: .3rem }
+    nav { position: sticky; top: 0; inset: auto; width: auto; max-height: 100vh; padding: 8px 12px; border-width: 0 0 1px }
+    nav .brand-row { padding: 2px 4px }
+    nav .menu-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: .4rem .8rem; border-radius: 8px; background: #fff; color: var(--ink); border: 1px solid var(--line-strong); font-size: .9rem }
+    nav .links { display: none; padding-top: 6px } nav.open .links { display: flex }
     .shell { margin-left: 0 } .page { padding: 1rem .75rem 2rem }
   }
   .brand-icon { flex: none; vertical-align: -.15em } .brand-pair { display: inline-flex; gap: 3px; align-items: center }
-  nav a .brand-pair { margin-right: 6px }
+  nav a .brand-pair { gap: 2px; color: #3f4d4c }
 </style>
 {% import "_brand.html" as brand %}
-{% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
-<nav aria-label="Main">
-  <strong>One <span>Card</span></strong>
-  {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}
-  {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}<a href="/demo/"{% if request.url is defined and request.url.path in ('/demo', '/demo/') %} aria-current="page"{% endif %}>{{ brand.both(15) }}Integration in X &amp; Threads</a>
-  {{ link('/evaluation', 'Evaluation') }}{{ link('/results', 'All test results') }}{{ link('/ledger', 'Model calls') }}
-  {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}
+{% import "_icons.html" as ic %}
+{% macro link(href, label, icon, also=()) %}<a href="{{ href }}"{% if request.url is defined and (request.url.path == href or request.url.path in also) %} aria-current="page"{% endif %}>{{ ic.icon(icon) }}<span>{{ label }}</span></a>{% endmacro %}
+{% set here = request.url.path if request.url is defined else '' %}
+<nav aria-label="Main" id="nav">
+  <div class="brand-row"><strong>One <span>Card</span></strong>
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="nav-links">{{ ic.icon('menu') }}Menu</button></div>
+  <div class="links" id="nav-links">
+  {% if request.state.officer %}<span class="group">Operations</span>{{ link('/console', 'Command centre', 'dashboard') }}{{ link('/console/map', 'Map', 'map') }}{{ link('/console/departments', 'Departments', 'building') }}{{ link('/console/search', 'Ask in any language', 'languages') }}{{ link('/console/intake', 'New grievance', 'clipboard') }}
+  {% else %}<span class="group">Citizens</span>{{ link('/', 'Home', 'home') }}{{ link('/app/report', 'Citizen app', 'phone') }}{% endif %}
+  <span class="group">Channels</span>
+  <a href="/demo/"{% if here in ('/demo', '/demo/') %} aria-current="page"{% endif %}>{{ brand.both(15) }}<span>Integration in X &amp; Threads</span></a>
+  <details{% if here in ('/evaluation', '/results', '/ledger') or not request.state.officer %} open{% endif %}><summary>Evaluation &amp; system</summary>
+  {{ link('/evaluation', 'Evaluation', 'flask') }}{{ link('/results', 'All test results', 'listchecks') }}{{ link('/ledger', 'Model calls', 'activity') }}</details>
+  <div class="bottom">{% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>{{ ic.icon('logout') }}Log out</button></form>{% else %}{{ link('/console/login', 'Admin console', 'login') }}{% endif %}</div>
+  </div>
 </nav>
 <div class="shell"><div class="page{% block wide %}{% endblock %}">
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
-{% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}
-<main><h1>{{ self.title() }}</h1>
+{% block sample %}{% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}{% endblock %}
+<main>{% block header %}<h1>{{ self.title() }}</h1>{% endblock %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block main %}{% endblock %}</main>
 <footer><small>Built for the BharatGen Embeddathon. Not an official Government of India service.</small></footer>
 </div></div>
-<script nonce="{{ request.state.nonce }}">for (const s of document.querySelectorAll("select[data-autosubmit]")) s.addEventListener("change", () => s.form.submit());</script>
+<script nonce="{{ request.state.nonce }}">for (const s of document.querySelectorAll("select[data-autosubmit]")) s.addEventListener("change", () => s.form.submit());
+const navEl = document.getElementById("nav"), menuBtn = navEl.querySelector(".menu-btn");
+menuBtn.addEventListener("click", () => { const open = navEl.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", open) });</script>
 </html>
