@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      fail-fast: false  # run both grouping rules even when one fails
       matrix:
         rule: [old, new]
     env:
