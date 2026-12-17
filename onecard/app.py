@@ -221,9 +221,13 @@ def landing(request: Request):
     return page(request, "landing.html", {})
 
 
+PAGE_SIZES = (10, 25, 50, 100)
+
+
 @app.get("/console")
-def home(request: Request, department: str = "", urgency: str = "", status: str = "", source: str = "", due: str = ""):
-    """The officers' command centre."""
+def home(request: Request, department: str = "", urgency: str = "", status: str = "", source: str = "", due: str = "",
+         show: int = PAGE_SIZES[0], page_no: Annotated[int, Query(alias="page")] = 1):
+    """The officers' command centre. The queue shows `show` issues a page (10 by default)."""
     cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
     missing = sum(1 for c in cards if not c["department"])
@@ -253,7 +257,12 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
         cap = embed.daily_cap()
     except ModelUnavailable:
         cap = None
-    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department,
+    show = show if show in PAGE_SIZES else PAGE_SIZES[0]
+    pages = max(1, -(-len(cards) // show))
+    page_no = min(max(page_no, 1), pages)
+    first = (page_no - 1) * show
+    return page(request, "home.html", {"cards": cards[first:first + show], "total": len(cards), "show": show, "sizes": PAGE_SIZES,
+                                       "page_no": page_no, "pages": pages, "first": first, "names": names, "chosen": department,
                                        "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
                                        "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
                                        "cap": cap, "saved": core.actions_saved(), "status": status, "source": source, "due": due,

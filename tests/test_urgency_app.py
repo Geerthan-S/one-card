@@ -73,3 +73,14 @@ def test_how_decided_speaks_of_the_time_of_filing(officer):
     card = core.add_complaint("No water since Monday", "Domlur")
     page = officer.get(f"/console/cards/{card}").text
     assert "so it was left for an admin to choose" in page
+
+
+def test_queue_shows_10_a_page_with_a_size_choice(officer):
+    for n in range(23):
+        core.add_complaint("Pothole on the main road, please fix", list(core.AREAS)[n])  # one issue per ward
+    page = officer.get("/console").text
+    assert "Showing 1–10 of" in page and "Page 1 of" in page and "Next →" in page
+    assert 'id="show"' in page
+    assert "Showing 1–23 of 23" in officer.get("/console", params={"show": 25}).text
+    last = officer.get("/console", params={"page": 99}).text  # past the end shows the last page
+    assert "← Previous" in last and "Next →" not in last

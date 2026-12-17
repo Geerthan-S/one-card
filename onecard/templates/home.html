@@ -11,7 +11,8 @@
   </div>
 </header>{% endblock %}
 {% block main %}
-{%- set keep = {'department': chosen, 'status': status, 'source': source, 'due': due} -%}
+{%- set keep = {'department': chosen, 'status': status, 'source': source, 'due': due, 'show': show if show != sizes[0] else ''} -%}
+{%- macro page_url(n) %}/console?{{ dict(keep, urgency=urgency, page=n if n > 1 else '')|dictsort|selectattr(1)|list|urlencode }}{% endmacro -%}
 {%- macro tab_url(level) %}/console?{{ dict(keep, urgency=level)|dictsort|selectattr(1)|list|urlencode }}{% endmacro -%}
 {%- set active = [chosen, status, source, due, urgency]|select|list|length -%}
 
@@ -74,13 +75,17 @@
       <select id="source" name="source" data-autosubmit><option value="">All</option>{% for key, name in sources.items() %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
       <div><label for="due">Deadline</label>
       <select id="due" name="due" data-autosubmit><option value="">All</option><option value="overdue"{% if due == 'overdue' %} selected{% endif %}>Overdue</option><option value="escalated"{% if due == 'escalated' %} selected{% endif %}>Escalated</option></select></div></div></details>
+    <label for="show" class="show-n">Show <select id="show" name="show" data-autosubmit>{% for n in sizes %}<option{% if n == show %} selected{% endif %}>{{ n }}</option>{% endfor %}</select> entries</label>
     <noscript><button>Show</button></noscript>
   </form>
   <p class="q-count small"><span><strong>{{ total }}</strong> {{ 'issue' if total == 1 else 'issues' }}{% if active %} · {{ active }} {{ 'filter' if active == 1 else 'filters' }} on{% endif %}</span>{% if active %}<a href="/console">Clear filters</a>{% endif %}</p>
   {% if cards %}<div class="q-cols small" aria-hidden="true"><span>Priority</span><span>Grievance and area</span><span>Reports</span><span>Status</span><span>Open for</span><span></span></div>
   <ol class="qlist">{% for card in cards %}{% include "_queue_row.html" %}{% endfor %}</ol>
   {% else %}<p class="empty">No open issues here.{% if active %} <a href="/console">Clear filters</a>.{% else %} <a href="/app/report">Report a problem</a>.{% endif %}</p>{% endif %}
-  {% if total > cards|length %}<p class="muted small">Showing the first {{ cards|length }} of {{ total }} issues.</p>{% endif %}
+  {% if cards %}<nav class="pager small" aria-label="Pages"><span>Showing {{ first + 1 }}–{{ first + cards|length }} of {{ total }} {{ 'issue' if total == 1 else 'issues' }}</span>
+  {% if pages > 1 %}<span>{% if page_no > 1 %}<a href="{{ page_url(page_no - 1) }}" rel="prev">← Previous</a>{% endif %}
+  Page {{ page_no }} of {{ pages }}
+  {% if page_no < pages %}<a href="{{ page_url(page_no + 1) }}" rel="next">Next →</a>{% endif %}</span>{% endif %}</nav>{% endif %}
 </section>
 
 <aside class="side">
@@ -175,6 +180,8 @@
   .toolbar .more { flex-basis: 100% } .more summary { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--main) }
   .more-grid { display: flex; gap: 1rem; flex-wrap: wrap } .more-grid label { margin-top: .4rem; font-size: .82rem }
   .q-count { display: flex; justify-content: space-between; margin: .6rem 0 .3rem; color: #475569 }
+  .show-n { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap } .show-n select { width: auto }
+  .pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; margin-top: .6rem; color: #475569 } .pager a { margin: 0 .5rem }
   .q-cols, .qrow > a { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr) 4.6rem 5.4rem 4.8rem .9rem; gap: .6rem; align-items: center }
   .q-cols { padding: .35rem .6rem; color: #64748b; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid #e2e8f0 }
   .qlist { list-style: none; padding: 0; margin: 0 }
