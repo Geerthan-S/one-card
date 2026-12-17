@@ -1,0 +1,55 @@
+# Generated test complaints, written from the perspective of how real citizen complaints read.
+# Written by an AI tool (Claude) on 16 Dec 2026; no native speaker has checked them. Kept apart from the real data and its scores.
+# Languages: India's ten most spoken. hi Hindi, bn Bengali, mr Marathi, te Telugu, ta Tamil, gu Gujarati, ur Urdu, kn Kannada, or Odia, ml Malayalam; hi-Latn and ta-Latn are Hindi and Tamil typed in English letters.
+# group: rows with the same group describe the same problem in the same area (g = several languages, s = a single report).
+id,group,area,department,language,text,source
+1,g01,Koramangala,Clearance Of Garbage Dump Or Black Spot,hi,"कोरमंगला 5th ब्लॉक बस स्टॉप के पास 4 दिन से कचरा नहीं उठा, बहुत बदबू आ रही है",generated
+2,g01,Koramangala,Clearance Of Garbage Dump Or Black Spot,mr,"कोरमंगला 5th ब्लॉक बस स्टॉपजवळ 4 दिवसांपासून कचरा उचललेला नाही, खूप घाण वास येतोय",generated
+3,g01,Koramangala,Clearance Of Garbage Dump Or Black Spot,kn,"ಕೋರಮಂಗಲ 5th ಬ್ಲಾಕ್ ಬಸ್ ಸ್ಟಾಪ್ ಹತ್ರ 4 ದಿನದಿಂದ ಕಸ ಎತ್ತಿಲ್ಲ, ತುಂಬಾ ವಾಸನೆ",generated
+4,g02,HSR Layout,Fixing/Reparing Potholes,hi-Latn,"27th main pe bada gaddha hai bhai, kal raat ek scooty wala gir gaya. jaldi theek karo",generated
+5,g02,HSR Layout,Fixing/Reparing Potholes,te,"27th మెయిన్ రోడ్డు మీద పెద్ద గుంత ఉంది, నిన్న రాత్రి ఒక బైక్ పడిపోయింది",generated
+6,g02,HSR Layout,Fixing/Reparing Potholes,gu,"HSR 27th મેઈન રોડ પર મોટો ખાડો છે, ગઈ રાત્રે એક સ્કૂટર વાળો પડી ગયો",generated
+7,g03,Hebbal,Maintenance/Repair Of Streetlights,ta,"ஹெப்பால் ஃப்ளைஓவர் கீழே ஸ்ட்ரீட் லைட் ஒரு வாரமா எரியல, ராத்திரி ரொம்ப இருட்டா இருக்கு",generated
+8,g03,Hebbal,Maintenance/Repair Of Streetlights,bn,"হেব্বাল ফ্লাইওভারের নিচে এক সপ্তাহ ধরে রাস্তার আলো জ্বলছে না, রাতে খুব অন্ধকার",generated
+9,g03,Hebbal,Maintenance/Repair Of Streetlights,ur,ہیبال فلائی اوور کے نیچے ایک ہفتے سے اسٹریٹ لائٹ بند ہے، رات کو بہت اندھیرا ہوتا ہے,generated
+10,g04,Jayanagar,Stray Dog Sterilisation/Animal Birth Control (ABC),hi,"जयनगर 4th ब्लॉक पार्क के पास आवारा कुत्तों का झुंड बच्चों के पीछे भागता है, कल एक बच्चे को काट लिया",generated
+11,g04,Jayanagar,Stray Dog Sterilisation/Animal Birth Control (ABC),mr,"जयनगर 4th ब्लॉक पार्कजवळ भटक्या कुत्र्यांचा कळप मुलांच्या मागे लागतो, काल एका मुलाला चावला",generated
+12,g04,Jayanagar,Stray Dog Sterilisation/Animal Birth Control (ABC),ta-Latn,"4th block park kitta theru naai kootam pasanga pinnadi odudhu, nethu oru paiyana kadichiduchu",generated
+13,g04,Jayanagar,Stray Dog Sterilisation/Animal Birth Control (ABC),kn,"ಜಯನಗರ 4th ಬ್ಲಾಕ್ ಪಾರ್ಕ್ ಹತ್ರ ಬೀದಿ ನಾಯಿಗಳು ಮಕ್ಕಳ ಹಿಂದೆ ಓಡ್ತಾವೆ, ನಿನ್ನೆ ಒಬ್ಬ ಹುಡುಗನಿಗೆ ಕಚ್ಚಿದೆ",generated
+14,g05,Bellanduru,Fogging (Mosquito Menace) Or Pest Control,bn,"বেলান্দুর লেকের পাশে মশার উপদ্রব খুব বেড়েছে, সন্ধ্যার পর বাইরে বসা যায় না। ফগিং দরকার",generated
+15,g05,Bellanduru,Fogging (Mosquito Menace) Or Pest Control,ml,"ബെല്ലന്തൂർ തടാകത്തിനടുത്ത് കൊതുക് ശല്യം വളരെ കൂടുതലാണ്, വൈകുന്നേരം പുറത്തിരിക്കാൻ പറ്റുന്നില്ല. ഫോഗിംഗ് വേണം",generated
+16,g06,BTM Layout,Clearance Of Garbage Dump Or Black Spot,ta,"BTM 2nd stage மார்க்கெட் பின்னாடி குப்பை மலை மாதிரி குவிஞ்சு கிடக்கு, நாய்ங்க கிளறுது",generated
+17,g06,BTM Layout,Clearance Of Garbage Dump Or Black Spot,hi-Latn,"BTM 2nd stage market ke peeche kachre ka pahad ban gaya hai, kutte faila rahe hain",generated
+18,g07,Malleswaram,Fixing/Reparing Potholes,mr,"मल्लेश्वरम 8th क्रॉस रस्ता पावसानंतर खड्ड्यांनी भरलाय, रिक्षावाले यायला तयार नाहीत",generated
+19,g07,Malleswaram,Fixing/Reparing Potholes,kn,"ಮಲ್ಲೇಶ್ವರಂ 8th ಕ್ರಾಸ್ ರಸ್ತೆ ಮಳೆ ಆದ್ಮೇಲೆ ಪೂರ್ತಿ ಗುಂಡಿ, ಆಟೋದವರು ಬರಲ್ಲ ಅಂತಾರೆ",generated
+20,g08,Domlur,Maintenance/Repair Of Streetlights,hi,"डोमलूर सर्विस रोड पर तीन खंभों की लाइट बंद है, रात को चेन स्नैचिंग का डर है",generated
+21,g08,Domlur,Maintenance/Repair Of Streetlights,te,"డోమ్లూర్ సర్వీస్ రోడ్డులో మూడు స్తంభాల లైట్లు వెలగడం లేదు, రాత్రి భయంగా ఉంది",generated
+22,g08,Domlur,Maintenance/Repair Of Streetlights,or,"ଡୋମଲୁର ସର୍ଭିସ ରୋଡରେ ତିନୋଟି ଖୁଣ୍ଟର ଲାଇଟ ଜଳୁନାହିଁ, ରାତିରେ ଭୟ ଲାଗୁଛି",generated
+23,g09,Begur,Stray Dog Sterilisation/Animal Birth Control (ABC),bn,"বেগুর রোডে রাতে কুকুরগুলো বাইকের পিছনে দৌড়ায়, খুব বিপজ্জনক",generated
+24,g09,Begur,Stray Dog Sterilisation/Animal Birth Control (ABC),hi-Latn,"Begur road pe raat ko kutte bike ke peeche daudte hain, bahut khatarnak hai yaar",generated
+25,g10,Basavanagudi,Fogging (Mosquito Menace) Or Pest Control,te,"బసవనగుడి లో దోమలు చాలా ఎక్కువ అయ్యాయి, డ్రైన్ లో నీళ్లు నిలిచి ఉన్నాయి",generated
+26,g10,Basavanagudi,Fogging (Mosquito Menace) Or Pest Control,ta,"பசவனகுடி ல கொசு தொல்லை தாங்க முடியல, சாக்கடைல தண்ணி தேங்கி நிக்குது",generated
+27,g10,Basavanagudi,Fogging (Mosquito Menace) Or Pest Control,mr,"बसवनगुडीत डासांचा त्रास खूप वाढलाय, गटारात पाणी साचलंय. आमच्या गल्लीत दोघांना डेंग्यू झाला",generated
+28,g11,Koramangala,Fixing/Reparing Potholes,ta-Latn,"Koramangala 80 feet road la periya pallam, signal kitta daily traffic jam aagudhu",generated
+29,g11,Koramangala,Fixing/Reparing Potholes,hi,"कोरमंगला 80 फीट रोड पर सिग्नल के पास बड़ा गड्ढा है, रोज़ जाम लगता है",generated
+30,g12,HSR Layout,Clearance Of Garbage Dump Or Black Spot,gu,"HSR સેક્ટર 2 ના ખાલી પ્લોટમાં કોઈ કચરો અને બાંધકામનો કાટમાળ નાખે છે, રાત્રે સળગાવે પણ છે",generated
+31,g12,HSR Layout,Clearance Of Garbage Dump Or Black Spot,ur,ایچ ایس آر سیکٹر 2 کے خالی پلاٹ میں کوئی کچرا پھینک رہا ہے، رات کو جلاتے بھی ہیں,generated
+32,s01,Hebbal,Clearance Of Garbage Dump Or Black Spot,hi-Latn,"Hebbal kempapura main road pe kachra 1 hafte se pada hai, koi uthane nahi aaya",generated
+33,s02,Jayanagar,Fixing/Reparing Potholes,bn,"জয়নগর 9th ব্লকে রাস্তায় বড় গর্ত, স্কুটার চালাতে ভয় লাগে",generated
+34,s03,Malleswaram,Maintenance/Repair Of Streetlights,hi,"मल्लेश्वरम 15th क्रॉस पर स्ट्रीट लाइट खराब है, शिकायत किए 10 दिन हो गए",generated
+35,s04,Domlur,Fogging (Mosquito Menace) Or Pest Control,mr,"डोमलूर लेआउटमध्ये डास खूप झालेत, फॉगिंग करून महिना झाला",generated
+36,s05,Begur,Clearance Of Garbage Dump Or Black Spot,te,"బేగూర్ లేక్ దగ్గర చెత్త పోగుపడింది, ఎవరూ తీయడం లేదు",generated
+37,s06,Basavanagudi,Fixing/Reparing Potholes,mr,बसवनगुडी बुल टेम्पल रोडवर खड्ड्यांमुळे रोज गाड्या अडकतात,generated
+38,s07,BTM Layout,Stray Dog Sterilisation/Animal Birth Control (ABC),kn,"BTM 1st stage ಅಲ್ಲಿ ಒಂದು ಬೀದಿ ನಾಯಿ ಎಲ್ಲರನ್ನೂ ಕಚ್ಚೋಕೆ ಬರುತ್ತೆ, ಭಯ ಆಗ್ತಿದೆ",generated
+39,s08,Bellanduru,Maintenance/Repair Of Streetlights,ml,"ബെല്ലന്തൂർ ORR സർവീസ് റോഡിൽ കഴിഞ്ഞ ആഴ്ച മുതൽ ലൈറ്റ് ഇല്ല, ബസ് സ്റ്റോപ്പിനടുത്ത് നല്ല ഇരുട്ട്",generated
+40,s09,HSR Layout,Fogging (Mosquito Menace) Or Pest Control,mr,"HSR लेआउट सेक्टर 6 मध्ये डास खूप आहेत, मुलं आजारी पडतायत",generated
+41,s10,Koramangala,Stray Dog Sterilisation/Animal Birth Control (ABC),te,"కోరమంగల 6th బ్లాక్ లో కుక్కలు రాత్రంతా అరుస్తూ ఉన్నాయి, ఒకరిని కరిచాయి కూడా",generated
+42,s11,Hebbal,Fixing/Reparing Potholes,or,"ହେବ୍ବାଲ ରିଂ ରୋଡ ଜଙ୍କସନରେ ରାସ୍ତା ପୂରା ଭାଙ୍ଗିଯାଇଛି, ବାଇକରେ ଯିବା କଷ୍ଟ",generated
+43,s12,Jayanagar,Fogging (Mosquito Menace) Or Pest Control,gu,"જયનગર 3rd બ્લોકમાં મંદિર પાસેની ખુલ્લી ગટરમાં મચ્છર થાય છે, ફોગિંગ કરો",generated
+44,s13,Malleswaram,Clearance Of Garbage Dump Or Black Spot,bn,"মল্লেশ্বরম মার্কেটের পাশে ময়লা জমে আছে, দুর্গন্ধে হাঁটা যায় না",generated
+45,s14,Domlur,Fixing/Reparing Potholes,ur,ڈوملور فلائی اوور کے باہر پانی سے بھرا گڑھا ہے، نظر بھی نہیں آتا، اس ہفتے 2 حادثے ہوئے,generated
+46,s15,Begur,Maintenance/Repair Of Streetlights,kn,"ಬೇಗೂರು ಮೇನ್ ರೋಡಲ್ಲಿ ಒಂದೂ ಸ್ಟ್ರೀಟ್ ಲೈಟ್ ಉರೀತಿಲ್ಲ, ತುಂಬಾ ಕತ್ತಲೆ",generated
+47,s16,Basavanagudi,Clearance Of Garbage Dump Or Black Spot,gu,"બસવનગુડી ગાંધી બજાર પાસે ફૂટપાથ પર કચરો જ કચરો, ચાલવું મુશ્કેલ",generated
+48,s17,BTM Layout,Fogging (Mosquito Menace) Or Pest Control,ml,"BTM ലേഔട്ടിൽ കൊതുക് ശല്യം കൂടുതലാണ്, ദയവായി ഫോഗിംഗ് ചെയ്യൂ",generated
+49,s18,Bellanduru,Stray Dog Sterilisation/Animal Birth Control (ABC),ur,بیلندور میں صبح کی سیر پر آوارہ کتے پیچھے پڑ جاتے ہیں، بہت ڈر لگتا ہے,generated
+50,s19,Hebbal,Stray Dog Sterilisation/Animal Birth Control (ABC),or,"ହେବ୍ବାଲରେ ରାତିରେ ରାସ୍ତା କୁକୁର ଗାଡ଼ି ପଛରେ ଦୌଡ଼ୁଛନ୍ତି, ଜଣେ ପଡ଼ିଗଲେ",generated

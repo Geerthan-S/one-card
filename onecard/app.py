@@ -1,17 +1,19 @@
 import json
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import core, db, guard
+from onecard import auth, core, db, embed, guard
 from onecard.embed import ModelUnavailable
+from onecard.languages import ALL as ALL_LANGUAGES
 
 HERE = Path(__file__).parent
 
@@ -26,66 +28,127 @@ app = FastAPI(title="One Card", lifespan=lifespan, docs_url=None, redoc_url=None
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
+templates.env.globals["temporary_storage"] = db.temporary()
+templates.env.globals["missing_label"] = core.MISSING
 page = templates.TemplateResponse
 
 
+
+# Pages anyone may open. Everything else is for logged-in officers only.
+PUBLIC_PATHS = {"/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/healthz"}
+PUBLIC_PREFIXES = ("/sent/", "/static/")
+
+
+def is_public(path):
+    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
+
+
 @app.middleware("http")
-async def check_access(request: Request, call_next):
-    """Officer pages need a login. Another website open in the officer's browser must not be able to press our buttons."""
+async def officers_only(request: Request, call_next):
+    """Fails closed: a new page is locked unless it is added to PUBLIC_PATHS."""
+    request.state.officer = auth.officer_from_cookie(request.cookies.get(auth.COOKIE))
+    if not request.state.officer and not is_public(request.url.path):
+        if request.method == "GET":
+            target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            return RedirectResponse(f"/login?{urlencode({'next': target})}", 303)
+        return PlainTextResponse("Please log in as an officer", 401)
+    response = await call_next(request)
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    if request.state.officer:
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+@app.middleware("http")
+async def same_site_posts(request: Request, call_next):
+    """Another website open in the officer's browser must not be able to press our buttons."""
     origin = request.headers.get("origin")
     if request.method == "POST" and origin and urlsplit(origin).netloc != request.headers.get("host"):
         return PlainTextResponse("Request from another site refused", 403)
-    request.state.officer = guard.is_officer(request.cookies.get(guard.COOKIE))
-    path = request.url.path
-    if not request.state.officer and not path.startswith(guard.PUBLIC):
-        if request.method != "GET":
-            return PlainTextResponse("Please log in first", 403)
-        return RedirectResponse("/report" if path == "/" else "/login", 303)
     return await call_next(request)
 
 
+@app.get("/healthz")
+def healthz():
+    return PlainTextResponse("ok")
+
+
 @app.get("/login")
-def login_form(request: Request):
-    return page(request, "login.html")
+def login_form(request: Request, next: str = "/"):
+    return page(request, "login.html", {"next": auth.safe_next(next), "ready": auth.settings() is not None})
 
 
 @app.post("/login")
-def login(request: Request, password: Annotated[str, Form(max_length=200)]):
-    if guard.too_many(request, "login", 10):
-        return page(request, "login.html", {"error": "Too many tries. Please wait 10 minutes."}, 429)
-    if not guard.right_password(password):
-        return page(request, "login.html", {"error": "That password is not right."}, 403)
-    reply = RedirectResponse("/", 303)
-    reply.set_cookie(guard.COOKIE, guard.new_cookie(), max_age=guard.STAY, httponly=True, samesite="lax", secure=guard.hosted())
-    return reply
+def login(request: Request, username: Annotated[str, Form(max_length=100)], password: Annotated[str, Form(max_length=200)],
+          next: Annotated[str, Form(max_length=500)] = "/"):
+    client = request.client.host if request.client else "unknown"
+    target, ready = auth.safe_next(next), auth.settings() is not None
+    if auth.too_many_failures(client) or guard.too_many(request, "login", 20):
+        error, status = "Too many wrong tries. Please wait 15 minutes.", 429
+    elif not ready:
+        error, status = "Officer login is not set up on this server yet.", 503
+    elif auth.check_password(username, password):
+        response = RedirectResponse(target, 303)
+        response.set_cookie(auth.COOKIE, auth.make_cookie(), max_age=auth.LIFETIME, httponly=True, samesite="lax",
+                            secure=request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1" or bool(os.environ.get("VERCEL")), path="/")
+        return response
+    else:
+        auth.note_failure(client)
+        error, status = "Wrong username or password.", 401
+    return page(request, "login.html", {"next": target, "ready": ready, "username": username, "error": error}, status)
 
 
 @app.post("/logout")
 def logout():
-    reply = RedirectResponse("/report", 303)
-    reply.delete_cookie(guard.COOKIE)
-    return reply
+    response = RedirectResponse("/report", 303)
+    response.delete_cookie(auth.COOKIE, path="/")
+    return response
 
 
 @app.get("/")
-def home(request: Request, department: str = ""):
-    cards = core.cards("closed IS NULL")
+def home(request: Request, department: str = "", urgency: str = ""):
+    cards = core.most_pressing_first(core.cards("closed IS NULL"))
     names = sorted({c["department"] for c in cards if c["department"]})
+    missing = sum(1 for c in cards if not c["department"])
+    counts = {level: sum(c["urgency"] == level for c in cards) for level in ("emergency", "urgent", "routine")}
     if department:
         cards = [c for c in cards if (c["department"] or "waiting") == department]
-    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department, "alerts": core.alerts()})
+    if urgency:
+        cards = [c for c in cards if (c["urgency"] or "unrated") == urgency]
+    try:
+        cap = embed.daily_cap()
+    except ModelUnavailable:
+        cap = None
+    return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department,
+                                       "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
+                                       "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
+                                       "cap": cap})
+
+
+def _whole_number(text: str) -> int | None:
+    """A query value as a number, or None when it is blank or not a number (the filter form sends group= for All issues)."""
+    text = text.strip()
+    return int(text) if text.isdigit() else None
 
 
 @app.get("/map")
-def city_map(request: Request):
-    rising = {area for a in core.alerts() for area, _ in a["areas"]}
-    areas = {}
-    for c in core.cards("closed IS NULL"):
-        if c["area"] in core.AREAS:
-            a = areas.setdefault(c["area"], {"name": c["area"], "at": core.AREAS[c["area"]], "reports": 0, "rising": c["area"] in rising, "cards": []})
-            a["reports"] += len(c["reports"])
-            a["cards"].append({"id": c["id"], "reports": len(c["reports"]), "department": c["department"] or "Waiting for a department"})
-    return page(request, "map.html", {"areas": sorted(areas.values(), key=lambda a: -a["reports"])})
+def city_map(request: Request, group: str = "", card: str = "", department: str = "", urgency: str = ""):
+    """Officer heat map: open reports per ward, for all groups or for one. Real counts only, no model call."""
+    group, card = _whole_number(group), _whole_number(card)
+    rising = sorted({area for a in core.alerts() for area, _ in a["areas"]})
+    heat = core.heat_map(department, urgency)
+    chosen = None
+    if card is not None:  # a card picks the group it belongs to
+        chosen = next((g for g in heat["groups"] if card in g["cards"]), None)
+    elif group is not None:
+        chosen = next((g for g in heat["groups"] if g["id"] == group), None)
+    shown = chosen["wards"] if chosen else heat["wards"]
+    names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
+    return page(request, "map.html", {"heat": heat, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
+                                      "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
+                                      "asked": group if card is None else card, "asked_card": card is not None})
 
 
 @app.get("/cards/{card_id}")
@@ -96,7 +159,7 @@ def card(request: Request, card_id: int):
     with db.connect() as con:
         depts = core.departments(con)
     maybe = [] if found[0]["closed"] else core.maybe_same(card_id, found[0]["area"])
-    return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe})
+    return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id)})
 
 
 @app.post("/cards/{card_id}/join")
@@ -145,19 +208,86 @@ def report(request: Request, text: Annotated[str, Form(max_length=2000)], area: 
         error, status = "Too many reports from this connection. Please wait 10 minutes.", 429
     else:
         try:
-            return RedirectResponse(f"/sent/{core.add_complaint(text, area)}", 303)
+            return RedirectResponse(f"/sent/{core.file_complaint(text, area)[1]}", 303)
         except ModelUnavailable as e:
             error, status = str(e), 503
     return page(request, "report.html", {"areas": core.AREAS, "text": text, "area": area, "error": error}, status)
 
 
-@app.get("/sent/{card_id}")
-def sent(request: Request, card_id: int):
-    """What the citizen sees: how many others, never their words."""
-    found = core.cards("cards.id=?", (card_id,))
+@app.get("/sent/{number}")
+def sent(request: Request, number: str):
+    """What the citizen sees: how many others, never their words. Opened by tracking number, so nobody can count through reports."""
+    found = core.track(number)
     if not found:
-        raise HTTPException(404, "No such card")
-    return page(request, "sent.html", {"card": found[0], "others": len(found[0]["reports"]) - 1})
+        raise HTTPException(404, "No report with this tracking number")
+    return page(request, "sent.html", {"report": found, "reasons": core.FLAG_REASONS}, headers={"Cache-Control": "no-store"})
+
+
+def track_page(request, number, error=None, status=200):
+    found = core.track(number) if number.strip() else None
+    if number.strip() and not found and not error:
+        error, status = "We could not find this tracking number. Please check it and try again.", 404
+    return page(request, "track.html", {"number": number, "report": found, "error": error, "areas": core.AREAS,
+                                        "reasons": core.FLAG_REASONS, "note_length": core.FLAG_NOTE_LENGTH},
+                status, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/track")
+def track(request: Request, number: Annotated[str, Query(max_length=40)] = ""):
+    """Public: a citizen types their tracking number and sees where their report stands. No model call."""
+    return track_page(request, number)
+
+
+# Citizen actions: at most CITIZEN_TRIES per visitor in CITIZEN_WINDOW seconds, right or wrong, so the forms cannot be
+# used to guess tracking numbers or to flood officers. Each report also has its own limits in core. No model call.
+CITIZEN_TRIES = 10
+CITIZEN_WINDOW = 60 * 60
+_citizen_tries: dict[str, list[float]] = {}
+
+
+def citizen_try_allowed(client):
+    now = time.time()
+    if len(_citizen_tries) > 10_000:  # keep memory bounded
+        _citizen_tries.clear()
+    recent = [t for t in _citizen_tries.get(client, []) if t > now - CITIZEN_WINDOW]
+    _citizen_tries[client] = recent
+    if len(recent) >= CITIZEN_TRIES:
+        return False
+    recent.append(now)
+    return True
+
+
+def citizen_action(request, number, action):
+    """Only someone who has the tracking number can act on that report."""
+    client = request.client.host if request.client else "unknown"
+    if not citizen_try_allowed(client):
+        return track_page(request, number, "Too many changes from this device. Please wait an hour and try again.", 429)
+    try:
+        action()
+    except core.CannotCorrect as e:
+        return track_page(request, number, str(e), 409)
+    return RedirectResponse(f"/track?{urlencode({'number': core.clean_number(number)})}#yours", 303)
+
+
+@app.post("/track/correct")
+def correct_area(request: Request, number: Annotated[str, Form(max_length=40)], area: Annotated[str, Form(max_length=100)]):
+    """The citizen fixes the area of their own report, until an officer marks it fixed."""
+    return citizen_action(request, number, lambda: core.correct_area(number, area))
+
+
+@app.post("/track/flag")
+def flag(request: Request, number: Annotated[str, Form(max_length=40)], reason: Annotated[str, Form(max_length=20)],
+         note: Annotated[str, Form(max_length=core.FLAG_NOTE_LENGTH)] = ""):
+    """The citizen says something is wrong. An officer decides; the citizen never changes the department or grouping."""
+    return citizen_action(request, number, lambda: core.flag(number, reason, note))
+
+
+@app.post("/flags/{flag_id}/handled")
+def flag_handled(flag_id: int):
+    card = core.handle_flag(flag_id)
+    if card is None:
+        raise HTTPException(404, "No such flag")
+    return RedirectResponse(f"/cards/{card}", 303)
 
 
 def departments_page(request, status=200, **extra):
@@ -187,15 +317,60 @@ def new_department(request: Request, name: Annotated[str, Form(max_length=80)], 
     return departments_page(request, status, error=error, name=name, text=text)
 
 
+def search_page(request, question="", department="", area="", found=None, error=None, status=200):
+    """Ask in any language. The meaning map reuses saved vectors only; the question's own vector places it on the map."""
+    with db.connect() as con:
+        names = [d["name"] for d in core.departments(con)]
+    picture = core.meaning_map(found["vector"] if found else None)
+    neighbours = [r["id"] for r in found["results"]] if found else []
+    return page(request, "search.html", {"question": question, "department": department, "area": area, "names": names,
+                                         "areas": sorted(core.AREAS), "results": found["results"] if found else None,
+                                         "picture": picture, "neighbours": neighbours, "error": error,
+                                         "length": core.SEARCH_LENGTH}, status)
+
+
+@app.get("/search")
+def search_form(request: Request):
+    """Officers only (not in PUBLIC_PATHS). Shows the meaning map; makes no model call."""
+    return search_page(request)
+
+
+@app.post("/search")
+def search(request: Request, question: Annotated[str, Form(max_length=core.SEARCH_LENGTH)],
+           department: Annotated[str, Form(max_length=80)] = "", area: Annotated[str, Form(max_length=100)] = ""):
+    """One Param 2 call for a new question (purpose "search"), none for a repeated one. A POST, so another site cannot spend calls."""
+    question = question.strip()
+    if len(question) < 2:
+        return search_page(request, question, department, area, error="Please type what you are looking for.", status=422)
+    if area and area not in core.AREAS:
+        return search_page(request, question, department, "", error="Please choose an area from the list.", status=422)
+    try:
+        found = core.search(question, department, area)
+    except ModelUnavailable as e:
+        return search_page(request, question, department, area, error=str(e), status=503)
+    return search_page(request, question, department, area, found)
+
+
 @app.get("/ledger")
 def ledger(request: Request):
     with db.connect() as con:
         total = con.execute("SELECT COUNT(*) FROM model_calls").fetchone()[0]
         calls = con.execute("SELECT * FROM model_calls ORDER BY id DESC LIMIT 200").fetchall()
-    return page(request, "ledger.html", {"calls": calls, "total": total})
+        today = embed.calls_today(con)
+    try:
+        cap = embed.daily_cap()
+    except ModelUnavailable:
+        cap = None
+    return page(request, "ledger.html", {"calls": calls, "total": total, "today": today, "cap": cap})
 
 
 @app.get("/results")
 def results(request: Request):
     routing, grouping = (json.loads((HERE.parent / f).read_text()) for f in ("results.json", "results_grouping.json"))
-    return page(request, "results.html", {"routing": routing, "grouping": grouping})
+    generated_file = HERE.parent / "results_generated.json"  # kept apart from the real-data scores; absent until scored
+    generated = json.loads(generated_file.read_text()) if generated_file.exists() else None
+    languages_file = HERE.parent / "results_languages.json"  # 22-language test; absent until scored on the Mac
+    languages = json.loads(languages_file.read_text()) if languages_file.exists() else None
+    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated, "speed": core.speed(),
+                                          "languages": languages, "all_languages": ALL_LANGUAGES,
+                                          "rule": core.GROUPING_RULE, "rules": core.RULES})

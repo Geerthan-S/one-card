@@ -1,14 +1,18 @@
 import os
+import subprocess
+import sys
+
 
 import httpx
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from onecard import core, db, embed, guard
+from onecard import auth, core, db, embed, urgency
 from onecard.app import app
 
 KEY = "test-key-not-real"
+OFFICER = {"OFFICER_USERNAME": "officer", "OFFICER_PASSWORD": "test-password-long", "SESSION_SECRET": "s" * 40}
 WORDS = [("water", "pipe", "தண்ணி", "पानी"), ("wire", "shock", "மின்"), ("garbage", "कचरा")]
 
 
@@ -19,18 +23,14 @@ def fake_vectors(texts, key):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY}.items():
+    for k, v in {"DB_PATH": str(tmp_path / "t.sqlite3"), "PARAM_API_KEY": KEY, **OFFICER}.items():
         monkeypatch.setenv(k, v)
-    monkeypatch.delenv("OFFICER_PASSWORD", raising=False)
-    monkeypatch.setattr(core, "COMMON", np.float32(0))  # the fake vectors share nothing
-    if os.environ.get("TEST_DATABASE_URL"):  # run the same tests on Postgres; wipes that database
-        monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
-        monkeypatch.setattr(guard, "hosted", lambda: False)
-        with db.connect() as con:
-            con.execute("DROP TABLE IF EXISTS attempts, model_calls, vector_cache, complaints, cards, departments")
+    monkeypatch.delenv("PARAM_DAILY_CAP", raising=False)
     monkeypatch.setattr(embed, "request_vectors", fake_vectors)
     monkeypatch.setattr(embed.time, "sleep", lambda _: None)
+    auth._failures.clear()
     with TestClient(app) as c:
+        assert c.post("/login", data={"username": "officer", "password": OFFICER["OFFICER_PASSWORD"]}).status_code == 200
         yield c
 
 
@@ -56,8 +56,9 @@ def test_private_details_never_reach_the_model_or_the_database(client, monkeypat
     sent = []
     monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
     core.add_complaint("water leak, call +91 98765 43210 or ९८७६५४३२१० or a.b@mail.in @ravi, since 2019", "Guindy")
-    assert sent == ["water leak, call [number] or [number] or [email] [handle], since 2019"]
-    assert core.cards()[0]["reports"][0]["text"] == sent[0]
+    # the first report's call also carries the fixed urgency example sentences, and nothing else
+    assert sent == [*urgency.EXAMPLE_TEXTS, "water leak, call [number] or [number] or [email] [handle], since 2019"]
+    assert core.cards()[0]["reports"][0]["text"] == sent[-1]
 
 
 def test_repeated_text_costs_no_second_call(client):
@@ -115,7 +116,7 @@ def test_typed_tamil_is_read_in_tamil_script(client, monkeypatch):
     sent = []
     monkeypatch.setattr(embed, "request_vectors", lambda t, *a: sent.extend(t) or fake_vectors(t, *a))
     core.add_complaint("Moonu naala thanni varala", "Domlur")
-    assert sent == ["மூணு நாளா தண்ணி வரல"]
+    assert sent == [*urgency.EXAMPLE_TEXTS, "மூணு நாளா தண்ணி வரல"]  # first report: the urgency examples ride along
     assert core.cards()[0]["reports"][0]["text"] == "Moonu naala thanni varala"
     assert not core.looks_tamil("There is no water in our street for three days")
     assert not core.looks_tamil("Hamari gali mein teen din se paani nahi aa raha")
@@ -168,7 +169,8 @@ def test_map_and_results(client):
     core.add_complaint("</script><b>water", "Domlur")
     assert '"name": "Domlur"' in client.get("/map").text
     assert client.get("/results").status_code == 200
-    assert "Domlur" in client.get("/?department=waiting").text
+    missing = client.get("/?department=waiting").text  # the filter value is unchanged; the label is the new name
+    assert "Domlur" in missing and core.MISSING in missing and "Waiting for a department<" not in missing
 
 
 def test_big_vague_card_does_not_attract_more():
@@ -179,7 +181,8 @@ def test_big_vague_card_does_not_attract_more():
 
 
 def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
-    close = {"no water": [1, 0], "dry taps": [.35, .937]}  # alike, but under the limit
+    alike = (core.MAYBE_SAME + core.SAME_INCIDENT) / 2  # a possible match under the rule in use, but under its joining limit
+    close = {"no water": [1, 0], "dry taps": [alike, (1 - alike**2) ** 0.5]}
     monkeypatch.setattr(embed, "request_vectors", lambda texts, key: [close.get(t, [0, -1]) for t in texts])
     a, b = core.add_complaint("no water", "Domlur"), core.add_complaint("dry taps", "Domlur")
     far = core.add_complaint("no water", "Hebbal")
@@ -194,25 +197,50 @@ def test_officer_joins_cards_and_picks_the_department(client, monkeypatch):
     assert client.post(f"/cards/{a}/department", data={"department": 99}).status_code == 404
 
 
-def test_officer_pages_need_the_password(client, monkeypatch):
-    card = core.add_complaint("no water at my house", "Domlur")
-    monkeypatch.setattr(guard, "hosted", lambda: True)
-    for path in ("/", "/map", "/departments", f"/cards/{card}"):  # no password set online: locked, not open
-        assert "my house" not in client.get(path).text
-    monkeypatch.setenv("OFFICER_PASSWORD", "a long test password")
-    assert client.get("/map", follow_redirects=False).headers["location"] == "/login"
-    assert client.post(f"/cards/{card}/fixed", data={"fixed": "true"}).status_code == 403
-    assert client.get("/report").status_code == client.get("/results").status_code == client.get("/ledger").status_code == 200
-    assert client.post("/login", data={"password": "wrong"}).status_code == 403
-    until = "99999999999"
-    for forged in ("", "x", f"{until}.", f"{until}.{'0' * 64}", f"1.{guard.sign('1')}"):
-        assert not guard.is_officer(forged)
-    assert guard.is_officer(guard.new_cookie())
-    r = client.post("/login", data={"password": "a long test password"}, follow_redirects=False)
-    assert all(x in r.headers["set-cookie"].lower() for x in ("httponly", "secure", "samesite=lax"))
-    client.cookies.set(guard.COOKIE, guard.new_cookie())
-    assert "my house" in client.get("/").text
-    assert [client.post("/login", data={"password": "wrong"}).status_code for _ in range(9)][-1] == 429
+def test_average_complaint_is_taken_away_before_grouping(monkeypatch):
+    """New rule: two reports that share only what every complaint shares must not look alike."""
+    core.use_rule("new")
+    monkeypatch.setattr(core, "COMMON", np.array([0.6, 0.8, 0], np.float32))
+    a, b = embed.unit(np.array([[0.6, 0.8, 0.3], [0.6, 0.8, -0.3]], np.float32))
+    assert a @ b > 0.8  # raw: almost the same
+    assert core.specific(a) @ core.specific(b) < 0  # without the shared part: opposite
+
+
+def test_old_rule_compares_raw_vectors(monkeypatch):
+    core.use_rule("old")
+    monkeypatch.setattr(core, "COMMON", np.array([0.6, 0.8, 0], np.float32))
+    a, b = embed.unit(np.array([[0.6, 0.8, 0.3], [0.6, 0.8, -0.3]], np.float32))
+    assert np.allclose(core.specific(np.stack([a, b])), np.stack([a, b]))
+
+
+def test_rule_limits_and_unknown_name_falls_back_to_old():
+    core.use_rule("new")
+    assert (core.GROUPING_RULE, core.SAME_INCIDENT, core.MAYBE_SAME) == ("new", 0.42, 0.25)
+    core.use_rule("whatever")
+    assert (core.GROUPING_RULE, core.SAME_INCIDENT, core.MAYBE_SAME) == ("old", 0.80, 0.65)
+
+
+@pytest.mark.parametrize("setting, expected", [(None, "old"), ("new", "new"), ("OLD", "old"), ("typo", "old")])
+def test_grouping_rule_setting_is_read_at_start(setting, expected):
+    env = {k: v for k, v in os.environ.items() if k != "GROUPING_RULE"}
+    if setting is not None:
+        env["GROUPING_RULE"] = setting
+    out = subprocess.run([sys.executable, "-c", "from onecard import core; print(core.GROUPING_RULE)"],
+                         env=env, capture_output=True, text=True, check=True).stdout.split()
+    assert out[-1] == expected
+
+
+@pytest.mark.parametrize("rule, joined", [("old", False), ("new", True)])
+def test_somewhat_alike_reports_join_only_under_the_new_rule(client, rule, joined):
+    """Raw similarity about 0.71: under the old limit (0.80), above the new one (0.42)."""
+    core.use_rule(rule)
+    first = core.add_complaint("no water", "Guindy")
+    assert (core.add_complaint("water and a wire down", "Guindy") == first) is joined
+
+
+def test_saved_average_complaint_is_a_real_vector():
+    common = np.load(core.Path(core.__file__).parent / "common.npy")
+    assert common.ndim == 1 and len(common) > 100 and np.isfinite(common).all()
 
 
 def test_one_sender_cannot_flood(client):

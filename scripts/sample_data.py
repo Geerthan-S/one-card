@@ -1,6 +1,7 @@
 """Fills an empty database for a demo: real Bengaluru complaints with new dates, plus one made-up water problem.
 
 There is no water department on purpose, so adding one live moves the waiting cards.
+There is a drains department, so blocked storm drains go there and are not taken by the water department added live.
 """
 import json
 import random
@@ -12,6 +13,10 @@ from scripts.evaluate import DEPARTMENTS
 REAL = 150
 NAMES = ["Garbage", "Roads", "Streetlights", "Stray dogs", "Mosquitoes"]  # in the order of DEPARTMENTS
 WARDS = ["HSR Layout", "Bellanduru", "Koramangala", "Hebbal", "Jayanagar", "Vijayanagar", "Horamavu", "Varthur", "Malleswaram", "Begur"]
+# Extra demo department. Its wording avoids the word "water", so "no water" reports keep waiting for the live water department.
+DRAINS = ("Drains", "Clears blocked storm drains, gutters and roadside nalas. Handles drains that overflow or flood the street after rain.")
+# What to type when adding the water department live in the demo. It names drinking water, taps and pipes, not drains or rain.
+WATER_DEPARTMENT = ("Water supply", "Restores drinking water to homes. Handles taps that run dry, low pressure and broken water pipes.")
 # Written by an AI tool (Claude). Not real reports.
 WATER = [
     ("Koramangala", "ಮೂರು ದಿನದಿಂದ ನಮ್ಮ ಬೀದಿಗೆ ನೀರು ಬಂದಿಲ್ಲ, ದಯವಿಟ್ಟು ಸರಿಪಡಿಸಿ"),
@@ -39,6 +44,7 @@ def main():
     embed([core.model_text(core.mask(t)) for _, t in real + WATER], "sample data")  # fills the cache, 32 texts a call; if this fails, just run again
     for name, text in zip(NAMES, DEPARTMENTS.values(), strict=True):
         core.add_department(name, text)
+    core.add_department(*DRAINS)
     for area, text in real + WATER:
         core.add_complaint(text, area)
     with db.connect(write=True) as con:

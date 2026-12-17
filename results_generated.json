@@ -1,0 +1,31 @@
+{
+  "label": "Generated test complaints, written from the perspective of how real citizen complaints read.",
+  "complaints": 50,
+  "groups_of_several": 12,
+  "grouping_rule": "old",
+  "grouping": {
+    "limit": 0.8,
+    "precision": 0.931,
+    "recall": 1.0,
+    "recall_by_language": {
+      "bn": 1.0,
+      "gu": 1.0,
+      "hi": 1.0,
+      "hi-Latn": 1.0,
+      "kn": 1.0,
+      "ml": 1.0,
+      "mr": 1.0,
+      "or": 1.0,
+      "ta": 1.0,
+      "ta-Latn": 1.0,
+      "te": 1.0,
+      "ur": 1.0
+    }
+  },
+  "routing": {
+    "limit": 0.62,
+    "accuracy_no_limit": 0.96,
+    "sent": 0.72,
+    "right_when_sent": 1.0
+  }
+}

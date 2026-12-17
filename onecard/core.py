@@ -1,22 +1,48 @@
 import json
+import os
 import re
+import secrets
+import time
 import unicodedata
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
+from onecard import urgency
 from onecard.db import ago, connect, now
-from onecard.embed import embed, unit
+from onecard.embed import calls_today, embed, is_cached, unit
 from onecard.tamil import looks_tamil, to_script
 
-SAME_INCIDENT = 0.42  # chosen by scripts/evaluate_grouping.py on its dev halves
-MAYBE_SAME = 0.25  # shown to the officer as a possible match, never joined automatically
-DEPARTMENT_FIT = 0.62  # chosen by scripts/evaluate.py on its dev half
+# Two grouping rules, chosen with the GROUPING_RULE setting (default "old"):
+#   old: raw Param 2 vectors, joining limit 0.80. Fewer wrong joins; misses more differently worded reports.
+#   new: the average complaint is taken away first (see specific()), joining limit 0.42 (tuned by
+#        scripts/evaluate_grouping.py on its dev halves). Finds more, but joins more unrelated reports in a busy area.
+# SAME_INCIDENT joins a report to a card; MAYBE_SAME only shows a possible match to the officer.
+RULES = {"old": {"same": 0.80, "maybe": 0.65, "subtract_common": False},
+         "new": {"same": 0.42, "maybe": 0.25, "subtract_common": True}}
+
+
+def use_rule(name):
+    """Switches the grouping rule for this process. Unknown names fall back to "old", the safer rule, with a warning."""
+    global GROUPING_RULE, SAME_INCIDENT, MAYBE_SAME
+    if name not in RULES:
+        print(f"GROUPING_RULE={name!r} is not old or new; using old")
+        name = "old"
+    GROUPING_RULE, SAME_INCIDENT, MAYBE_SAME = name, RULES[name]["same"], RULES[name]["maybe"]
+
+
+use_rule(os.environ.get("GROUPING_RULE", "old").strip().lower())
+DEPARTMENT_FIT = 0.62  # chosen by scripts/evaluate.py on its dev half; raw vectors, not specific()
+MISSING = "Missing / other (waiting for a department)"  # where a card goes when no department fits it
 
 # An alert: at least this many reports in a day, in at least two scripts, and three times the usual day.
 ALERT_REPORTS = 5
 ALERT_GROWTH = 3
+
+# On the heat map an emergency-rated report counts this many times; every other report counts once.
+EMERGENCY_HEAT = 3
 
 # Bengaluru wards and the middle of the complaints seen in each.
 AREAS = json.loads((Path(__file__).parent / "areas.json").read_text())
@@ -64,7 +90,10 @@ def specific(vectors):
     """What makes each text different: its vector without what all complaints share.
 
     Without this, two unrelated complaints already look 60% alike, and the same problem in other words barely stands out.
+    Used only by the "new" rule; the "old" rule compares the raw vectors.
     """
+    if not RULES[GROUPING_RULE]["subtract_common"]:
+        return unit(np.asarray(vectors, np.float32))
     return unit(vectors - COMMON)
 
 
@@ -86,8 +115,61 @@ def card_vectors(con, where="1=1", args=()):
     return groups
 
 
-def add_complaint(text, area):
-    """Masks, embeds and files one complaint. Returns its card id."""
+# Tracking numbers: random, so nobody can guess another person's number from their own.
+# No 0, 1, I, L or O, so a number read aloud or copied by hand is not mistaken.
+NUMBER_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+NUMBER_LENGTH = 8
+
+
+def new_number():
+    raw = "".join(secrets.choice(NUMBER_LETTERS) for _ in range(NUMBER_LENGTH))
+    return f"OC-{raw[:4]}-{raw[4:]}"
+
+
+def clean_number(typed):
+    """The stored form of a number as a citizen may type it: any case, with or without OC and dashes."""
+    raw = re.sub(r"[^A-Z0-9]", "", (typed or "").upper())
+    if len(raw) == NUMBER_LENGTH + 2 and raw.startswith("OC"):
+        raw = raw[2:]
+    if len(raw) != NUMBER_LENGTH or any(c not in NUMBER_LETTERS for c in raw):
+        return None
+    return f"OC-{raw[:4]}-{raw[4:]}"
+
+
+def urgency_examples():
+    """Vectors of the urgency example sentences. Normally cached by the first report; otherwise one call (purpose "urgency examples")."""
+    return embed(urgency.EXAMPLE_TEXTS, "urgency examples")
+
+
+def decision_record(vector, depts, dept_vectors, card_score, joined):
+    """What the app saw when it filed a report, saved as JSON so the officer can see why it went where it went.
+
+    Every number is a dot product of vectors already in hand: recording it makes no model call.
+    card_score is the closest open card in the same area (None when there was none).
+    """
+    scores = sorted(((d["name"], round(float(s), 3)) for d, s in zip(depts, dept_vectors @ vector)),
+                    key=lambda x: -x[1]) if depts else []
+    return json.dumps({"departments": scores, "department_limit": DEPARTMENT_FIT,
+                       "card_score": None if card_score is None else round(float(card_score), 3),
+                       "card_limit": SAME_INCIDENT, "joined": bool(joined)})
+
+
+def decision_of(raw):
+    """The saved decision as a dict, or None for reports filed before decisions were saved."""
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return None
+
+
+def file_complaint(text, area):
+    """Masks, embeds and files one complaint. Returns (card id, tracking number).
+
+    Also rates its urgency from the same vector, and records how long handling it took, for the speed counter.
+    """
+    start = time.perf_counter()
     text = mask(text)
     with connect() as con:
         depts = departments(con)
@@ -95,16 +177,194 @@ def add_complaint(text, area):
         dept_vectors = embed([d["text"] for d in depts], "department")
     else:
         dept_vectors = None
-    vector = embed([model_text(text)], "complaint")[0]
+    read = model_text(text)
+    fresh = not is_cached(read)
+    # The urgency examples ride along in the report's own call the first time, so it stays one call per report.
+    first_time = not all(is_cached(t) for t in urgency.EXAMPLE_TEXTS)
+    vectors = embed([*urgency.EXAMPLE_TEXTS, read], "complaint + urgency examples" if first_time else "complaint")
+    examples, vector = vectors[:-1], vectors[-1]
+    level, why = urgency.judge([text, read], vector, examples)
     with connect(write=True) as con:
         others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
         card, score = closest(others, specific(vector))
-        if card is None or score < SAME_INCIDENT:
+        joined = card is not None and score >= SAME_INCIDENT
+        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined)
+        if not joined:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id",
                                (area, best_department(vector, depts, dept_vectors))).fetchone()[0]
-        con.execute("INSERT INTO complaints(card_id, text, script, vector, created) VALUES(?,?,?,?,?)",
-                    (card, text, script_of(text), vector.tobytes(), now()))
-    return card
+        # created is written here: databases made by the first version have no default for it.
+        report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision) "
+                             "VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",
+                             (card, text, script_of(text), vector.tobytes(), now(), level, why, int(fresh), decision)).fetchone()[0]
+        while True:
+            number = new_number()
+            if not con.execute("SELECT 1 FROM tracking WHERE number=?", (number,)).fetchone():
+                break
+        con.execute("INSERT INTO tracking(number, complaint_id) VALUES(?,?)", (number, report))
+        # Time from receiving the text to the card being saved, model call included. Measured, not estimated.
+        con.execute("UPDATE complaints SET handle_ms=? WHERE id=?", (round((time.perf_counter() - start) * 1000, 1), report))
+    return card, number
+
+
+def rate_unrated():
+    """Gives an urgency to older reports saved before urgency existed. Uses their saved vectors, so the only model call is
+    the urgency examples, once. Returns how many were rated."""
+    examples = urgency_examples()
+    with connect(write=True) as con:
+        rows = con.execute("SELECT id, text, vector FROM complaints WHERE urgency IS NULL").fetchall()
+        for r in rows:
+            level, why = urgency.judge([r["text"], model_text(r["text"])], np.frombuffer(r["vector"], np.float32), examples)
+            con.execute("UPDATE complaints SET urgency=?, urgency_why=? WHERE id=?", (level, why, r["id"]))
+    return len(rows)
+
+
+def add_complaint(text, area):
+    """Masks, embeds and files one complaint. Returns its card id."""
+    return file_complaint(text, area)[0]
+
+
+def _mine(con, number):
+    """The citizen's own report and its card, by tracking number. None if unknown."""
+    return con.execute("""SELECT tracking.number, complaints.id AS report, complaints.text, complaints.vector, cards.id AS card,
+          cards.area, cards.department_id, departments.name AS department, cards.closed,
+          date(complaints.created, '+330 minutes') AS received, date(cards.closed, '+330 minutes') AS fixed,
+          (SELECT COUNT(*) FROM complaints c2 WHERE c2.card_id=cards.id) - 1 AS others,
+          (SELECT COUNT(*) FROM complaints c2 WHERE c2.card_id=cards.id AND c2.id < complaints.id) AS earlier
+        FROM tracking JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id
+        LEFT JOIN departments ON departments.id=department_id WHERE tracking.number=?""", (number,)).fetchone()
+
+
+def track(typed):
+    """What a citizen may see about their own report: their own words, never anyone else's. None if the number is unknown.
+
+    Read from the saved card, so it makes no model call. Follows the report if an officer joins or splits cards.
+    """
+    number = clean_number(typed)
+    if not number:
+        return None
+    with connect() as con:
+        row = _mine(con, number)
+        if not row:
+            return None
+        changes = con.execute("SELECT field, old, new, date(created, '+330 minutes') AS day FROM corrections WHERE complaint_id=? ORDER BY id",
+                              (row["report"],)).fetchall()
+        raised = con.execute("SELECT reason, note, handled, date(created, '+330 minutes') AS day FROM flags WHERE complaint_id=? ORDER BY id",
+                             (row["report"],)).fetchall()
+    return {"number": row["number"], "text": row["text"], "area": row["area"], "department": row["department"],
+            "received": row["received"], "fixed": row["fixed"], "others": row["others"], "earlier": row["earlier"],
+            "editable": not row["closed"], "corrections": [dict(c) for c in changes],
+            "corrections_left": max(0, CORRECTION_LIMIT - len(changes)),
+            "flags": [dict(f) for f in raised], "flags_left": max(0, FLAG_LIMIT - len(raised))}
+
+
+# What a citizen may do with their own report, by tracking number. Neither makes a model call.
+# - Correct the area, until an officer marks the card fixed. The old area stays in the corrections table for the officer.
+# - Flag that something else is wrong. Only an officer changes the department or the grouping, or adds a department.
+CORRECTION_LIMIT = 5  # area corrections per report
+FLAG_LIMIT = 3  # flags per report
+FLAG_REASONS = {
+    "department": "Wrong department",
+    "grouping": "Should be grouped differently",
+    "new_kind": "New kind of problem: no department fits",
+    "other": "Something else",
+}
+FLAG_NOTE_LENGTH = 300
+
+
+class CannotCorrect(Exception):
+    """Safe to show to the citizen."""
+
+
+def _own(con, number):
+    row = _mine(con, number) if number else None
+    if not row:
+        raise CannotCorrect("We could not find this tracking number. Please check it and try again.")
+    return row
+
+
+def _move(con, row, vector, area):
+    """Moves one report to the open card in the new area it matches, or to a card of its own there.
+
+    The officer's existing join rule (SAME_INCIDENT on the saved vector), so no model call. A report alone on its card
+    with no match takes its card along. A card left empty is removed. The department stays as it was.
+    """
+    others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL AND cards.id != ?", (area, row["card"])).items()}
+    target, score = closest(others, specific(vector))
+    alone = row["others"] == 0
+    if target is None or score < SAME_INCIDENT:
+        if alone:
+            con.execute("UPDATE cards SET area=? WHERE id=?", (area, row["card"]))
+            return row["card"]
+        target = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id", (area, row["department_id"])).fetchone()[0]
+    con.execute("UPDATE complaints SET card_id=? WHERE id=?", (target, row["report"]))
+    if alone:
+        con.execute("DELETE FROM cards WHERE id=?", (row["card"],))
+    return target
+
+
+def correct_area(typed, area):
+    """A citizen fixes the area of their own report. No model call: the saved vector is reused. Returns whether it changed."""
+    if area not in AREAS:
+        raise CannotCorrect("Please choose an area from the list.")
+    with connect(write=True) as con:
+        row = _own(con, clean_number(typed))
+        if row["closed"]:
+            raise CannotCorrect("An officer has already marked this problem fixed, so the area can no longer be changed.")
+        if area == row["area"]:
+            return False
+        used = con.execute("SELECT COUNT(*) FROM corrections WHERE complaint_id=?", (row["report"],)).fetchone()[0]
+        if used >= CORRECTION_LIMIT:
+            raise CannotCorrect(f"The area of this report has already been changed {CORRECTION_LIMIT} times, which is the most allowed.")
+        _move(con, row, np.frombuffer(row["vector"], np.float32), area)
+        con.execute("INSERT INTO corrections(complaint_id, field, old, new) VALUES(?,?,?,?)", (row["report"], "area", row["area"], area))
+    return True
+
+
+def flag(typed, reason, note=""):
+    """A citizen says something is wrong with their own report. An officer decides what to do. No model call."""
+    if reason not in FLAG_REASONS:
+        raise CannotCorrect("Please choose what is wrong.")
+    note = mask(note or "")[:FLAG_NOTE_LENGTH]
+    with connect(write=True) as con:
+        row = _own(con, clean_number(typed))
+        used = con.execute("SELECT COUNT(*) FROM flags WHERE complaint_id=?", (row["report"],)).fetchone()[0]
+        if used >= FLAG_LIMIT:
+            raise CannotCorrect(f"This report has already been flagged {FLAG_LIMIT} times, which is the most allowed. An officer will look at it.")
+        con.execute("INSERT INTO flags(complaint_id, reason, note) VALUES(?,?,?)", (row["report"], reason, note))
+    return True
+
+
+def corrections_on_card(card):
+    """{report id: [area corrections and flags]} for the officer's card page. Old values are what the citizen first sent."""
+    with connect() as con:
+        rows = con.execute("""SELECT corrections.complaint_id, corrections.created, 'area' AS kind, old, new, NULL AS reason,
+              NULL AS note, NULL AS handled, NULL AS id
+            FROM corrections JOIN complaints ON complaints.id=complaint_id WHERE card_id=?
+            UNION ALL SELECT flags.complaint_id, flags.created, 'flag', NULL, NULL, reason, note, handled, flags.id
+            FROM flags JOIN complaints ON complaints.id=complaint_id WHERE card_id=? ORDER BY 2""", (card, card)).fetchall()
+    out = {}
+    for r in rows:
+        item = dict(r)
+        item["reason_text"] = FLAG_REASONS.get(r["reason"], "")
+        out.setdefault(r["complaint_id"], []).append(item)
+    return out
+
+
+def open_flags():
+    """Flags no officer has handled yet, newest first, for the dashboard. The citizen's note is already masked."""
+    with connect() as con:
+        rows = con.execute("""SELECT flags.id, flags.created, reason, note, cards.id AS card, cards.area, departments.name AS department
+            FROM flags JOIN complaints ON complaints.id=complaint_id JOIN cards ON cards.id=card_id
+            LEFT JOIN departments ON departments.id=department_id WHERE handled IS NULL ORDER BY flags.id DESC""").fetchall()
+    return [dict(r, reason_text=FLAG_REASONS[r["reason"]]) for r in rows]
+
+
+def handle_flag(flag_id):
+    """An officer has looked at a flag. Returns its card, or None if there is no such flag."""
+    with connect(write=True) as con:
+        con.execute("UPDATE flags SET handled=COALESCE(handled, ?) WHERE id=?", (now(), flag_id))
+        row = con.execute("SELECT card_id FROM flags JOIN complaints ON complaints.id=complaint_id WHERE flags.id=?", (flag_id,)).fetchone()
+    return row["card_id"] if row else None
 
 
 def add_department(name, text):
@@ -119,7 +379,9 @@ def add_department(name, text):
 
 def cards(where="1=1", args=()):
     with connect() as con:
-        rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created
+        rows = con.execute(f"""SELECT cards.id, area, closed, departments.name AS department, complaints.id AS report, complaints.text, script, created,
+              complaints.urgency, complaints.urgency_why,
+              complaints.decision, complaints.handle_ms, complaints.fresh
             FROM cards JOIN complaints ON card_id=cards.id LEFT JOIN departments ON departments.id=department_id
             WHERE {where} ORDER BY complaints.id""", args).fetchall()
     out = {}
@@ -128,7 +390,81 @@ def cards(where="1=1", args=()):
         card["reports"].append(r)
     for card in out.values():
         card["scripts"] = Counter(r["script"] for r in card["reports"]).most_common()
+        card["urgency"] = urgency.highest(r["urgency"] for r in card["reports"])
+        card["opened"] = min(r["created"] for r in card["reports"])
+        card["open_for"] = age(card["opened"])
+        card["decisions"] = [decision_of(r["decision"]) for r in card["reports"]]
     return sorted(out.values(), key=lambda c: -len(c["reports"]))
+
+
+def most_pressing_first(found):
+    """Emergencies first, then urgent, then routine, then cards not rated yet; bigger cards first within each."""
+    return sorted(found, key=lambda c: (-urgency.RANK.get(c["urgency"], -1), -len(c["reports"])))
+
+
+def speed(last=200):
+    """The speed counter, from timings the app measured itself. Nothing here is estimated.
+
+    reports: the latest reports filed through the app whose text needed a Param 2 call, handled one at a time.
+    cached: reports whose text was already in the cache, so no call was needed.
+    batches: Param 2 calls that carried more than one text (scoring scripts, sample data), as texts per second.
+    """
+    def rate(fresh):
+        with connect() as con:
+            ms = [r[0] for r in con.execute("SELECT handle_ms FROM complaints WHERE handle_ms IS NOT NULL AND fresh=? "
+                                            "ORDER BY id DESC LIMIT ?", (fresh, last))]
+        if not ms:
+            return None
+        average = sum(ms) / len(ms)
+        return {"reports": len(ms), "average_ms": round(average, 1), "per_second": round(1000 / average, 2) if average else None,
+                "fastest_ms": round(min(ms), 1), "slowest_ms": round(max(ms), 1)}
+    with connect() as con:
+        calls, texts, ms = con.execute("SELECT COUNT(*), COALESCE(SUM(texts), 0), COALESCE(SUM(ms), 0) FROM model_calls "
+                                       "WHERE result='ok' AND texts > 1").fetchone()
+    batches = {"calls": calls, "texts": texts, "per_second": round(texts * 1000 / ms, 1)} if calls and ms else None
+    return {"reports": rate(1), "cached": rate(0), "batches": batches}
+
+
+def age(created):
+    """How long ago a UTC database time was, in the largest whole unit: "5 min", "3 h", "2 d". Empty if unreadable."""
+    try:
+        then = datetime.strptime(str(created)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return ""
+    minutes = max(0, int((datetime.now(timezone.utc) - then).total_seconds() // 60))
+    if minutes < 60:
+        return f"{minutes} min"
+    if minutes < 48 * 60:
+        return f"{minutes // 60} h"
+    return f"{minutes // (24 * 60)} d"
+
+
+def dashboard_stats():
+    """The numbers on top of the officer page, counted from the database. No model call, nothing estimated.
+
+    "Today" is the India calendar day. Scripts are how reports are written (Devanagari, Tamil, Latin), not languages.
+    """
+    today = "date('now', '+330 minutes')"
+    with connect() as con:
+        open_cards, open_reports, routed = con.execute(
+            "SELECT COUNT(DISTINCT cards.id), COUNT(complaints.id), COUNT(DISTINCT CASE WHEN department_id IS NOT NULL "
+            "THEN cards.id END) FROM cards JOIN complaints ON card_id=cards.id WHERE closed IS NULL").fetchone()
+        emergencies = con.execute("SELECT COUNT(DISTINCT card_id) FROM complaints JOIN cards ON cards.id=card_id "
+                                  "WHERE closed IS NULL AND urgency='emergency'").fetchone()[0]
+        reports_today = con.execute(f"SELECT COUNT(*) FROM complaints WHERE date(created, '+330 minutes')={today}").fetchone()[0]
+        scripts_today = [r[0] for r in con.execute(
+            f"SELECT script FROM complaints WHERE date(created, '+330 minutes')={today} "
+            "GROUP BY script ORDER BY COUNT(*) DESC, script")]
+        scripts_open = [r[0] for r in con.execute(
+            "SELECT script FROM complaints JOIN cards ON cards.id=card_id WHERE closed IS NULL "
+            "GROUP BY script ORDER BY COUNT(*) DESC, script")]
+        fixed_today = con.execute(f"SELECT COUNT(*) FROM cards WHERE closed IS NOT NULL "
+                                  f"AND date(closed, '+330 minutes')={today}").fetchone()[0]
+        calls = calls_today(con)  # the same daily count the cap uses
+    return {"open_cards": open_cards, "open_reports": open_reports, "folded": open_reports - open_cards,
+            "routed": routed, "waiting": open_cards - routed, "emergencies": emergencies,
+            "reports_today": reports_today, "scripts_today": scripts_today, "scripts_open": scripts_open,
+            "fixed_today": fixed_today, "calls_today": calls}
 
 
 def split_report(report):
@@ -203,3 +539,170 @@ def alerts():
             found.append({"reports": len(new), "usual": round(usual, 1), "scripts": scripts.most_common(), "text": new[0]["text"],
                           "areas": Counter(r["area"] for r in new).most_common(), "cards": sorted({r["card_id"] for r in new})})
     return sorted(found, key=lambda a: -a["reports"])
+
+
+def heat_map(department="", urgency_level=""):
+    """Counts for the officer heat map, straight from the database. No model call.
+
+    A group is the same problem across wards: open cards whose reports are alike by the vectors already
+    stored with them (the same limit and comparison as the early warning). Each card stays in one ward,
+    so a group's wards are where its cards are. Filters work like the dashboard's: department ("waiting"
+    for cards with none) and urgency ("unrated" for cards not rated yet).
+
+    Returns {"wards": [...], "groups": [...], "total": n, "unmapped": n}. A ward is {"name", "at", "reports",
+    "emergencies", "cards"}; a group adds "id", "label", "department", "urgency", "reports" and its "wards". Reports in an
+    area with no map location are counted in "unmapped", never placed.
+    """
+    found = cards("closed IS NULL")
+    if department:
+        found = [c for c in found if (c["department"] or "waiting") == department]
+    if urgency_level:
+        found = [c for c in found if (c["urgency"] or "unrated") == urgency_level]
+    by_id = {c["id"]: c for c in found}
+    with connect() as con:
+        vectors = {k: specific(np.stack(v)) for k, v in card_vectors(con, "closed IS NULL").items() if k in by_id}
+
+    def wards_of(group_cards):
+        wards = {}
+        for c in group_cards:
+            if c["area"] in AREAS:
+                w = wards.setdefault(c["area"], {"name": c["area"], "at": AREAS[c["area"]], "reports": 0, "emergencies": 0, "cards": []})
+                w["reports"] += len(c["reports"])
+                w["emergencies"] += sum(r["urgency"] == "emergency" for r in c["reports"])
+                w["cards"].append(c["id"])
+        for w in wards.values():
+            w["heat"] = w["reports"] + (EMERGENCY_HEAT - 1) * w["emergencies"]
+        return sorted(wards.values(), key=lambda w: (-w["reports"], w["name"]))
+
+    # Same rule as closest(): a card joins the group whose reports are, on average, most like it. Running sums keep
+    # it to one matrix product per card, so the page stays quick with thousands of open cards.
+    members, keys = {}, []
+    order = sorted(vectors, key=lambda k: (-len(vectors[k]), k))  # biggest cards start groups
+    dims = len(vectors[order[0]][0]) if order else 0
+    sums, counts = np.zeros((min(len(order), 256), dims), np.float32), np.zeros(min(len(order), 256))
+    for card_id in order:
+        mine = vectors[card_id]
+        centre = np.mean(mine, axis=0)
+        n = len(keys)
+        best = -1
+        if n:
+            scores = (sums[:n] @ centre) / counts[:n]
+            best = int(scores.argmax()) if scores.max() >= SAME_INCIDENT else -1
+        if best < 0:
+            best = n
+            if n == len(counts):  # room for more groups, doubled as needed
+                sums, counts = np.vstack([sums, np.zeros_like(sums)]), np.concatenate([counts, np.zeros_like(counts)])
+            keys.append(card_id)
+            members[card_id] = []
+        members[keys[best]].append(by_id[card_id])
+        sums[best] += np.sum(mine, axis=0)
+        counts[best] += len(mine)
+    groups = []
+    for key, group_cards in members.items():
+        first = by_id[key]
+        names = Counter(c["department"] or MISSING for c in group_cards)
+        groups.append({"id": key, "label": first["reports"][0]["text"][:90], "department": names.most_common(1)[0][0],
+                       "urgency": urgency.highest(c["urgency"] for c in group_cards),
+                       "reports": sum(len(c["reports"]) for c in group_cards),
+                       "emergencies": sum(r["urgency"] == "emergency" for c in group_cards for r in c["reports"]), "cards": sorted(c["id"] for c in group_cards),
+                       "wards": wards_of(group_cards)})
+    groups.sort(key=lambda g: (-g["reports"], g["id"]))
+    total = sum(len(c["reports"]) for c in found)
+    wards = wards_of(found)
+    return {"wards": wards, "groups": groups, "total": total, "unmapped": total - sum(w["reports"] for w in wards)}
+
+
+# Ask in any language: an officer types a question in any language or script and gets the stored reports closest in meaning.
+# One Param 2 call per new question (purpose "search"); a repeated question comes from the cache. Stored reports are never
+# embedded again: their saved vectors are reused.
+SEARCH_RESULTS = 20  # most reports shown for one question
+SEARCH_LENGTH = 300  # longest question, in characters
+MEANING_MAP_REPORTS = 2000  # newest reports drawn on the meaning map
+
+
+def _report_rows(con, department="", area=""):
+    """Stored reports with their card details. department: a name, "waiting" for none, or "" for all."""
+    where, args = ["1=1"], []
+    if department == "waiting":
+        where.append("cards.department_id IS NULL")
+    elif department:
+        where.append("departments.name=?")
+        args.append(department)
+    if area:
+        where.append("cards.area=?")
+        args.append(area)
+    return con.execute(f"""SELECT complaints.id, complaints.text, complaints.script, complaints.vector, cards.id AS card, cards.area,
+          cards.closed, departments.name AS department, date(complaints.created, '+330 minutes') AS received
+        FROM complaints JOIN cards ON cards.id=card_id LEFT JOIN departments ON departments.id=department_id
+        WHERE {' AND '.join(where)} ORDER BY complaints.id DESC""", args).fetchall()
+
+
+def _stack(rows, size):
+    """Rows whose saved vector has the given length, and those vectors as one matrix."""
+    kept = [r for r in rows if len(r["vector"]) == size * 4]
+    vectors = np.stack([np.frombuffer(r["vector"], np.float32) for r in kept]) if kept else np.zeros((0, size), np.float32)
+    return kept, vectors
+
+
+def search_text(question):
+    """What Param 2 reads for a question: the same steps as a report, so both sides of the comparison match."""
+    return model_text(mask(question))
+
+
+def search(question, department="", area="", limit=SEARCH_RESULTS):
+    """Reports closest in meaning to the question, whatever language or script either is in.
+
+    One Param 2 call for the question (none if it was asked before); filters are applied to saved vectors, so they cost nothing.
+    Returns {"vector": the question's vector, "results": [{id, text, script, card, area, department, closed, received, score}]}.
+    """
+    vector = embed([search_text(question)], "search")[0]
+    with connect() as con:
+        rows, vectors = _stack(_report_rows(con, department, area), len(vector))
+    scores = vectors @ vector
+    order = np.argsort(-scores, kind="stable")[:limit]
+    results = [{"id": rows[i]["id"], "text": rows[i]["text"], "script": rows[i]["script"], "card": rows[i]["card"],
+                "area": rows[i]["area"], "department": rows[i]["department"], "closed": bool(rows[i]["closed"]),
+                "received": rows[i]["received"], "score": round(float(scores[i]), 3)} for i in order]
+    return {"vector": vector, "results": results}
+
+
+def projection(vectors):
+    """A fixed 2D layout by meaning: the two main directions of the vectors (PCA by SVD in numpy, no model call).
+
+    Returns (centre, axes). The sign of each axis is fixed so the same reports always give the same picture.
+    """
+    centre = vectors.mean(axis=0)
+    if len(vectors) < 2:
+        return centre, np.eye(2, vectors.shape[1], dtype=np.float32)
+    _, _, rows = np.linalg.svd(vectors - centre, full_matrices=False)
+    axes = np.zeros((2, vectors.shape[1]), np.float32)
+    axes[:len(rows[:2])] = rows[:2]
+    for axis in axes:
+        biggest = np.argmax(np.abs(axis))
+        if axis[biggest] < 0:
+            axis *= -1
+    return centre, axes
+
+
+def meaning_map(question_vector=None, limit=MEANING_MAP_REPORTS):
+    """Points for the meaning map, from saved vectors only. Reports about the same problem sit close together, whatever the script.
+
+    Returns {"points": [{id, x, y, script, text, card}], "question": [x, y] or None}. Coordinates are scaled to 0..1.
+    """
+    with connect() as con:
+        rows = _report_rows(con)[:limit]
+    if not rows:
+        return {"points": [], "question": None}
+    size = len(question_vector) if question_vector is not None else Counter(len(r["vector"]) for r in rows).most_common(1)[0][0] // 4
+    rows, vectors = _stack(rows, size)
+    if not rows:
+        return {"points": [], "question": None}
+    centre, axes = projection(vectors)
+    flat = (vectors - centre) @ axes.T
+    asked = None if question_vector is None else ((np.asarray(question_vector, np.float32) - centre) @ axes.T)[None, :]
+    low, span = flat.min(axis=0), np.ptp(flat, axis=0)  # scaled by the reports alone, so a question never moves them
+    span[span == 0] = 1
+    flat, asked = (flat - low) / span, None if asked is None else np.clip((asked[0] - low) / span, 0, 1)
+    points = [{"id": r["id"], "x": round(float(x), 4), "y": round(float(y), 4), "script": r["script"],
+               "text": r["text"][:140], "card": r["card"]} for r, (x, y) in zip(rows, flat)]
+    return {"points": points, "question": None if asked is None else [round(float(asked[0]), 4), round(float(asked[1]), 4)]}

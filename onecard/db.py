@@ -1,5 +1,6 @@
 """SQLite on your own machine, Postgres when DATABASE_URL is set (hosting has no lasting files)."""
 import os
+import shutil
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -11,13 +12,32 @@ CREATE TABLE IF NOT EXISTS departments(id {key}, name TEXT UNIQUE NOT NULL, text
 CREATE TABLE IF NOT EXISTS cards(id {key}, area TEXT NOT NULL,
   department_id INTEGER REFERENCES departments(id), closed TEXT);
 CREATE TABLE IF NOT EXISTS complaints(id {key}, card_id INTEGER NOT NULL REFERENCES cards(id),
-  text TEXT NOT NULL, script TEXT NOT NULL, vector {blob} NOT NULL, created TEXT NOT NULL);
+  text TEXT NOT NULL, script TEXT NOT NULL, vector {blob} NOT NULL, created TEXT NOT NULL DEFAULT {now},
+  urgency TEXT, urgency_why TEXT, handle_ms INTEGER, fresh INTEGER, decision TEXT);
 CREATE INDEX IF NOT EXISTS complaints_card ON complaints(card_id);
+CREATE TABLE IF NOT EXISTS tracking(number TEXT PRIMARY KEY,
+  complaint_id INTEGER UNIQUE NOT NULL REFERENCES complaints(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS corrections(id {key}, complaint_id INTEGER NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+  created TEXT NOT NULL DEFAULT {now}, field TEXT NOT NULL, old TEXT, new TEXT);
+CREATE INDEX IF NOT EXISTS corrections_complaint ON corrections(complaint_id);
+CREATE TABLE IF NOT EXISTS flags(id {key}, complaint_id INTEGER NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+  created TEXT NOT NULL DEFAULT {now}, reason TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', handled TEXT);
+CREATE INDEX IF NOT EXISTS flags_complaint ON flags(complaint_id);
 CREATE TABLE IF NOT EXISTS vector_cache(key TEXT PRIMARY KEY, vector {blob} NOT NULL);
-CREATE TABLE IF NOT EXISTS model_calls(id {key}, created TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS model_calls(id {key}, created TEXT NOT NULL DEFAULT {now},
   purpose TEXT NOT NULL, texts INTEGER NOT NULL, ms INTEGER NOT NULL, result TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts(sender TEXT NOT NULL, created TEXT NOT NULL);
 """
+# Times are stored as UTC text "YYYY-MM-DD HH:MM:SS" in both databases, so text comparisons and ago() agree.
+SQLITE = {"key": "INTEGER PRIMARY KEY", "blob": "BLOB", "now": "CURRENT_TIMESTAMP"}
+POSTGRES = {"key": "SERIAL PRIMARY KEY", "blob": "BYTEA", "now": "(to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS'))"}
+# SQLite's date(time, '+330 minutes') for Postgres, so the same queries give the India day in both databases.
+POSTGRES_DATE = """
+CREATE OR REPLACE FUNCTION date(t text, shift text) RETURNS text LANGUAGE sql STABLE STRICT AS $$
+  SELECT to_char((CASE WHEN t = 'now' THEN now() AT TIME ZONE 'utc' ELSE t::timestamp END) + shift::interval, 'YYYY-MM-DD')
+$$;
+"""
+
 IntegrityError = (sqlite3.IntegrityError, psycopg.IntegrityError)
 
 
@@ -56,23 +76,95 @@ class Postgres:
         with self.con.cursor() as cur:
             cur.executemany(sql.replace("?", "%s"), rows)
 
+    def executescript(self, sql):
+        self.con.execute(sql)
+
 
 def rows_with_names(cursor):
     names = [c.name for c in cursor.description or []]
     return lambda values: Row(values, names)
 
+# Columns added after the first databases were made (urgency and the speed counter). Older databases get them here.
+ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_ms", "INTEGER"), ("fresh", "INTEGER"), ("decision", "TEXT")]}
+
+
+def _add_columns(con, postgres=False):
+    for table, columns in ADDED.items():
+        if postgres:
+            for name, kind in columns:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}")
+            continue
+        have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        for name, kind in columns:
+            if name not in have:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+
+
+def postgres():
+    return bool(os.environ.get("DATABASE_URL"))
+
+
+def path():
+    """Where the database lives. On Vercel only /tmp can be written, so the default moves there."""
+    return os.environ.get("DB_PATH") or ("/tmp/onecard.sqlite3" if os.environ.get("VERCEL") else "onecard.sqlite3")
+
+
+def temporary():
+    """True when reports are lost on a restart: on Vercel with the SQLite file in /tmp and no DATABASE_URL."""
+    return not postgres() and bool(os.environ.get("VERCEL")) and path().startswith("/tmp/")
+
+
+_ready = set()  # databases whose tables exist in this process
+
+
+def _prepare(where):
+    """Creates the tables once per process, starting from DB_SEED if it is set and the database is new.
+
+    On Vercel a new server instance starts with an empty /tmp, and lifespan startup is not
+    guaranteed to have run first, so every first connection checks.
+    """
+    seed = os.environ.get("DB_SEED")
+    if seed and not os.path.exists(where):
+        shutil.copyfile(seed, where)
+    con = sqlite3.connect(where, timeout=10)
+    try:
+        con.executescript(SCHEMA.format(**SQLITE))
+        _add_columns(con)
+        con.commit()
+    finally:
+        con.close()
+    _ready.add(where)
+
+
+def _prepare_postgres(url):
+    """Creates the tables and the date() helper once per process. Safe to run on every cold start."""
+    with psycopg.connect(url, prepare_threshold=None, connect_timeout=10) as con:
+        con.execute("SELECT pg_advisory_xact_lock(2)")  # two cold starts at once must not race on CREATE
+        con.execute(SCHEMA.format(**POSTGRES))
+        con.execute(POSTGRES_DATE)
+        _add_columns(con, postgres=True)
+    _ready.add(url)
+
 
 @contextmanager
 def connect(write=False):
-    """One connection per use. write=True lets one writer in at a time, so read-then-write steps cannot interleave."""
+    """One connection per use. write=True lets one writer in at a time, so read-then-write steps cannot interleave.
+
+    Postgres when DATABASE_URL is set (hosting keeps no files); otherwise a SQLite file (DB_PATH).
+    """
     url = os.environ.get("DATABASE_URL")
     if url:
+        if url not in _ready:
+            _prepare_postgres(url)
         with psycopg.connect(url, row_factory=rows_with_names, prepare_threshold=None, connect_timeout=10) as con:
             if write:
                 con.execute("SELECT pg_advisory_xact_lock(1)")
             yield Postgres(con)  # leaving the block commits, or rolls back after an error
         return
-    con = sqlite3.connect(os.environ.get("DB_PATH", "onecard.sqlite3"), timeout=10, isolation_level=None)
+    where = path()
+    if where not in _ready:
+        _prepare(where)
+    con = sqlite3.connect(where, timeout=10, isolation_level=None)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     try:
@@ -86,9 +178,7 @@ def connect(write=False):
 
 
 def init():
-    if os.environ.get("DATABASE_URL"):
-        with connect() as con:
-            con.execute(SCHEMA.format(key="SERIAL PRIMARY KEY", blob="BYTEA"))
-    else:
-        with connect() as con:
-            con.executescript(SCHEMA.format(key="INTEGER PRIMARY KEY", blob="BLOB"))
+    """Makes sure the tables exist. Tests call it again after deleting the file or dropping the tables."""
+    _ready.discard(os.environ.get("DATABASE_URL") or path())
+    with connect():
+        pass

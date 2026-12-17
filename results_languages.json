@@ -1,0 +1,201 @@
+{
+  "what": "Same sentence across languages: top-1 match to its English and Hindi translation among the others",
+  "data": "Real sentences translated by people (not complaints, not written by an AI tool)",
+  "sources": {
+    "FLORES-200": {
+      "licence": "CC BY-SA 4.0",
+      "cite": "NLLB Team 2022, No Language Left Behind (Meta AI), FLORES-200 devtest",
+      "link": "https://github.com/facebookresearch/flores/tree/main/flores200"
+    }
+  },
+  "joining_limit": 0.8,
+  "scored_on": "2026-12-17",
+  "calls": 39,
+  "languages": {
+    "as": {
+      "language": "Assamese",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.925
+    },
+    "bn": {
+      "language": "Bengali",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "en": {
+      "language": "English",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": null,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "gu": {
+      "language": "Gujarati",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "hi": {
+      "language": "Hindi",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": null,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "kn": {
+      "language": "Kannada",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.988
+    },
+    "ks": {
+      "language": "Kashmiri",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.75
+    },
+    "mai": {
+      "language": "Maithili",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "ml": {
+      "language": "Malayalam",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.988
+    },
+    "mni": {
+      "language": "Manipuri",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.775
+    },
+    "mr": {
+      "language": "Marathi",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "ne": {
+      "language": "Nepali",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "or": {
+      "language": "Odia",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 1.0
+    },
+    "pa": {
+      "language": "Punjabi",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.975
+    },
+    "sa": {
+      "language": "Sanskrit",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.875
+    },
+    "sat": {
+      "language": "Santali",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 0.95,
+      "top1_to_hindi": 0.975,
+      "score": 0.962,
+      "twin_above_limit": 0.375
+    },
+    "sd": {
+      "language": "Sindhi",
+      "source": "FLORES-200",
+      "sentences": 40,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.675
+    },
+    "ta": {
+      "language": "Tamil",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.975
+    },
+    "te": {
+      "language": "Telugu",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.963
+    },
+    "ur": {
+      "language": "Urdu",
+      "source": "FLORES-200",
+      "sentences": 80,
+      "top1_to_english": 1.0,
+      "top1_to_hindi": 1.0,
+      "score": 1.0,
+      "twin_above_limit": 0.963
+    }
+  },
+  "waiting_for_data": [
+    "Bodo",
+    "Dogri",
+    "Konkani"
+  ]
+}
