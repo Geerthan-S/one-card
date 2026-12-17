@@ -15,7 +15,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from onecard import auth, citizen, core, db, embed, guard
+from onecard import auth, citizen, core, db, demo, embed, guard
 from onecard import india as india_data
 from onecard.embed import ModelUnavailable
 from onecard.languages import ALL as ALL_LANGUAGES
@@ -62,6 +62,8 @@ templates.env.globals["csrf"] = lambda request: auth.csrf_token(request.state.cs
 citizen.page = page
 citizen.secure_cookies = lambda request: secure_cookies(request)
 app.include_router(citizen.router)
+demo.page = page
+app.include_router(demo.router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -74,9 +76,10 @@ async def bad_address(request: Request, error: RequestValidationError):
 
 
 # Who may open what. Fails closed: a path not listed here is for logged-in officers only.
-PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track", "/app/map",
+PUBLIC_PATHS = {"/", "/healthz", "/results", "/ledger", "/model-calls", "/app", "/app/login", "/app/privacy", "/app/track", "/app/map", "/evaluation",
                 "/console/login", "/console/logout", "/app/logout",
-                "/report", "/track", "/login", "/map", "/search", "/departments"}  # old addresses: they only redirect
+                "/report", "/track", "/login", "/map", "/search", "/departments",
+                "/demo", "/demo/", "/demo/post", "/demo/feed"}  # the social media demo: public, simulated  # old addresses: they only redirect
 PUBLIC_PREFIXES = ("/static/", "/sent/", "/cards/")  # /sent/ and /cards/ only redirect (GET)
 CITIZEN_PATHS = {"/app/report", "/app/report/check", "/app/support", "/app/mine"}
 
@@ -526,6 +529,23 @@ def ledger(request: Request):
     except ModelUnavailable:
         cap = None
     return page(request, "ledger.html", {"calls": calls, "total": total, "today": today, "cap": cap})
+
+
+def _saved(name):
+    """A results file written by a scoring script, or None until it has been scored."""
+    file = HERE.parent / name
+    return json.loads(file.read_text()) if file.exists() else None
+
+
+@app.get("/evaluation")
+def evaluation(request: Request):
+    """How Param 2 was tested and how often it was right. Every number is read from a saved results file or the ledger. No model call."""
+    with db.connect() as con:
+        calls, texts = con.execute("SELECT COUNT(*), COALESCE(SUM(texts), 0) FROM model_calls WHERE result='ok'").fetchone()
+    return page(request, "evaluation.html", {"routing": _saved("results.json"), "grouping": _saved("results_grouping.json"),
+                                             "generated": _saved("results_generated.json"), "languages": _saved("results_languages.json"),
+                                             "urgent": _saved("results_urgency.json"), "calls": calls, "texts": texts,
+                                             "rule": core.GROUPING_RULE, "rules": core.RULES, "fit": core.DEPARTMENT_FIT})
 
 
 @app.get("/results")

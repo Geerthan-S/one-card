@@ -70,8 +70,9 @@ def test_page_hides_counts_until_clicked_and_picks_an_issue(client, filed):  # n
 
 
 def test_map_tiles_need_no_key(client):  # noqa: F811
-    page = client.get("/console/map").text
-    assert "tile.openstreetmap.org/{z}/{x}/{y}.png" in page and "key=" not in page
+    r = client.get("/console/map")
+    assert "tile.openstreetmap.org/{z}/{x}/{y}.png" in r.text and "key=" not in r.text
+    assert "https://tile.openstreetmap.org" in r.headers["content-security-policy"]  # else the browser blocks the tiles
 
 
 def test_map_is_for_officers_only(filed):
