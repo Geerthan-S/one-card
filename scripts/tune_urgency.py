@@ -60,6 +60,7 @@ def main():
     tuned = max(((u, e) for u in grid for e in grid),
                 key=lambda lim: (score(rows, labels, dev, lim)["right"], -lim[0], -lim[1]))
     current = (0.0, 0.0)
+    app = (urgency.URGENT_LIMIT, urgency.EMERGENCY_LIMIT)  # what the app runs now; emergency was raised by hand after tuning
     out = json.loads(OUT.read_text()) if OUT.exists() else {}
     out = {
         "data": "Generated test complaints, written from the perspective of how real citizen complaints read. "
@@ -67,8 +68,13 @@ def main():
                 f"Source: {DATA.as_posix()}, rows with an urgency label.",
         "split": f"seed {SEED}, stratified by level: {len(dev)} dev, {len(test)} test. Limits tuned on dev only.",
         "tuned_limits": {"urgent": tuned[0], "emergency": tuned[1]},
-        "dev": {"current": score(rows, labels, dev, current), "tuned": score(rows, labels, dev, tuned)},
-        "test": {"current": score(rows, labels, test, current), "tuned": score(rows, labels, test, tuned)},
+        "app_limits": {"urgent": app[0], "emergency": app[1],
+                       "note": "The app runs these. Emergency was raised from the tuned limit after tuning, "
+                               "because everyday reports (smoking, night construction) matched the emergency examples."},
+        "dev": {"current": score(rows, labels, dev, current), "tuned": score(rows, labels, dev, tuned),
+                "app": score(rows, labels, dev, app)},
+        "test": {"current": score(rows, labels, test, current), "tuned": score(rows, labels, test, tuned),
+                 "app": score(rows, labels, test, app)},
         "test_always_routine_baseline": round(sum(labels[i] == "routine" for i in test) / len(test), 3),
         "all_280_no_limits": score(rows, labels, range(len(labels)), current),
         "demo_database_unlabelled": out.get("demo_database_unlabelled"),

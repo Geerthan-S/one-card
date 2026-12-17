@@ -35,15 +35,39 @@ def word_vectors(texts):
 
 
 def routing(items, limit=None):
+    """The rule the app runs (core.best_department): the closest department if it reaches the limit, otherwise the
+    keyword step (one department named by its plain words, and close enough), otherwise held back for an officer."""
     names = list(DEPARTMENTS)
-    scores = embed([t for _, t in items], "evaluation") @ embed(list(DEPARTMENTS.values()), "evaluation").T
+    vectors, dept_vectors = embed([t for _, t in items], "evaluation"), embed(list(DEPARTMENTS.values()), "evaluation")
+    scores = vectors @ dept_vectors.T
     truth, best, top = np.array([names.index(t) for t, _ in items]), scores.argmax(1), scores.max(1)
     if limit is None:
         return best, top, truth
-    sent = top >= limit
+    pick = app_rule([t for _, t in items], vectors, dept_vectors, limit)
+    sent = pick >= 0
+    closest_sent = top >= limit
     return {"limit": limit, "accuracy_no_limit": float((best == truth).mean()), "sent": float(sent.mean()),
-            "right_when_sent": float((best == truth)[sent].mean()),
+            "right_when_sent": float((pick == truth)[sent].mean()),
+            "sent_by_keyword_step": int((sent & ~closest_sent).sum()),
+            "right_by_keyword_step": int(((pick == truth) & sent & ~closest_sent).sum()),
+            "closest_only": {"sent": float(closest_sent.mean()), "right_when_sent": float((best == truth)[closest_sent].mean())},
             "by_department": {n: float((best == truth)[truth == k].mean()) for k, n in enumerate(names)}}
+
+
+def app_rule(texts, vectors, dept_vectors, limit):
+    """Index of the department the app would pick for each text, or -1 when it waits. Uses saved vectors only."""
+    from scripts.sample_data import NAMES  # the app's names for these five departments; the keyword step uses them
+    depts = [{"id": k, "name": n} for k, n in enumerate(NAMES)]
+    out = []
+    for text, vector in zip(texts, vectors):
+        scores = dept_vectors @ vector
+        if scores.max() >= limit:
+            out.append(int(scores.argmax()))
+        else:
+            # The app looks for the words in the text as sent and in the masked text sent to the model.
+            named = core.word_department([text, core.model_text(core.mask(text))], vector, depts, dept_vectors)
+            out.append(named["id"] if named else -1)
+    return np.array(out)
 
 
 def main():
@@ -58,7 +82,8 @@ def main():
     half = len(real) // 2
     homeless = [x for t in NO_DEPARTMENT for x in random.Random(2).sample(by_type[t], min(PER_TYPE, len(by_type[t])))]
     random.Random(3).shuffle(homeless)
-    closest = (embed(homeless, "evaluation") @ embed(list(DEPARTMENTS.values()), "evaluation").T).max(1)
+    homeless_vectors, dept_vectors = embed(homeless, "evaluation"), embed(list(DEPARTMENTS.values()), "evaluation")
+    closest = (homeless_vectors @ dept_vectors.T).max(1)
     middle = len(homeless) // 2
     best, top, truth = routing(real[:half])
     # The limit that is best on average at sending the right ones and holding back the ones with no department
@@ -69,7 +94,11 @@ def main():
     by_words = (words[:len(test)] @ words[len(test):].T).argmax(1)
     result = {
         "dev": half, "test": len(real) - half, "no_department_test": len(homeless) - middle,
-        "held_back_current": float((closest[middle:] < core.DEPARTMENT_FIT).mean()), "held_back_tuned": float((closest[middle:] < fit).mean()),
+        "held_back_current": float((app_rule(homeless[middle:], homeless_vectors[middle:], dept_vectors, core.DEPARTMENT_FIT) < 0).mean()),
+        "held_back_closest_only": float((closest[middle:] < core.DEPARTMENT_FIT).mean()),
+        "held_back_tuned": float((app_rule(homeless[middle:], homeless_vectors[middle:], dept_vectors, fit) < 0).mean()),
+        "rule": "closest department at the limit, then the keyword step (core.DEPARTMENT_WORDS, core.WORD_FIT); "
+                "the keyword step was added after the first scoring",
         "word_matching_accuracy": float((by_words == np.array([list(DEPARTMENTS).index(t) for t, _ in test])).mean()),
         "routing_current": routing(real[half:], core.DEPARTMENT_FIT), "routing_tuned": routing(real[half:], fit),
     }

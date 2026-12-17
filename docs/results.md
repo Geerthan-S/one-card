@@ -6,7 +6,7 @@ Every score, how it was measured, and what to be careful about. Every number com
 
 `results.json` and `results_grouping.json` hold all numbers. Every limit was chosen on one half of the data and scored on the other.
 
-**Department** (`scripts/evaluate.py`). 306 real Bengaluru complaints, nearly all in English, five departments described in two sentences each. 91% are closest to the right one. The app sends 90% of them, and 95% of those go to the right place. Of 276 real complaints that none of the five departments handles, 95% are held back for an officer. The right answer is the type recorded in the city data. A full city list of departments would score lower.
+**Department** (`scripts/evaluate.py`). 306 real Bengaluru complaints, nearly all in English, five departments described in two sentences each. 91% are closest to the right one. With the rule the app runs, it sends 92% of them, and 95% of those go to the right place. Of 276 real complaints that none of the five departments handles, 95% are held back for an officer. The keyword step (a complaint below the limit that names exactly one of potholes, garbage or street lights goes to that department, if it is at least 0.55 close) was added after the first scoring; these numbers are re-scored with it from saved vectors, with no new Param 2 call. Before it: 90% sent, 95% of those right, 95% held back; the keyword step sent 5 more test complaints, all to the right department. The right answer is the type recorded in the city data. A full city list of departments would score lower.
 
 **Grouping** (`scripts/evaluate_grouping.py`). Two sets, each with 40 unrelated real complaints added to every area. The table is for the `old` rule, which the app runs; `results_grouping.json` holds both rules:
 

@@ -17,23 +17,24 @@ Built for the BharatGen Embeddathon, 16-17 December 2026. **Param 2 Embedding is
 | What was measured | One Card (Param 2) | Word matching, no AI | Data |
 |---|---|---|---|
 | Right department, closest of five | **91%** | 74% | 306 real Bengaluru complaints (`results.json`) |
+| Sent by the app, and right when sent | **92% sent, 95% right** | | Same 306 (`results.json`) |
 | Complaints that fit no department, held back for an officer | **95%** | | 276 real complaints (`results.json`) |
 | Same complaint across languages: matching pairs found / joined pairs that belong together | **95% / 94%** | 4% / 8% | 20 real complaints, each in 8 AI-translated versions (`results_grouping.json`) |
 | Same problem in very different wordings: same two measures | **30% / 100%** | 2% / 15% | Small: 3 problems, 18 texts (`results_grouping.json`) |
-| Emergency first: emergencies rated emergency | **23 of 35** | | Generated labelled reports, test half (`results_urgency.json`) |
+| Emergency first: emergencies rated emergency ("Needs officer check") | **22 of 35** | | Generated labelled reports, test half (`results_urgency.json`) |
 
 Be careful with these numbers:
 
 - Routing was scored on **real** complaints, nearly all in English. The cross-language grouping scores come from **AI translations** of real complaints, not from complaints people wrote in those languages. No native speaker has checked the translations.
 - Very differently worded reports of one problem are the weak point: only 30% of their pairs are joined. The officer is offered the rest as possible matches.
 - Urgency rests on 280 generated, labelled reports. Generated test complaints, written from the perspective of how real citizen complaints read. Emergencies are mostly caught, but only 6 of 40 urgent reports were rated urgent.
-- Each limit was chosen on one half of the data and scored on the other, but we changed the grouping rule after seeing earlier scores.
+- Each limit was chosen on one half of the data and scored on the other, but we changed the grouping rule after seeing earlier scores. The routing keyword step (potholes, garbage, street lights named in the text) and the higher emergency limit (0.69) were added after the first scoring; the numbers above are re-scored with them from saved vectors.
 
 Full results, the per-language tables and the 22-language check: [docs/results.md](docs/results.md).
 
 ## Try it
 
-The live site is at https://one-card-inky.vercel.app. Anyone can open **Report a problem** (`/report`), **Track my complaint** (`/track`), **Results** (`/results`) and **Model calls** (`/ledger`, every Param 2 call the site made). Cards, the map, departments and **Ask in any language** need the officer login.
+The live site is at https://one-card-inky.vercel.app. Anyone can open the front page (`/`), **Report a problem** (`/report`), **Track my complaint** (`/track`), **Results** (`/results`) and **Model calls** (`/ledger`, also at `/model-calls`: every Param 2 call the site made). After the officer login, `/` becomes the command centre; cards, the map, departments and **Ask in any language** need that login. On a card, an officer can assign it, keep internal notes, write replies the citizen sees on the Track page, and see who did what and when. Times are shown in India time (IST). Every page says in its footer that One Card is a prototype, not an official Government of India service.
 
 What the live site runs on, as of 17 Dec 2026:
 

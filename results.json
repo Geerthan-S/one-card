@@ -3,13 +3,21 @@
   "test": 306,
   "no_department_test": 276,
   "held_back_current": 0.9492753623188406,
+  "held_back_closest_only": 0.9492753623188406,
   "held_back_tuned": 0.9492753623188406,
+  "rule": "closest department at the limit, then the keyword step (core.DEPARTMENT_WORDS, core.WORD_FIT); the keyword step was added after the first scoring",
   "word_matching_accuracy": 0.7352941176470589,
   "routing_current": {
     "limit": 0.62,
     "accuracy_no_limit": 0.9117647058823529,
-    "sent": 0.9019607843137255,
-    "right_when_sent": 0.9492753623188406,
+    "sent": 0.9183006535947712,
+    "right_when_sent": 0.9501779359430605,
+    "sent_by_keyword_step": 5,
+    "right_by_keyword_step": 5,
+    "closest_only": {
+      "sent": 0.9019607843137255,
+      "right_when_sent": 0.9492753623188406
+    },
     "by_department": {
       "Clearance Of Garbage Dump Or Black Spot": 0.8805970149253731,
       "Fixing/Reparing Potholes": 0.9,
@@ -21,8 +29,14 @@
   "routing_tuned": {
     "limit": 0.62,
     "accuracy_no_limit": 0.9117647058823529,
-    "sent": 0.9019607843137255,
-    "right_when_sent": 0.9492753623188406,
+    "sent": 0.9183006535947712,
+    "right_when_sent": 0.9501779359430605,
+    "sent_by_keyword_step": 5,
+    "right_by_keyword_step": 5,
+    "closest_only": {
+      "sent": 0.9019607843137255,
+      "right_when_sent": 0.9492753623188406
+    },
     "by_department": {
       "Clearance Of Garbage Dump Or Black Spot": 0.8805970149253731,
       "Fixing/Reparing Potholes": 0.9,

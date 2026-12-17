@@ -5,6 +5,11 @@
   "urgent": 0.79,
   "emergency": 0.66
  },
+ "app_limits": {
+  "urgent": 0.79,
+  "emergency": 0.69,
+  "note": "The app runs these. Emergency was raised from the tuned limit after tuning, because everyday reports (smoking, night construction) matched the emergency examples."
+ },
  "dev": {
   "current": {
    "right": 81,
@@ -24,6 +29,16 @@
     "routine": "64 of 65",
     "urgent": "15 of 40",
     "emergency": "24 of 35"
+   }
+  },
+  "app": {
+   "right": 102,
+   "of": 140,
+   "accuracy": 0.729,
+   "by_true_level": {
+    "routine": "64 of 65",
+    "urgent": "15 of 40",
+    "emergency": "23 of 35"
    }
   }
  },
@@ -46,6 +61,16 @@
     "routine": "60 of 65",
     "urgent": "6 of 40",
     "emergency": "23 of 35"
+   }
+  },
+  "app": {
+   "right": 89,
+   "of": 140,
+   "accuracy": 0.636,
+   "by_true_level": {
+    "routine": "61 of 65",
+    "urgent": "6 of 40",
+    "emergency": "22 of 35"
    }
   }
  },
