@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Live demo: a complaint posted on social media{% endblock %}{% block wide %} wide{% endblock %}
+{% extends "base.html" %}{% import "_brand.html" as brand %}{% block title %}Integration in X &amp; Threads: a complaint posted on social media{% endblock %}{% block wide %} wide{% endblock %}
 {#- One row of five numbered steps, grouped in three stages (receive, check, act); three outcomes; one plain result.
     Detail sits behind two clicks: "Why" (each rule) and "Technical details" (numbers). No library, no external file. -#}
 {% macro tile(id, n, label, hint) %}{% set icons = {
@@ -12,7 +12,7 @@
   <span class="num">{{ '%02d'|format(n) }}</span><strong>{{ label }}</strong><small>{{ hint }}</small>
   <span class="visually-hidden state">waiting</span></li>{% endmacro %}
 {% block main %}<meta name="csrf" content="{{ csrf(request) }}">
-<p class="note demo-banner"><strong>Demo social feed: simulated, not connected to X or Threads.</strong> Posts that pass the checks become real complaints in One Card.</p>
+<p class="note demo-banner">{{ brand.both(16) }} <strong>Integration in X &amp; Threads (simulated): this page is not connected to the real X or Threads yet.</strong> Posts that pass the checks become real complaints in One Card.</p>
 <div class="demo">
 <section class="pipe panel" aria-labelledby="pipe-title">
   <h2 id="pipe-title">What happens to a post</h2>
@@ -41,7 +41,7 @@
 </section>
 
 <section class="social panel" aria-labelledby="feed-title">
-  <h2 id="feed-title">Social feed <span class="tag">demo</span></h2>
+  <h2 id="feed-title"><span class="feed-icons">{{ brand.x(18) }}{{ brand.threads(18) }}</span> Post on X or Threads <span class="tag">simulated</span></h2>
   <form id="composer" class="composer" autocomplete="off">
     <div class="who"><span class="avatar" aria-hidden="true">A</span><span class="at">@</span>
       <input id="handle" name="handle" value="asha_blr" maxlength="15" pattern="[A-Za-z0-9_]{1,15}" aria-label="Your account name"></div>
@@ -64,7 +64,7 @@
 </section>
 </div>
 <style>
-  .demo-banner { margin-bottom: 1rem }
+  .demo-banner { margin-bottom: 1rem } .feed-icons { display: inline-flex; gap: 6px; vertical-align: -.1em }
   .demo { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1.2rem; align-items: start }
   .demo .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem 1.2rem; box-shadow: var(--shadow) }
   .pipe { position: sticky; top: 1rem }

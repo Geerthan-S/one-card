@@ -123,12 +123,15 @@
     nav strong { flex-basis: 100%; padding: 0 4px 6px } nav a { min-height: 40px; padding: 0 10px; font-size: .88rem } nav form { margin: 0 } nav form button { min-height: 40px; padding-block: .3rem }
     .shell { margin-left: 0 } .page { padding: 1rem .75rem 2rem }
   }
+  .brand-icon { flex: none; vertical-align: -.15em } .brand-pair { display: inline-flex; gap: 3px; align-items: center }
+  nav a .brand-pair { margin-right: 6px }
 </style>
+{% import "_brand.html" as brand %}
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
   {% if request.state.officer %}{{ link('/console', 'Command centre') }}{{ link('/console/map', 'Map') }}{{ link('/console/departments', 'Departments') }}{{ link('/console/search', 'Ask in any language') }}{{ link('/console/intake', 'Copy in a grievance') }}
-  {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}{{ link('/demo/', 'Live demo') }}
+  {% else %}{{ link('/', 'Home') }}{{ link('/app/report', 'Citizen app') }}{% endif %}<a href="/demo/"{% if request.url is defined and request.url.path in ('/demo', '/demo/') %} aria-current="page"{% endif %}>{{ brand.both(15) }}Integration in X &amp; Threads</a>
   {{ link('/evaluation', 'Evaluation') }}{{ link('/results', 'All test results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>Log out</button></form>{% else %}{{ link('/console/login', 'Admin console') }}{% endif %}
 </nav>

@@ -1,4 +1,4 @@
-# Live demo (`/demo/`): why it looks the way it does
+# Integration in X & Threads (`/demo/`): why it looks the way it does
 
 The demo is for people who have never seen One Card, including non-technical judges. It answers one question: *what happens to a complaint someone posts on social media?* Back to the [README](../README.md).
 

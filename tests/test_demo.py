@@ -95,7 +95,7 @@ def test_page_is_public_and_makes_no_model_call(client, monkeypatch):
     for path in ("/demo/", "/demo"):
         r = client.get(path)
         assert r.status_code == 200, path
-        assert "simulated, not connected to X or Threads" in r.text and "/static/demo.js" in r.text
+        assert "(simulated): this page is not connected to the real X or Threads" in r.text and "/static/demo.js" in r.text
     assert client.get("/demo/feed").json() == {"feed": []}
 
 
@@ -193,7 +193,7 @@ def test_admin_card_says_it_came_from_the_demo(client):
     data = post(client, SAMPLE["tamil"]).json()
     sign_in_officer(client)
     page = client.get(data["links"]["card"]).text
-    assert "From the social media demo (simulated, not connected to X)" in page
+    assert "From the X &amp; Threads integration demo (simulated, not connected to X or Threads)" in page
 
 
 def test_no_other_model_or_ai_library():
