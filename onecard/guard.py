@@ -19,12 +19,28 @@ def sign(text):
     return hmac.new(hashlib.sha256(key).digest(), text.encode(), "sha256").hexdigest()
 
 
+def client_address(request):
+    """The visitor's address, taken only from what a visitor cannot fake.
+
+    Vercel and Railway put it in X-Real-IP themselves. Anywhere else no forwarding header is trusted by us.
+    """
+    if os.environ.get("VERCEL") or os.environ.get("RAILWAY_ENVIRONMENT"):
+        real = request.headers.get("x-real-ip", "").strip()
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        if real or forwarded:
+            return real or forwarded
+    return request.client.host if request.client else "unknown"
+
+
+def forget(request, kind):
+    """A correct login clears this sender's tries, so it never counts toward the lockout."""
+    with db.connect(write=True) as con:
+        con.execute("DELETE FROM attempts WHERE sender=?", (f"{kind} {sign(client_address(request))}",))
+
+
 def too_many(request, kind, limit, minutes=10):
     """Counts this try. The address is stored only as a keyed hash, for at most a day."""
-    address = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (
-        request.client.host if request.client else ""
-    )
-    sender = f"{kind} {sign(address)}"
+    sender = f"{kind} {sign(client_address(request))}"
     with db.connect(write=True) as con:
         con.execute("DELETE FROM attempts WHERE created < ?", (db.ago(days=1),))
         tries = con.execute(

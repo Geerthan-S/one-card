@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from onecard import urgency
-from onecard.db import ago, connect, now
+from onecard.db import IntegrityError, ago, connect, now
 from onecard.embed import calls_today, embed, is_cached, unit
 from onecard.tamil import looks_tamil, to_script
 
@@ -53,6 +53,8 @@ COMMON = np.load(Path(__file__).parent / "common.npy")
 PRIVATE = [
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
     (re.compile(r"(?<!\w)@\w+"), "[handle]"),
+    (re.compile(r"(?<!\d)(?:\+?91[\s.-]?)?\d{5}\.\d{5}(?!\d)"), "[number]"),  # 98765.43210
+    (re.compile(r"\(0\d{2,4}\)[\s-]?\d{3,4}[\s-]?\d{3,4}(?!\d)"), "[number]"),  # (080) 2345-6789
     (re.compile(r"(?<!\d)\+?\d(?:[\s-]?\d){9,15}(?!\d)"), "[number]"),
 ]
 
@@ -369,6 +371,9 @@ def handle_flag(flag_id):
 
 def add_department(name, text):
     """Adds a department and moves only the waiting cards that fit it. Returns how many moved."""
+    with connect() as con:  # before the model call, so a repeated name costs none
+        if con.execute("SELECT 1 FROM departments WHERE name=?", (name,)).fetchone():
+            raise IntegrityError[0](f"department {name!r} already exists")
     vector = embed([text], "department")[0]
     with connect(write=True) as con:
         dept = con.execute("INSERT INTO departments(name, text) VALUES(?,?) RETURNING id", (name, text)).fetchone()[0]
