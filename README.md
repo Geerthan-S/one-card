@@ -59,7 +59,6 @@ Open http://127.0.0.1:8000/report to report a problem, and http://127.0.0.1:8000
 | `OFFICER_USERNAME`, `OFFICER_PASSWORD` | Officer login. The password must be 12 or more characters. |
 | `SESSION_SECRET` | 32 or more random characters that sign the login cookie |
 | `PARAM_DAILY_CAP` | Most Param 2 calls per day, default 1000, `off` for none |
-| `CARTO_API_KEY` | CARTO Basemaps key for the map. Without it the tiles show a watermark |
 | `DATABASE_URL` | Postgres address. Without it the app uses a SQLite file (`DB_PATH`, default `onecard.sqlite3`) |
 | `SAMPLE_DATA` | `1` shows the sample-data banner |
 | `GROUPING_RULE` | `old` (default, used everywhere) or `new`; see [docs/results.md](docs/results.md#grouping-rule) |
@@ -98,7 +97,7 @@ During development, short sentences we wrote were also sent by hand to check the
 
 The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
-Opening the map loads map pictures from CARTO (basemaps.cartocdn.com), drawn from OpenStreetMap data. No report text is sent there.
+Opening the map loads map pictures from OpenStreetMap (tile.openstreetmap.org). No report text is sent there.
 
 ## Data protection
 

@@ -170,7 +170,6 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
     shown = chosen["wards"] if chosen else heat["wards"]
     names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
     return page(request, "map.html", {"heat": heat, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
-                                      "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                       "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
                                       "asked": group if card is None else card, "asked_card": card is not None})
 
