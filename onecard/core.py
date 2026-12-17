@@ -252,7 +252,8 @@ def file_complaint(text, area, citizen=None, location=None, photo=None, source=N
 # Other channels a grievance can reach the office through. None is connected: an admin copies each grievance in by hand,
 # with its reference number there, and the console always says so.
 INTAKE_SOURCES = {"cpgrams": "CPGRAMS", "railmadad": "RailMadad", "x": "X (Twitter)"}
-SOURCE_LABELS = {"city_portal": "City portal", "citizen_app": "Citizen app", **INTAKE_SOURCES}
+SOURCE_LABELS = {"city_portal": "City portal", "citizen_app": "Citizen app", **INTAKE_SOURCES,
+                 "x_demo": "Social media demo (simulated)"}
 SOURCE_REF_LENGTH = 120
 
 

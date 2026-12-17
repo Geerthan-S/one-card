@@ -1,0 +1,114 @@
+{% extends "base.html" %}{% block title %}Live demo: a complaint posted on social media{% endblock %}{% block wide %} wide{% endblock %}
+{% macro node(id, label, hint="") %}<li class="node" data-node="{{ id }}"><span class="dot" aria-hidden="true"></span><div><strong>{{ label }}</strong><small class="detail">{{ hint }}</small></div></li>{% endmacro %}
+{% block main %}<meta name="csrf" content="{{ csrf(request) }}">
+<p class="note demo-banner"><strong>Demo social feed: simulated, not connected to X or Threads.</strong> Posts that pass the guardrail become real complaints in One Card.</p>
+<div class="demo">
+<section class="pipe panel" aria-labelledby="pipe-title">
+  <h2 id="pipe-title">How One Card handles a post</h2>
+  <p class="muted small" id="pipe-status">Send a post on the right to watch it go through.</p>
+  <ol class="flow">
+    {{ node("received", "Post received", "Text and account name") }}
+    {{ node("tagged", "Tagged " ~ handle ~ "?", "Only posts that tag us are picked up") }}
+    {{ node("masked", "Private details removed", "Phone numbers, emails, other handles") }}
+    <li class="node" data-node="guard"><span class="dot" aria-hidden="true"></span><div><strong>Guardrail: proof check</strong>
+      <small class="detail">Fixed rules (patterns and word lists), not AI</small><ul class="checks" id="checks"></ul></div></li>
+  </ol>
+  <div class="lanes">
+    <div class="lane blocked" data-lane="blocked"><h3>Blocked by guardrail</h3><p class="why">Spam, too short, a repeat, or not tagged</p>
+      <ol class="flow">{{ node("blocked-end", "Not filed", "No model call") }}{{ node("blocked-reply", "Reply: not accepted", "Says why") }}</ol></div>
+    <div class="lane held" data-lane="held"><h3>Needs more proof</h3><p class="why">No area, or no FIR, complaint number, station or date</p>
+      <ol class="flow">{{ node("held-end", "Not filed yet", "Never rejected; no model call") }}{{ node("held-reply", "Reply: asks for details", "Area, FIR or complaint number") }}</ol></div>
+    <div class="lane accepted" data-lane="accepted"><h3>Accepted</h3><p class="why">Area plus a proof detail</p>
+      <ol class="flow">
+        {{ node("embed", "Param 2 Embedding", "One call turns the text into a vector") }}
+        {{ node("group", "Grouped with similar reports", "Same problem, same area, any language") }}
+        <li class="node" data-node="route"><span class="dot" aria-hidden="true"></span><div><strong>Sent to department</strong>
+          <small class="detail">Closest department description</small><ol class="bars" id="route-bars"></ol></div></li>
+        {{ node("urgency", "Urgency", "Routine, urgent or needs officer check") }}
+        {{ node("saved", "Saved as a new complaint", "Tracking number") }}
+        {{ node("accepted-reply", "Reply: sent to department", "With the tracking number") }}
+      </ol></div>
+  </div>
+  <p class="small muted" id="pipe-foot" hidden>Shown step by step for clarity. Every number comes from this post's real run.</p>
+  <p id="pipe-links" hidden></p>
+</section>
+
+<section class="social panel" aria-labelledby="feed-title">
+  <h2 id="feed-title">Social feed <span class="tag">demo</span></h2>
+  <form id="composer" class="composer" autocomplete="off">
+    <div class="who"><span class="avatar" aria-hidden="true">A</span>
+      <label class="visually-hidden" for="handle">Your account name</label>
+      <span class="at">@</span><input id="handle" name="handle" value="asha_blr" maxlength="15" pattern="[A-Za-z0-9_]{1,15}" aria-label="Your account name"></div>
+    <label class="visually-hidden" for="post-text">Your post</label>
+    <textarea id="post-text" name="text" rows="4" maxlength="{{ max_post }}" dir="auto" required
+      placeholder="{{ handle }} describe the problem, your area, and any FIR or complaint number"></textarea>
+    <div class="send-row"><small id="count">0 / {{ max_post }}</small><button id="send" type="submit">Send</button></div>
+    <p class="error" id="post-error" role="alert" hidden></p>
+  </form>
+  <p class="small muted">Try a sample post:</p>
+  <div class="samples">{% for s in samples %}<button type="button" class="sample {{ s.lane }}" data-text="{{ s.text }}" title="{{ s.text }}">{{ s.label }}</button>{% endfor %}</div>
+  <ol class="timeline" id="timeline" aria-live="polite">
+    {% for p in feed %}<li class="post lane-{{ p.lane }}">
+      <div class="post-head"><span class="avatar" aria-hidden="true">{{ p.handle[:1]|upper }}</span><strong>@{{ p.handle }}</strong><small>{{ p.created_ist }}</small></div>
+      <p dir="auto">{{ p.text }}</p>
+      {% if p.reply %}<div class="reply"><div class="post-head"><span class="avatar us" aria-hidden="true">C</span><strong>@civichelp</strong><small>reply</small></div><p>{{ p.reply }}</p></div>
+      {% elif p.not_picked_up %}<p class="small muted">{{ p.not_picked_up }}</p>{% endif %}
+    </li>{% else %}<li class="empty muted">No posts yet. Write one above or pick a sample.</li>{% endfor %}
+  </ol>
+</section>
+</div>
+<style>
+  .demo-banner { margin-bottom: 1rem }
+  .demo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; align-items: start }
+  .demo .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem 1.2rem; box-shadow: var(--shadow) }
+  .demo h2 { font-size: 1.15rem; margin: 0 0 .3rem } .small { font-size: .88rem } .muted { color: var(--muted) }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+  /* Flowchart */
+  .flow { list-style: none; margin: .4rem 0; padding: 0 }
+  .node { position: relative; display: flex; gap: .7rem; padding: .45rem 0 .45rem 0; opacity: .45; transition: opacity .3s }
+  .node::before { content: ""; position: absolute; left: .69rem; top: 1.9rem; bottom: -.45rem; width: 2px; background: var(--line) }
+  .node:last-child::before { display: none }
+  .node .dot { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--line-strong); background: #fff; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: #fff }
+  .node strong { display: block; font-size: .95rem; color: var(--ink) } .node .detail { display: block; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere }
+  .node.active { opacity: 1 } .node.active .dot { border-color: var(--main); animation: pulse 1s infinite }
+  .node.done { opacity: 1 } .node.done .dot { background: var(--ok); border-color: var(--ok) } .node.done .dot::after { content: "✓" }
+  .node.failed { opacity: 1 } .node.failed .dot { background: var(--bad); border-color: var(--bad) } .node.failed .dot::after { content: "✕" }
+  .node.skipped { opacity: .8 } .node.skipped .dot { background: var(--line-strong); border-color: var(--line-strong) } .node.skipped .dot::after { content: "–" }
+  .node.done::before, .node.failed::before { background: var(--main) }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(11, 92, 94, .18) } }
+  .checks { list-style: none; padding: 0; margin: .35rem 0 0; display: grid; gap: .15rem } .checks li { font-size: .84rem }
+  .checks li::before { content: "✓ "; color: var(--ok); font-weight: 700 } .checks li.no::before { content: "✕ "; color: var(--bad) }
+  .checks li.no.proof::before { color: var(--gold) } .checks .k { color: var(--muted) }
+  /* Three lanes after the guardrail */
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: .6rem; margin-top: .3rem; position: relative; padding-top: 1rem; border-top: 2px dashed var(--line) }
+  .lane { border: 1px solid var(--line); border-top-width: 4px; border-radius: 12px; padding: .6rem .7rem; transition: opacity .3s, box-shadow .3s }
+  .lane h3 { font-size: .95rem; margin: 0 } .lane .why { font-size: .8rem; color: var(--muted); margin: .1rem 0 .3rem }
+  .lane.blocked { border-top-color: var(--bad) } .lane.held { border-top-color: #d97706 } .lane.accepted { border-top-color: var(--ok) }
+  .lanes.chosen .lane { opacity: .3 } .lanes.chosen .lane.on { opacity: 1; box-shadow: var(--shadow) }
+  .lane.blocked.on { background: var(--bad-soft) } .lane.held.on { background: var(--gold-soft) } .lane.accepted.on { background: #ecfdf3 }
+  #route-bars li { grid-template-columns: minmax(0, 8rem) 1fr 2.6rem; font-size: .82rem; margin: .2rem 0 }
+  #pipe-links a { margin-right: 1rem; font-weight: 600 }
+  /* Social feed */
+  .tag { font-size: .72rem; font-weight: 600; background: var(--sky); color: var(--main); border-radius: 99px; padding: .1rem .5rem; vertical-align: middle }
+  .composer { border: 1px solid var(--line); border-radius: 14px; padding: .7rem; margin: .5rem 0 .4rem }
+  .composer .who { display: flex; align-items: center; gap: .3rem; margin-bottom: .4rem } .composer .at { color: var(--muted) }
+  .composer input { border: 0; border-bottom: 1px solid var(--line); padding: .2rem; font: inherit; font-weight: 600; width: 10rem; margin: 0 }
+  .composer textarea { width: 100%; border: 0; resize: vertical; font: inherit; font-size: 1.02rem; outline: none; margin: 0; padding: .2rem 0 }
+  .send-row { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: .5rem }
+  .send-row button { border-radius: 99px; padding: .5rem 1.4rem; min-height: 44px; margin: 0 }
+  .avatar { width: 2rem; height: 2rem; border-radius: 50%; background: var(--main); color: #fff; display: inline-grid; place-items: center; font-weight: 700; flex: none }
+  .avatar.us { background: #0369a1 }
+  .samples { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem }
+  .sample { background: #fff; color: var(--ink); border: 1px solid var(--line); border-left: 4px solid; border-radius: 10px; padding: .4rem .7rem; font-size: .85rem; min-height: 44px; margin: 0 }
+  .sample.accepted { border-left-color: var(--ok) } .sample.held { border-left-color: #d97706 } .sample.blocked { border-left-color: var(--bad) }
+  .timeline { list-style: none; padding: 0; margin: 0 } .post { border-top: 1px solid var(--line); padding: .7rem 0 }
+  .post-head { display: flex; align-items: center; gap: .5rem } .post-head small { color: var(--muted); margin-left: auto; font-size: .78rem }
+  .post > p { margin: .4rem 0 .3rem 2.5rem; overflow-wrap: anywhere }
+  .reply { margin: .3rem 0 0 2.5rem; padding: .5rem .7rem; border-radius: 12px; background: var(--soft); border: 1px solid var(--line) }
+  .reply p { margin: .3rem 0 0; font-size: .93rem }
+  .post.new { animation: arrive .6s } @keyframes arrive { from { background: var(--sky) } }
+  .post.lane-blocked > p { color: var(--muted) }
+  @media (max-width: 60rem) { .demo { grid-template-columns: 1fr } .social { order: -1 } .lanes { grid-template-columns: 1fr } }
+  @media (prefers-reduced-motion: reduce) { .node.active .dot { animation: none } .post.new { animation: none } }
+</style>
+<script src="/static/demo.js" defer></script>{% endblock %}

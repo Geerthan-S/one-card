@@ -51,6 +51,10 @@ CREATE TABLE IF NOT EXISTS india_reports(id {key}, ref TEXT UNIQUE NOT NULL, sou
   lat {float}, lng {float}, grp INTEGER, vector {blob});
 CREATE INDEX IF NOT EXISTS india_reports_place ON india_reports(place);
 CREATE INDEX IF NOT EXISTS india_reports_state ON india_reports(state);
+CREATE TABLE IF NOT EXISTS demo_posts(id {key}, created TEXT NOT NULL DEFAULT {now}, handle TEXT NOT NULL,
+  text TEXT NOT NULL, norm TEXT NOT NULL, verdict TEXT NOT NULL, checks TEXT NOT NULL, reply TEXT,
+  complaint_id INTEGER REFERENCES complaints(id) ON DELETE SET NULL, card_id INTEGER, number TEXT);
+CREATE INDEX IF NOT EXISTS demo_posts_handle ON demo_posts(handle, created);
 """
 # Times are stored as UTC text "YYYY-MM-DD HH:MM:SS" in both databases, so text comparisons and ago() agree.
 SQLITE = {"key": "INTEGER PRIMARY KEY", "blob": "BLOB", "now": "CURRENT_TIMESTAMP", "float": "REAL",

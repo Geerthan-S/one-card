@@ -1,7 +1,7 @@
 """Past complaints from across India: public data, plus labelled generated ones where no real data exists.
 
-Filled by scripts/load_india.py, never by a page. Kept apart from the live queue (complaints, cards) and from every
-accuracy score. Pages read counts and saved groups only, so none of them calls Param 2.
+Filled by scripts/load_india.py, never by a page. Kept apart from the live queue (complaints, cards); the generated
+ones are never scored. Pages read counts and saved groups only, so none of them calls Param 2.
 """
 from collections import Counter
 

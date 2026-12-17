@@ -97,6 +97,8 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | `scripts/score_22_languages.py score` is run (Mac) | purpose `language test` | Same-sentence match across the 22 scheduled languages and English | Real translated sentences from IN22-Gen or FLORES-200 (`data/real/languages/parallel_sample.csv`); it prints the calls needed first and refuses to start above `--max-calls` (default 50) | 1 for every 32 texts not yet cached: 43 for the full set |
 | `scripts/tune_urgency.py` is run | purpose `evaluation` | Tune the two urgency limits on the dev half and score the test half once (`results_urgency.json`) | The 280 labelled generated urgency reports and the 30 urgency examples, only those not yet cached (its own instructions run it with `PARAM_DAILY_CAP=0`, so it makes no call when all are cached) | 1 for every 32 texts not yet cached; 0 when cached |
 | `scripts/load_archive.py` is run (Mac, real data) | purposes `department`, `archive load` | Build the past-complaints archive searched on Ask in any language: the department vectors pick which tweets are kept | The demo department descriptions, then every candidate real complaint and complaint tweet, masked (15,584 are kept after the department check) | 1 for the departments, then 1 for every 32 texts not yet cached |
+| Someone sends a post on the social media demo (`/demo/`) that passes the guardrail | `demo.demo_post` → `core.file_complaint`, purpose `complaint` | File it like any report: group, department, urgency. The guardrail itself (`onecard/guardrail.py`) is fixed rules and makes no call | The post without the @civichelp tag, masked | 1; 0 when the text is cached; 0 for blocked or held posts |
+| `scripts/precache_demo.py` is run | purpose `demo precache` | Read the three accepted sample posts ahead of a demo, so they work from the cache | Those three texts, masked | 1, or 0 if cached |
 
 **Not AI models.** Citizen sign-in is a plain form: no outside service and no model. Param 2 stays the only model.
 
@@ -106,7 +108,7 @@ During development, short sentences we wrote were also sent by hand to check the
 
 The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
-The all-India map (`/app/map` for counts, `/console/map` and `/console/india` for officers) shows past complaints loaded by `scripts/load_india.py`: real public data with its source and licence, and, only for a city and kind of problem no real complaint covers, rows marked "Generated test complaints, written from the perspective of how real citizen complaints read." They never count in any score. `/app/map` shows counts only.
+The all-India map (`/app/map` for counts, `/console/map` and `/console/india` for officers) shows past complaints loaded by `scripts/load_india.py`: real public data with its source and licence, and, only for a city and kind of problem no real complaint covers, rows marked "Generated test complaints, written from the perspective of how real citizen complaints read." The generated rows never count in any score. `/app/map` shows counts only.
 
 Both maps open on Bengaluru; a button shows all of India.
 
