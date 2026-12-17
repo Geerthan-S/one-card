@@ -2,31 +2,29 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0b5c5e">
 <title>{% block title %}{% endblock %} · One Card</title>
 <style>
-  /* Light peacock: near-white and pale aqua pages, deep peacock teal-green and peacock blue, sky and mint panels. */
+  /* The Grievance router look: white with a dot grid and soft teal light, frosted panels, one dark teal accent. */
   :root {
     color-scheme: light;
-    --ink: #0f172a; --muted: #475569; --line: #cfe6e3; --line-strong: #9fd3cc;
-    --glass: rgba(255, 255, 255, .82); --glass-strong: #ffffff; --soft: #f0fdfa; --sky: #e0f2fe; --sky-2: #bae6fd; --mint: #d1fae5;
-    --main: #0f766e; --blue: #0369a1; --gold: #b45309; --gold-soft: #fffbeb;
-    --bad: #b91c1c; --bad-line: #dc2626; --bad-soft: #fef2f2; --ok: #15803d;
-    --button: linear-gradient(135deg, #0f766e, #0369a1);
-    --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px rgba(15, 118, 110, .08);
+    --ink: #10201f; --muted: #465554; --line: #dfe7e6; --line-strong: #7f8d8c;
+    --glass: rgba(255, 255, 255, .68); --glass-strong: #ffffff; --soft: #f4f8f8; --sky: #e5f1f0; --sky-2: #c3d6d4; --mint: #e5f1f0;
+    --main: #0b5c5e; --blue: #0b5c5e; --gold: #a84a00; --gold-soft: #fff4d6;
+    --bad: #b42318; --bad-line: #b42318; --bad-soft: #fdecea; --ok: #15803d;
+    --button: #0b5c5e;
+    --shadow: 0 0 0 1px rgba(20, 40, 50, .06), 0 16px 40px rgba(20, 40, 50, .08);
   }
   * { box-sizing: border-box }
   html { min-height: 100% }
-  body {
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; color: var(--ink); margin: 0; min-height: 100vh;
-    background:
-      radial-gradient(46rem 30rem at 6% -8%, rgba(20, 184, 166, .16), transparent 65%),
-      radial-gradient(40rem 28rem at 100% 4%, rgba(56, 189, 248, .18), transparent 62%),
-      radial-gradient(44rem 32rem at 50% 112%, rgba(52, 211, 153, .14), transparent 65%),
-      linear-gradient(170deg, #f7fdfc, #f0faf9 50%, #eef8fd);
-    background-attachment: fixed;
-  }
-  .page { max-width: 62rem; margin: auto; padding: 1rem } .page.wide { max-width: 84rem }
+  body { font: 15px/1.6 Inter, Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif; color: #2c3b3a; margin: 0; min-height: 100vh; background: #fff; -webkit-font-smoothing: antialiased }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
+    radial-gradient(#c3d6d4 1px, transparent 1.2px) 0 0 / 24px 24px,
+    radial-gradient(48vw 44vh at 88% 4%, #b5dcd8, transparent 72%),
+    radial-gradient(44vw 52vh at 26% 62%, #d3e6f0, transparent 72%),
+    radial-gradient(46vw 48vh at 92% 96%, #b5dcd8, transparent 72%) }
+  h1, h2, h3 { letter-spacing: -.022em; text-wrap: balance; line-height: 1.25 }
+  .page { max-width: 62rem; margin: auto; padding: 2rem 2rem 4rem } .page.wide { max-width: 80rem }
   .glass, nav, main, .card {
     background: var(--glass); border: 1px solid var(--line); border-radius: 16px;
     backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
@@ -37,29 +35,32 @@
     .glass, nav, main, .card { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none }
     :root { --line: #5b8f8a; --muted: #334155 }
   }
-  nav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; padding: .7rem 1rem; margin-bottom: 1rem; position: sticky; top: .5rem; z-index: 10; border-top: 3px solid var(--main) }
-  nav strong { margin-right: auto; font-size: 1.15rem; letter-spacing: .02em; color: var(--main) }
-  nav strong span { color: var(--blue) }
-  nav a { text-decoration: none; padding: .2rem .1rem; color: #134e4a; font-weight: 500 } nav a:hover { text-decoration: underline; text-underline-offset: .3em; color: var(--main) }
-  nav form { margin: 0 } nav form button { margin: 0; padding: .25rem .8rem; font-size: .9rem }
-  main { padding: 1rem 1.2rem 1.4rem }
-  h1 { margin: .2rem 0 .8rem; font-size: 1.7rem; color: #0b3b3a } h2 { font-size: 1.25rem; margin-top: 1.6rem; color: #0b3b3a }
+  /* Left sidebar on wide screens, a wrapping bar on small ones. */
+  nav { position: fixed; inset: 0 auto 0 0; width: 232px; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 24px 16px; overflow-y: auto; border-width: 0 1px 0 0; border-radius: 0; box-shadow: none; background: rgba(255, 255, 255, .62) }
+  nav strong { display: flex; align-items: center; gap: 12px; padding: 0 8px 24px; font-size: 1.05rem; color: var(--ink) }
+  nav strong::before { content: ""; width: 24px; height: 24px; border-radius: 7px; background: var(--main) radial-gradient(circle, var(--main) 2px, #fff 3px 4px, var(--main) 5px 6px, #fff 7px 8px, transparent 9px) }
+  nav a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--muted); font-weight: 500; font-size: .93rem; text-decoration: none }
+  nav a:hover { background: rgba(0, 0, 0, .045); color: var(--ink) }
+  nav form { margin: auto 0 0 } nav form button { margin: 0; width: 100% }
+  .shell { margin-left: 232px }
+  main { padding: 1.5rem 1.75rem 1.75rem; border-radius: 20px }
+  h1 { margin: .2rem 0 1rem; font-size: 2rem; color: var(--ink) } h2 { font-size: 1.25rem; margin-top: 1.6rem; color: var(--ink) }
   a { color: var(--main) } a:hover { color: var(--blue) }
   a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
   .card { padding: 1rem; margin: 1rem 0; background: var(--soft) }
   .card h2 { margin: 0; font-size: 1.2rem } .big { font-size: 2rem; font-weight: 700; color: var(--blue) }
-  .chip { display: inline-block; background: var(--sky); border: 1px solid var(--sky-2); color: #075985; border-radius: 99px; padding: .1rem .7rem; margin: .2rem .3rem .2rem 0; font-size: .9rem }
-  label { display: block; font-weight: 600; margin-top: 1rem; color: #1e293b }
-  input, textarea, select, button { font: inherit; padding: .65rem; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--ink) }
+  .chip { display: inline-block; background: var(--sky); border: 1px solid var(--sky-2); color: var(--ink); border-radius: 99px; padding: .1rem .7rem; margin: .2rem .3rem .2rem 0; font-size: .9rem }
+  label { display: block; font-weight: 600; margin-top: 1rem; color: var(--ink) }
+  input, textarea, select, button { font: inherit; padding: .65rem .85rem; border-radius: 10px; border: 1px solid var(--line-strong); color: var(--ink) }
   input, textarea, select { width: 100%; background: #fff }
   input::placeholder, textarea::placeholder { color: #64748b }
   select option { background: #fff; color: var(--ink) }
-  button { margin-top: 1rem; background: var(--button); color: #fff; font-weight: 600; cursor: pointer; border-color: transparent; box-shadow: 0 2px 8px rgba(3, 105, 161, .18) }
+  button { margin-top: 1rem; padding-inline: 1.25rem; border-radius: 999px; background: var(--button); color: #fff; font-weight: 500; cursor: pointer; border-color: var(--button) }
   button:hover { filter: brightness(1.08) }
   .error { color: var(--bad); font-weight: 600 }
-  blockquote { margin: .6rem 0; padding: .3rem 0 .3rem .8rem; border-left: 3px solid var(--main); overflow-wrap: anywhere; color: #1e293b }
+  blockquote { margin: .6rem 0; padding: .3rem 0 .3rem .8rem; border-left: 3px solid var(--main); overflow-wrap: anywhere; color: var(--ink) }
   small, .muted { color: var(--muted) }
-  .note { background: var(--sky); border: 1px solid var(--sky-2); padding: .5rem .8rem; border-radius: 10px; font-size: .9rem; color: #0c4a6e }
+  .note { background: var(--sky); border: 1px solid var(--sky-2); padding: .5rem .8rem; border-radius: 10px; font-size: .9rem; color: var(--ink) }
   .alert { border: 2px solid var(--bad-line); background: var(--bad-soft) }
   .urgency { font-weight: 700; text-transform: capitalize }
   .urgency.emergency { background: var(--bad); border-color: var(--bad); color: #fff }
@@ -78,45 +79,48 @@
   .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; margin-bottom: 1rem; box-shadow: var(--shadow) }
   .panel h2 { margin: 0 0 .5rem; font-size: 1.1rem } .panel.alert { border: 2px solid var(--bad-line); background: var(--bad-soft) } .panel.alert h2 { color: var(--bad) }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .75rem; margin: 0 0 1.2rem }
-  .kpi { display: flex; flex-direction: column; gap: .15rem; padding: .8rem .9rem; border-radius: 14px; border: 1px solid var(--line);
-         background: #fff; color: var(--ink); text-decoration: none; min-height: 6.5rem; box-shadow: var(--shadow) }
-  .kpi.sky { background: linear-gradient(180deg, #fff, var(--sky)) } .kpi.mint { background: linear-gradient(180deg, #fff, var(--mint)) } .kpi.fixed .num { color: var(--ok) }
+  .kpi { display: flex; flex-direction: column; gap: .15rem; padding: 1.1rem 1.2rem; border-radius: 20px; border: 1px solid var(--line);
+         background: var(--glass); color: var(--ink); text-decoration: none; min-height: 6.5rem; box-shadow: var(--shadow) }
+  .kpi.fixed .num { color: var(--ok) }
   a.kpi:hover { border-color: var(--main) } a.kpi:hover .what { text-decoration: underline; text-underline-offset: .25em }
-  .kpi .num { font-size: 2.1rem; font-weight: 750; line-height: 1.1; color: var(--blue) } .kpi .num .of { white-space: nowrap; font-size: 1rem; color: var(--muted); font-weight: 600 }
-  .kpi .what { font-weight: 650 } .kpi small { color: var(--muted); font-size: .82rem; line-height: 1.35 } .kpi .chips { margin: .2rem 0 }
-  .kpi.lead { grid-column: span 2; background: linear-gradient(135deg, #0f766e, #0e7490 55%, #0369a1); border-color: transparent; color: #fff }
-  .kpi.lead .num, .kpi.lead .what { color: #fff } .kpi.lead small { color: #e0f2fe } .kpi.lead .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff }
+  .kpi .num { font-size: 2.75rem; font-weight: 600; letter-spacing: -.045em; line-height: 1.1; color: var(--ink) } .kpi .num .of { white-space: nowrap; font-size: 1rem; color: var(--muted); font-weight: 600 }
+  .kpi .what { font-weight: 500; color: var(--ink) } .kpi small { color: var(--muted); font-size: .82rem; line-height: 1.35 } .kpi .chips { margin: .2rem 0 }
+  .kpi.lead { grid-column: 1 / -1; min-height: 0; background: var(--main); border-color: transparent; color: #fff }
+  .kpi.lead .num, .kpi.lead .what { color: #fff } .kpi.lead small { color: #d8ecea } .kpi.lead .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff }
   .kpi.lead .num { font-size: 2.6rem } .kpi.lead .what { font-size: 1.25rem }
   .kpi.hot { border: 2px solid var(--bad-line); background: var(--bad-soft) } .kpi.hot .num { color: var(--bad) }
   .cc { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start }
   .queue .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; margin-bottom: .6rem }
   .queue .filters label { margin-top: .3rem }
-  .card.row { display: flex; gap: .9rem; align-items: flex-start; padding: .75rem .9rem; margin: .6rem 0; background: #fff;
+  .card.row { border-radius: 16px; display: flex; gap: .9rem; align-items: flex-start; padding: .75rem .9rem; margin: .6rem 0; background: #fff;
               backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); border-left: 4px solid var(--main) }
   .card.row.emergency { border-left: 4px solid var(--bad-line) }
   .card.row .count { display: flex; flex-direction: column; align-items: center; min-width: 3.2rem } .card.row .count .big { font-size: 1.7rem; line-height: 1.1 }
   .card.row .body { min-width: 0; flex: 1 } .card.row h2 { font-size: 1.05rem } .card.row blockquote { margin: .3rem 0 0; font-size: .95rem }
   .card.row .meta { margin: .25rem 0 0 } .age { color: var(--muted); font-size: .85rem; margin-left: .2rem; white-space: nowrap }
   .side .note { margin-bottom: 1rem } ul.tight { padding-left: 1.1rem; margin: .3rem 0 } ul.tight li { margin: .25rem 0 }
-  a.button { display: inline-block; background: var(--button); color: #fff; font-weight: 600; padding: .5rem .9rem; border-radius: 10px; text-decoration: none }
+  a.button { display: inline-block; background: var(--button); color: #fff; font-weight: 600; padding: .5rem .9rem; border-radius: 999px; text-decoration: none }
   /* How this was decided */
-  details.why { margin: .5rem 0 .2rem; border: 1px solid var(--sky-2); border-radius: 10px; padding: .35rem .7rem; background: #f0f9ff }
+  details.why { margin: .5rem 0 .2rem; border: 1px solid var(--sky-2); border-radius: 10px; padding: .35rem .7rem; background: var(--soft) }
   details.why summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: .92rem } details.why p { margin: .45rem 0 }
   ol.bars { list-style: none; padding: 0; margin: .4rem 0 } ol.bars li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3rem; gap: .6rem; align-items: center; margin: .3rem 0; font-size: .92rem }
   ol.bars .name { overflow-wrap: anywhere } ol.bars .score { text-align: right; font-weight: 600 }
   .bar { position: relative; height: .6rem; background: #e2e8f0; border-radius: 99px }
-  .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0f766e, #0369a1) }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--main) }
   .bar b { position: absolute; top: -.25rem; bottom: -.25rem; width: 3px; border-radius: 2px; background: #d97706 }
-  nav a[aria-current="page"] { color: var(--main); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em }
+  nav a[aria-current="page"] { background: var(--sky); color: var(--ink) }
   @media (max-width: 60rem) { .cc { grid-template-columns: 1fr } }
   @media (max-width: 40rem) {
     .kpi.lead { grid-column: 1 / -1 } .kpi.lead .num { font-size: 2.2rem } .kpi.lead .what { font-size: 1.05rem } .kpis { grid-template-columns: 1fr 1fr; gap: .5rem } .kpi small { font-size: .78rem } .kpi { min-height: 0 } .kpi .num { font-size: 1.7rem }
     ol.bars li { grid-template-columns: minmax(0, 1fr) 2.6rem; } ol.bars .bar { grid-column: 1 / -1; grid-row: 2 }
-    .page { padding: .6rem } main { padding: .8rem } h1 { font-size: 1.4rem }
-    nav { position: static } nav strong { flex-basis: 100% }
+    .page { padding: .6rem } main { padding: .8rem } h1 { font-size: 1.5rem }
+  }
+  @media (max-width: 60rem) {
+    nav { position: static; width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px; overflow: visible; border-width: 0 0 1px }
+    nav strong { flex-basis: 100%; padding: 0 4px 6px } nav a { min-height: 40px; padding: 0 10px; font-size: .88rem } nav form { margin: 0 } nav form button { min-height: 40px; padding-block: .3rem }
+    .shell { margin-left: 0 } .page { padding: 1rem .75rem 2rem }
   }
 </style>
-<div class="page{% block wide %}{% endblock %}">
 {% macro link(href, label) %}<a href="{{ href }}"{% if request.url is defined and request.url.path == href %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
 <nav aria-label="Main">
   <strong>One <span>Card</span></strong>
@@ -125,10 +129,11 @@
   {{ link('/results', 'Results') }}{{ link('/ledger', 'Model calls') }}
   {% if request.state.officer %}<form method="post" action="/logout"><button>Log out</button></form>{% else %}{{ link('/login', 'Officer login') }}{% endif %}
 </nav>
+<div class="shell"><div class="page{% block wide %}{% endblock %}">
 {% if temporary_storage %}<p class="note">Test site: reports are kept only while this server stays up and can disappear at any time. Do not send anything private.</p>{% endif %}
 {% if sample_data %}<p class="note">Sample data: real Bengaluru complaints from 2019 to 2022 with new dates, plus reports an AI tool wrote about one made-up water problem.</p>{% endif %}
 <main><h1>{{ self.title() }}</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block main %}{% endblock %}</main>
-</div>
+</div></div>
 </html>
