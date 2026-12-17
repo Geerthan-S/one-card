@@ -9,7 +9,7 @@ from tests.helpers import Client, sign_in_officer
 
 SETTINGS = {"OFFICER_USERNAME": "officer", "OFFICER_PASSWORD": "a-long-test-password", "SESSION_SECRET": "q" * 40,
             "PARAM_API_KEY": "test-key-not-real"}
-SAMPLE = {s["label"]: s["text"] for s in demo.SAMPLES}
+SAMPLE = {s["id"]: s["text"] for s in demo.SAMPLES}
 
 
 def fake_vectors(texts, key):
@@ -50,8 +50,8 @@ def test_each_sample_takes_its_lane(sample):
 
 
 def test_blocked_samples_fail_the_right_check():
-    spam = guardrail.check(SAMPLE["Spam"]).first_failed()
-    untagged = guardrail.check(SAMPLE["Does not tag us"]).first_failed()
+    spam = guardrail.check(SAMPLE["spam"]).first_failed()
+    untagged = guardrail.check(SAMPLE["untagged"]).first_failed()
     assert spam.id == "spam" and "you won" in spam.detail
     assert untagged.id == "tagged"
 
@@ -102,7 +102,7 @@ def test_page_is_public_and_makes_no_model_call(client, monkeypatch):
 # T5 to T7: posting
 
 def test_blocked_post_is_not_filed_and_makes_no_call(client):
-    r = post(client, SAMPLE["Spam"])
+    r = post(client, SAMPLE["spam"])
     data = r.json()
     assert r.status_code == 200 and data["verdict"] == "blocked" and data["lane"] == "blocked"
     assert [s["id"] for s in data["steps"]] == ["received", "tagged", "masked", "guard", "embed", "reply"]
@@ -112,19 +112,19 @@ def test_blocked_post_is_not_filed_and_makes_no_call(client):
 
 
 def test_untagged_post_gets_no_reply(client):
-    data = post(client, SAMPLE["Does not tag us"]).json()
+    data = post(client, SAMPLE["untagged"]).json()
     assert data["verdict"] == "blocked" and data["reply"] is None and "does not tag" in data["not_picked_up"]
     assert data["steps"][1]["status"] == "failed" and calls() == 0
 
 
 def test_held_post_asks_for_more_and_is_not_filed(client):
-    data = post(client, SAMPLE["No area, no proof"]).json()
+    data = post(client, SAMPLE["vague"]).json()
     assert data["verdict"] == "held" and "FIR or complaint number" in data["reply"]["text"]
     assert calls() == 0 and complaints() == []
 
 
 def test_accepted_post_becomes_a_real_complaint(client):
-    data = post(client, SAMPLE["Tamil in English letters, FIR"]).json()
+    data = post(client, SAMPLE["tamil"]).json()
     assert data["verdict"] == "accepted"
     assert [s["id"] for s in data["steps"]] == ["received", "tagged", "masked", "guard", "embed", "group", "route", "urgency", "saved", "reply"]
     rows = complaints()
@@ -140,9 +140,9 @@ def test_accepted_post_becomes_a_real_complaint(client):
 
 
 def test_same_text_again_comes_from_the_cache(client):
-    post(client, SAMPLE["English, complaint number"], handle="one")
+    post(client, SAMPLE["english"], handle="one")
     before = calls()
-    data = post(client, SAMPLE["English, complaint number"], handle="two").json()
+    data = post(client, SAMPLE["english"], handle="two").json()
     assert data["verdict"] == "accepted" and calls() == before
     assert "0 calls" in next(s for s in data["steps"] if s["id"] == "embed")["detail"]
 
@@ -151,7 +151,7 @@ def test_model_offline_files_nothing_and_says_so(client, monkeypatch):
     def down(*a):
         raise embed.ModelUnavailable("Param 2 did not answer (test).")
     monkeypatch.setattr(core, "embed", down)
-    data = post(client, SAMPLE["Hindi, police complaint"]).json()
+    data = post(client, SAMPLE["hindi"]).json()
     assert data["verdict"] == "accepted_offline" and data["number"] is None
     assert "offline" in data["reply"]["text"] and complaints() == []
 
@@ -159,14 +159,14 @@ def test_model_offline_files_nothing_and_says_so(client, monkeypatch):
 # T8 to T10: safety
 
 def test_same_post_twice_is_a_repeat(client):
-    post(client, SAMPLE["No area, no proof"])
-    data = post(client, SAMPLE["No area, no proof"]).json()
+    post(client, SAMPLE["vague"])
+    data = post(client, SAMPLE["vague"]).json()
     assert data["verdict"] == "blocked" and "same post from the same account" in data["reply"]["text"]
     assert next(c for c in data["steps"][3]["checks"] if c["id"] == "repeat")["passed"] is False
 
 
 def test_csrf_and_rate_limit(client, monkeypatch):
-    assert post(client, SAMPLE["Spam"], csrf=False).status_code == 403
+    assert post(client, SAMPLE["spam"], csrf=False).status_code == 403
     monkeypatch.setattr(demo, "RATE_LIMIT", 2)
     assert post(client, "@civichelp one two three four", handle="a").status_code == 200
     assert post(client, "@civichelp five six seven eight", handle="b").status_code == 200
@@ -176,7 +176,7 @@ def test_csrf_and_rate_limit(client, monkeypatch):
 def test_bad_input(client):
     assert post(client, "").status_code == 422
     assert post(client, "x" * (guardrail.MAX_POST + 1)).status_code == 422
-    assert post(client, SAMPLE["Spam"], handle="<script>").json()["post"]["handle"] == "citizen"
+    assert post(client, SAMPLE["spam"], handle="<script>").json()["post"]["handle"] == "citizen"
 
 
 def test_phone_numbers_are_masked_in_the_feed(client):
@@ -190,7 +190,7 @@ def test_phone_numbers_are_masked_in_the_feed(client):
 # T11, T12
 
 def test_admin_card_says_it_came_from_the_demo(client):
-    data = post(client, SAMPLE["Tamil in English letters, FIR"]).json()
+    data = post(client, SAMPLE["tamil"]).json()
     sign_in_officer(client)
     page = client.get(data["links"]["card"]).text
     assert "From the social media demo (simulated, not connected to X)" in page

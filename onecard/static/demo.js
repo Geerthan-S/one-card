@@ -1,13 +1,16 @@
-// The social media demo: send a post, then light up the pipeline with the steps the server really ran.
+// The social media demo: send a post, then light up five steps, the outcome and one plain result,
+// all from the trace the server really ran (POST /demo/post). Details stay behind two clicks.
 (function () {
   const $ = (id) => document.getElementById(id);
   const csrf = document.querySelector('meta[name="csrf"]').content;
-  const form = $("composer"), text = $("post-text"), handle = $("handle"), send = $("send"), count = $("count");
-  const lanes = document.querySelector(".lanes"), timeline = $("timeline");
+  const text = $("post-text"), handle = $("handle"), send = $("send"), count = $("count"), timeline = $("timeline");
   const max = Number(text.getAttribute("maxlength"));
   const quiet = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const STEP_MS = quiet ? 0 : 450;
+  const STEP_MS = quiet ? 0 : 650;
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const TILES = ["received", "safety", "proof", "understood", "sent"];
+  const STATE_WORDS = { done: "done", failed: "stopped here", warn: "needs more", skipped: "not needed" };
+  const BLOCK_WORDS = { spam: "looks like spam", length: "too short to act on", repeat: "the same post was sent again" };
 
   function el(tag, cls, content) {
     const e = document.createElement(tag);
@@ -19,87 +22,126 @@
   function counter() { count.textContent = `${text.value.length} / ${max}`; }
   text.addEventListener("input", counter);
   counter();
-
   for (const b of document.querySelectorAll(".sample")) {
-    b.addEventListener("click", () => { text.value = b.dataset.text; counter(); text.focus(); });
+    b.addEventListener("click", () => { text.value = b.dataset.text; counter(); text.focus({ preventScroll: true }); });
   }
 
-  function node(id) { return document.querySelector(`[data-node="${id}"]`); }
+  const tile = (id) => document.querySelector(`[data-tile="${id}"]`);
+  for (const id of TILES) { const s = tile(id).querySelector("small"); s.dataset.hint = s.textContent; }
 
   function reset() {
-    for (const n of document.querySelectorAll(".node")) {
-      n.classList.remove("active", "done", "failed", "skipped");
-      const d = n.querySelector(".detail");
-      if (d.dataset.hint === undefined) d.dataset.hint = d.textContent;
-      d.textContent = d.dataset.hint;
+    for (const id of TILES) {
+      const t = tile(id);
+      t.classList.remove("active", "done", "failed", "warn", "skipped");
+      t.querySelector("small").textContent = t.querySelector("small").dataset.hint;
+      t.querySelector(".state").textContent = "waiting";
     }
-    for (const l of document.querySelectorAll(".lane")) l.classList.remove("on");
-    lanes.classList.remove("chosen");
-    $("checks").replaceChildren();
-    $("route-bars").replaceChildren();
-    $("pipe-foot").hidden = true;
-    $("pipe-links").hidden = true;
-    $("pipe-links").replaceChildren();
+    document.querySelector(".outcomes").classList.remove("chosen");
+    for (const o of document.querySelectorAll(".out")) o.classList.remove("on");
+    const result = $("result");
+    result.className = "result";
+    $("subline").textContent = "";
+    for (const id of ["actions", "why", "tech"]) { $(id).hidden = true; }
+    $("actions").replaceChildren(); $("checks").replaceChildren(); $("steps").replaceChildren();
+    $("why").open = false; $("tech").open = false;
   }
 
-  // Which box on the chart a server step lights up, given the lane the post took.
-  function target(step, lane) {
-    if (step.id === "reply") return `${lane}-reply`;
-    if (step.id === "embed" && lane !== "accepted") return `${lane}-end`;
-    return step.id;
+  // What each of the five tiles shows for this post: [state, short words under the tile].
+  function plan(trace) {
+    const step = Object.fromEntries(trace.steps.map((s) => [s.id, s]));
+    const checks = Object.fromEntries((step.guard.checks || []).map((c) => [c.id, c]));
+    const badHard = ["length", "spam", "repeat"].find((id) => checks[id] && !checks[id].passed);
+    const v = trace.verdict, tagged = checks.tagged && checks.tagged.passed;
+    const area = checks.area && checks.area.passed ? checks.area.detail.replace(/^Ward: /, "") : null;
+    const proofs = ["reference", "station", "when"].filter((id) => checks[id] && checks[id].passed).length;
+    const embedDetail = (step.embed && step.embed.detail) || "";
+    const department = v === "accepted" && trace.reply ? (trace.reply.text.match(/sent to the (.+?) department/) || [])[1] : null;
+    return {
+      received: tagged ? ["done", "Tags @civichelp"] : ["failed", "Does not tag us"],
+      safety: !tagged ? ["skipped", "Not needed"] : badHard ? ["failed", BLOCK_WORDS[badHard]] : ["done", "No spam, no repeat"],
+      proof: v === "blocked" ? ["skipped", "Not needed"] : v === "held" ? ["warn", "Details missing"]
+        : ["done", `${area} + ${proofs} proof ${proofs === 1 ? "detail" : "details"}`],
+      understood: v === "accepted" ? ["done", /0 calls/.test(embedDetail) ? "Read before: from cache" : "1 Param 2 call"]
+        : v === "accepted_offline" ? ["failed", "Param 2 offline"] : ["skipped", "Not needed"],
+      sent: v === "accepted" ? ["done", department ? `${department}` : "Admin will choose"]
+        : v === "held" ? ["warn", "Asked for details"] : ["skipped", trace.reply ? "Told why" : "No reply"],
+      step, checks, area, badHard, department,
+    };
   }
 
-  function showChecks(checks) {
-    const list = $("checks");
-    for (const c of checks) {
+  function headline(trace, p) {
+    const v = trace.verdict;
+    if (v === "accepted") {
+      const joined = /^Joined/.test(p.step.group.detail);
+      const urgency = (p.step.urgency.detail || "").split(":")[0];
+      return {
+        cls: "accepted",
+        head: p.department ? `✓ Accepted: sent to the ${p.department} department` : "✓ Accepted: an admin will pick the department",
+        sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open card with similar reports in ${p.area}` : `Started a new card for ${p.area}`}. Urgency: ${urgency}.`,
+      };
+    }
+    if (v === "accepted_offline") return { cls: "held", head: "Passed the checks, but not filed yet", sub: "Param 2 is offline right now, so the post could not be read. Nothing was saved as a complaint." };
+    if (v === "held") {
+      const missing = ["area", "reference", "station", "when"].filter((id) => !p.checks[id].passed)
+        .map((id) => ({ area: "the area", reference: "an FIR or complaint number", station: "the police station", when: "when it happened" })[id]);
+      return { cls: "held", head: "? Needs more proof: not filed yet", sub: `Missing: ${missing.join(", ")}. One Card replied asking for them. Nothing is rejected.` };
+    }
+    if (!p.checks.tagged.passed) return { cls: "blocked", head: "Not picked up: the post does not tag @civichelp", sub: "One Card only reads posts that tag it. Nothing was saved." };
+    return { cls: "blocked", head: `✕ Blocked: ${BLOCK_WORDS[p.badHard] || "did not pass the safety check"}`, sub: `${p.checks[p.badHard] ? p.checks[p.badHard].detail : ""}. Not filed, and no model was used.` };
+  }
+
+  function fillDetails(trace, p) {
+    for (const c of p.step.guard.checks) {
       const li = el("li", (c.passed ? "" : "no ") + c.kind);
       li.append(el("span", "", `${c.label}: `), el("span", "k", c.detail));
-      list.append(li);
+      $("checks").append(li);
     }
-  }
-
-  function showBars(step) {
-    const list = $("route-bars");
-    for (const [name, score] of step.scores || []) {
+    $("why").hidden = false;
+    for (const s of trace.steps) {
       const li = el("li");
-      const bar = el("span", "bar"), fill = el("i"), mark = el("b");
-      fill.style.width = `${Math.max(0, Math.min(1, score)) * 100}%`;
-      if (step.limit != null) { mark.style.left = `${step.limit * 100}%`; mark.title = `limit ${step.limit}`; }
-      bar.append(fill, mark);
-      li.append(el("span", "name", name), bar, el("span", "score", score.toFixed(2)));
-      list.append(li);
+      li.append(el("strong", "", `${s.label}: `), el("span", "st", s.detail));
+      if (s.scores && s.scores.length) {
+        const bars = el("ol", "bars");
+        for (const [name, score] of s.scores) {
+          const row = el("li"), bar = el("span", "bar"), fill = el("i"), mark = el("b");
+          fill.style.width = `${Math.max(0, Math.min(1, score)) * 100}%`;
+          if (s.limit != null) { mark.style.left = `${s.limit * 100}%`; mark.title = `limit ${s.limit}`; }
+          bar.append(fill, mark);
+          row.append(el("span", "name", name), bar, el("span", "score", score.toFixed(2)));
+          bars.append(row);
+        }
+        li.append(bars);
+      }
+      $("steps").append(li);
     }
+    $("tech").hidden = false;
   }
 
   async function play(trace) {
     reset();
-    $("pipe-status").textContent = `Following the post from @${trace.post.handle}…`;
-    for (const step of trace.steps) {
-      if (step.id === "embed" || (step.id === "reply" && !document.querySelector(".lane.on"))) {
-        lanes.classList.add("chosen");
-        document.querySelector(`.lane[data-lane="${trace.lane}"]`).classList.add("on");
-      }
-      const n = node(target(step, trace.lane));
-      if (!n) continue;
-      n.classList.add("active");
-      await wait(STEP_MS);
-      n.classList.remove("active");
-      n.classList.add(step.status);
-      n.querySelector(".detail").textContent = step.detail;
-      if (step.checks) showChecks(step.checks);
-      if (step.id === "route") showBars(step);
+    $("headline").textContent = `Following the post from @${trace.post.handle}…`;
+    const p = plan(trace);
+    for (const id of TILES) {
+      const t = tile(id), [state, words] = p[id];
+      if (state !== "skipped") { t.classList.add("active"); await wait(STEP_MS); t.classList.remove("active"); }
+      t.classList.add(state);
+      t.querySelector("small").textContent = words;
+      t.querySelector(".state").textContent = STATE_WORDS[state];
     }
-    const words = { accepted: "Accepted and filed as a new complaint.", accepted_offline: "Passed the guardrail, but Param 2 is offline, so it was not filed.",
-                    held: "Held: needs more proof. Not filed, nothing rejected.", blocked: "Blocked by the guardrail. Not filed." };
-    $("pipe-status").textContent = words[trace.verdict] || "";
-    $("pipe-foot").hidden = false;
+    document.querySelector(".outcomes").classList.add("chosen");
+    document.querySelector(`.out[data-out="${trace.lane}"]`).classList.add("on");
+    await wait(STEP_MS / 2);
+    const h = headline(trace, p);
+    $("result").classList.add(h.cls);
+    $("headline").textContent = h.head;
+    $("subline").textContent = h.sub;
     if (trace.number) {
-      const links = $("pipe-links");
-      const track = el("a", "", `Track ${trace.number}`); track.href = trace.links.track;
-      const card = el("a", "", "Open in admin console"); card.href = trace.links.card;
-      links.append(track, card);
-      links.hidden = false;
+      const track = el("a", "button", `Track ${trace.number}`); track.href = trace.links.track;
+      const card = el("a", "button ghost", "Open in admin console"); card.href = trace.links.card;
+      $("actions").append(track, card);
+      $("actions").hidden = false;
     }
+    fillDetails(trace, p);
   }
 
   function addPost(trace) {
@@ -124,7 +166,7 @@
     }
   }
 
-  form.addEventListener("submit", async (event) => {
+  $("composer").addEventListener("submit", async (event) => {
     event.preventDefault();
     const error = $("post-error");
     error.hidden = true;

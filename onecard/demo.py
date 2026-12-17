@@ -28,17 +28,17 @@ RATE_MINUTES = 10
 REPLY_HANDLE = "civichelp"
 
 SAMPLES = [
-    {"lane": "accepted", "label": "Tamil in English letters, FIR",
+    {"id": "tamil", "lane": "accepted", "label": "Tamil: no water, FIR given",
      "text": "@civichelp Jayanagar la 3 naala thanni varala. FIR 245/2026 Jayanagar police station la complaint kuduthom."},
-    {"lane": "accepted", "label": "Hindi, police complaint",
+    {"id": "hindi", "lane": "accepted", "label": "Hindi: fallen wire, police complaint",
      "text": "@civichelp हमारे Hebbal इलाके में कल से सड़क पर बिजली का तार गिरा है। थाना में शिकायत दी, complaint no. CSR-1182।"},
-    {"lane": "accepted", "label": "English, complaint number",
+    {"id": "english", "lane": "accepted", "label": "English: garbage, complaint number",
      "text": "@civichelp Garbage not collected in Adugodi since 5 days. Complaint ref BBMP-77812 filed on 12/12/2026."},
-    {"lane": "held", "label": "No area, no proof",
+    {"id": "vague", "lane": "held", "label": "Vague: no area, no proof",
      "text": "@civichelp the road near my house is very bad, please do something"},
-    {"lane": "blocked", "label": "Spam",
+    {"id": "spam", "lane": "blocked", "label": "Spam: 'you won a recharge'",
      "text": "@civichelp Congratulations you won free recharge! click here bit.ly/xyz to claim your prize"},
-    {"lane": "blocked", "label": "Does not tag us",
+    {"id": "untagged", "lane": "blocked", "label": "Does not tag @civichelp",
      "text": "Water cut in Jayanagar since yesterday, FIR 12/2026"},
 ]
 
