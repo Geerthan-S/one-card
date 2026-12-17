@@ -109,6 +109,7 @@ def test_tracking_makes_no_model_call(city, monkeypatch):
 # The pages, rendered from the templates directly.
 
 PAGES = jinja2.Environment(loader=jinja2.FileSystemLoader(Path(core.__file__).parent / "templates"), autoescape=True)
+PAGES.filters["script"] = core.script_label  # registered in onecard/app.py too
 
 
 def render(name, temporary=False, **context):

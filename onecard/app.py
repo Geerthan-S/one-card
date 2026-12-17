@@ -39,6 +39,7 @@ page = templates.TemplateResponse
 
 
 templates.env.filters["ist"] = core.ist
+templates.env.filters["script"] = core.script_label
 
 
 @app.exception_handler(RequestValidationError)

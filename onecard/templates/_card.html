@@ -2,7 +2,7 @@
   <div class="count"><span class="big">{{ card.reports|length }}</span><small>{{ 'report' if card.reports|length == 1 else 'reports' }}</small></div>
   <div class="body">
   <h2><a href="/cards/{{ card.id }}">{{ card.area }} · {{ card.department or missing_label }}</a></h2>
-  <p class="meta">{% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %}{% for script, n in card.scripts %}<span class="chip">{{ script }} script: {{ n }}</span>{% endfor %}{% if card.open_for and not card.closed %}<span class="age">open {{ card.open_for }}</span>{% endif %}</p>
+  <p class="meta">{% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %}{% for script, n in card.scripts %}<span class="chip">{{ script|script }}: {{ n }}</span>{% endfor %}{% if card.open_for and not card.closed %}<span class="age">open {{ card.open_for }}</span>{% endif %}</p>
   <blockquote dir="auto">{{ card.reports[0].text }}</blockquote>
   </div>
 </article>

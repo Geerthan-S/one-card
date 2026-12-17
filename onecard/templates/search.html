@@ -14,9 +14,9 @@
 
 {% if results is not none %}<h2>Closest reports ({{ results|length }})</h2>
 {% if results %}{% set scripts = {} %}{% for r in results %}{% set _ = scripts.update({r.script: scripts.get(r.script, 0) + 1}) %}{% endfor %}
-<p>{% for s, n in scripts|dictsort(by='value', reverse=true) %}<span class="chip">{{ s }} script: {{ n }}</span>{% endfor %}</p>
+<p>{% for s, n in scripts|dictsort(by='value', reverse=true) %}<span class="chip">{{ s|script }}: {{ n }}</span>{% endfor %}</p>
 <div class="scroll"><table><tr><th>Report</th><th>Script</th><th>Area</th><th>Department</th><th>Card</th><th>Match</th></tr>
-{% for r in results %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.script }}</td><td>{{ r.area }}</td>
+{% for r in results %}<tr><td dir="auto">{{ r.text[:180] }}{% if r.text|length > 180 %}…{% endif %}</td><td>{{ r.script|script }}</td><td>{{ r.area }}</td>
 <td>{{ r.department or missing_label }}</td><td><a href="/cards/{{ r.card }}">Card {{ r.card }}</a>{% if r.closed %} (fixed){% endif %}</td><td>{{ '%.2f'|format(r.score) }}</td></tr>{% endfor %}</table></div>
 <p><small>Match is the similarity of meaning from Param 2 (1 is the same meaning). The list is sorted by it; there is no cut-off, so read the lower ones with care. “Script” is how a report is written, not a check of its language.</small></p>
 {% else %}<p>No stored reports match these filters.</p>{% endif %}{% endif %}
@@ -28,7 +28,7 @@
 {% else %}<p>No past complaints match these filters.</p>{% endif %}{% else %}<p>Ask a question above to search them.</p>{% endif %}{% endif %}
 
 <h2>Meaning map</h2>
-<p>Each dot is a stored report, placed by meaning: reports about the same problem sit close together, whether they were written in Hindi, Tamil or English. Colour shows the script. {% if results %}Amber rings are the reports found for your question, and the star is the question itself.{% endif %} Hover or tap a dot to read it.</p>
+<p>Each dot is a stored report, placed by meaning: reports about the same problem sit close together, whether they were written in Hindi, Tamil or English. Colour shows how it is written: "English letters" covers English and Hindi or Tamil typed in English letters. Most reports here are real Bengaluru complaints, which people wrote in English, so most dots share one colour; reports in Indian scripts get their own colours as citizens send them. {% if results %}Amber rings are the reports found for your question, and the star is the question itself.{% endif %} Hover or tap a dot to read it.</p>
 {% if picture.points %}<div id="meaning" role="img" aria-label="Meaning map of {{ picture.points|length }} reports" style="border:1px solid var(--line);border-radius:14px;background:#fff;position:relative"></div>
 <p id="legend"></p>
 <p id="reading" class="note" aria-live="polite">Hover or tap a dot.</p>
@@ -45,7 +45,7 @@
   svg.style.width = "100%"; svg.style.height = "auto"; svg.style.display = "block";
   const at = (x, y) => [pad + x * (W - 2 * pad), H - pad - y * (H - 2 * pad)];
   const reading = document.getElementById("reading");
-  const show = p => { reading.textContent = `${p.script} script, card ${p.card}: ${p.text}`; };
+  const show = p => { reading.textContent = `${p.script}, card ${p.card}: ${p.text}`; };
   const sorted = [...data.points].sort((a, b) => found.has(a.id) - found.has(b.id));
   for (const p of sorted) {
     const [cx, cy] = at(p.x, p.y), dot = document.createElementNS(ns, "circle");
@@ -70,7 +70,7 @@
   for (const s of scripts) {
     const chip = document.createElement("span"); chip.className = "chip";
     const mark = document.createElement("span"); mark.textContent = "● "; mark.style.color = colour(s);
-    chip.append(mark, `${s} script`); legend.append(chip);
+    chip.append(mark, s); legend.append(chip);
   }
 })();
 </script>

@@ -24,3 +24,9 @@ def test_routing_score_picks_like_the_app(monkeypatch):
     texts = ["the road is broken", "big pothole near school", "nothing named here"]
     picks = evaluate.app_rule(texts, [close_to_roads, below_limit_roads, below_limit_roads], depts, 0.62)
     assert picks.tolist() == [1, 1, -1]
+
+
+def test_scripts_are_shown_in_plain_words():
+    from onecard.core import script_label
+    assert script_label("Latin") == "English letters"
+    assert script_label("Devanagari") == "Devanagari script" and script_label("Tamil") == "Tamil script"

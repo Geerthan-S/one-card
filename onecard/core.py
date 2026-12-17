@@ -72,6 +72,11 @@ def script_of(text):
     return names.most_common(1)[0][0] if names else "Other"
 
 
+def script_label(name):
+    """How a script is shown. Unicode calls A-Z "Latin"; people say English letters (English, or Hindi/Tamil typed in them)."""
+    return {"Latin": "English letters", "Other": "Other"}.get(name, f"{name} script")
+
+
 def model_text(text):
     """What Param 2 reads. Tamil typed in English letters matches far better in Tamil script."""
     return to_script(text) if looks_tamil(text) else text
@@ -744,7 +749,7 @@ def meaning_map(question_vector=None, limit=MEANING_MAP_REPORTS):
     low, span = flat.min(axis=0), np.ptp(flat, axis=0)  # scaled by the reports alone, so a question never moves them
     span[span == 0] = 1
     flat, asked = (flat - low) / span, None if asked is None else np.clip((asked[0] - low) / span, 0, 1)
-    points = [{"id": r["id"], "x": round(float(x), 4), "y": round(float(y), 4), "script": r["script"],
+    points = [{"id": r["id"], "x": round(float(x), 4), "y": round(float(y), 4), "script": script_label(r["script"]),
                "text": r["text"][:140], "card": r["card"]} for r, (x, y) in zip(rows, flat)]
     return {"points": points, "question": None if asked is None else [round(float(asked[0]), 4), round(float(asked[1]), 4)]}
 
