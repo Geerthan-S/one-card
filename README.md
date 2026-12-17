@@ -35,6 +35,8 @@ Counted from the files in this repo and the scripts that pick the rows. Bold row
 | Made-up water complaints (`scripts/sample_data.py`) | Generated (AI) | Made for this project | 10 | Demo data |
 | Urgency example sentences (`onecard/urgency.py`) | Generated (AI) | Made for this project | 30 | Urgency rating |
 
+The I Change My City complaints come from [data.opencity.in](https://data.opencity.in/dataset/i-change-my-city-data), and are reported as CC BY-SA 2.0; the team has not confirmed this licence on the dataset page.
+
 **Total: 3,143 real texts and 686 generated texts used.** The real ones are 1,903 different Bengaluru complaints and 1,240 translated FLORES-200 sentences, which are not complaints. A text used twice is counted once. Department descriptions are not counted.
 
 ## What One Card and Param 2 can do
@@ -187,7 +189,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** Both are labelled everywhere they appear, and translations of one text are expected to be easier than real reports, which we say next to the scores.
 **Fix:** Have one native speaker per language check them, and replace any line that does not read like a real complaint.
 
-**Limitation:** Tamil typed in English letters matches worst (76% recall on an earlier setup; 85% on very different wordings now).
+**Limitation:** Tamil typed in English letters matches worst: 92% recall on the translated test, and only 15% on very different wordings, with the rule the app runs (85% with the `new` rule). On an earlier setup, before the spelling rules, it was 76% (`results_grouping.json`).
 **What we did:** Fixed spelling rules and about 60 listed everyday words (`onecard/tamil.py`, no model) turn it into Tamil script first. The same AI tool wrote the list and the test, so the newer scores are flattering.
 **Fix:** Add spelling rules checked by native speakers, and test them on real typed-Tamil messages.
 

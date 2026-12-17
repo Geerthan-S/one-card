@@ -28,7 +28,7 @@ Before recording: record on the Mac, not the Vercel test site (Vercel can keep r
 
 **Then:** pick a department in the queue filter on the Command centre. "Each department sees its own queue. Reports that fit no department wait instead of going to the wrong desk."
 
-**Then:** open Ask in any language, type "kachra nahi utha" and press Search. "An officer asks in their own words, and One Card lists the reports closest in meaning, whatever language they are in. On the meaning map, reports about the same problem sit together whatever the language." (This replaces the Map page here, so the video keeps the same length.)
+**Then:** open Ask in any language, type "कचरा नहीं उठाया गया" (Hindi: the garbage was not picked up) and press Search. "An officer asks in their own words, and One Card lists the reports closest in meaning, whatever language they are in. On the meaning map, reports about the same problem sit together whatever the language." (This replaces the Map page here, so the video keeps the same length.)
 
 ## 4. Early warning and a new department (1:20 to 1:50) · usefulness
 
@@ -44,7 +44,7 @@ Before recording: record on the Mac, not the Vercel test site (Vercel can keep r
 
 **Say:** "We scored it on real Bengaluru complaints. 91% of complaints were closest to the right department out of five. For grouping, we took 40 real complaints and had them translated by an AI tool into eight versions each. On the test half, 94% of the reports put together belong together, and 95% of those that belong together were found. Plain word matching finds 4%."
 
-**Say the weak spot plainly:** "Tamil typed in English letters is the hardest: 92% found, on translations an AI tool wrote. No native speaker has checked the translations yet, and most of the top ten languages have no openly licensed complaints written by real people, so real scores may be lower. The README lists each limitation with what we did and the fix."
+**Say the weak spot plainly:** "Tamil typed in English letters is the hardest: 92% found on translations an AI tool wrote, and only 15% when the same problem is worded very differently. No native speaker has checked the translations yet, and most of the top ten languages have no openly licensed complaints written by real people, so real scores may be lower. The README lists each limitation with what we did and the fix."
 
 ## 6. Only Param 2, and what comes next (2:20 to 2:50) · clarity, usefulness
 

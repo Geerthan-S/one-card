@@ -16,6 +16,8 @@ Before recording: fresh sample data (see README), logged in as officer in one wi
 
 For the live demo use Hindi, Tamil or Kannada reports, and avoid Santali or Sindhi for the grouping part.
 
+If you show Ask in any language, search **कचरा नहीं उठाया गया** (Hindi: the garbage was not picked up). On the sample data its top six are garbage reports written in English. Do not use "kachra nahi utha": a water report came top.
+
 Reports to paste:
 
 1. எங்க தெருவுல மூணு நாளா தண்ணி வரல
