@@ -14,6 +14,29 @@ Ten people report the same water cut in six languages. The office sees ten probl
 
 The two grouping rows are for the `old` grouping rule, which the app runs. The `new` rule (`GROUPING_RULE=new`) finds far more of the very different wordings but joins more unrelated reports; see [Grouping rule](#grouping-rule).
 
+## Data used
+
+Counted from the files in this repo and the scripts that pick the rows. Bold rows are text from real people.
+
+| Dataset and source | Real or generated | Licence | Rows / texts used | Used for |
+|---|---|---|---|---|
+| **Bengaluru complaints, five department types**, [I Change My City 2019-2022](https://data.opencity.in/dataset/i-change-my-city-data) (Janaagraha, via OpenCity) | **Real people** | CC BY-SA 2.0 (not confirmed on the dataset page) | **612** (306 to choose the limit, **306 scored**) | **Routing test** |
+| **Bengaluru complaints no department handles**, same source | **Real people** | CC BY-SA 2.0 (not confirmed on the dataset page) | **551** (275 to choose, 276 scored) | Routing test: hold-back |
+| **Original complaints behind the grouping set** (the `en` lines in `eval/grouping.txt`, picked by hand, one house number removed), same source | **Real people** | CC BY-SA 2.0 (not confirmed on the dataset page) | **40** (**20** in the scored half) | Grouping test |
+| **Unrelated complaints mixed into the grouping test**, same source | **Real people** | CC BY-SA 2.0 (not confirmed on the dataset page) | **320** (160 per half) | Grouping test |
+| **Complaints averaged into `onecard/common.npy`**, same source | **Real people** | CC BY-SA 2.0 (not confirmed on the dataset page) | **320** | Grouping (`new` rule) |
+| **Demo complaints** (`scripts/sample_data.py`), same source | **Real people** | CC BY-SA 2.0 (not confirmed on the dataset page) | **150** | Demo data |
+| **[FLORES-200](https://github.com/facebookresearch/flores)** (Meta AI) sentences, not complaints | **Real people** (human translations) | CC BY-SA 4.0 | **1,240**: 80 each in Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Tamil, Telugu, Urdu; 40 each in Assamese, Kashmiri, Maithili, Manipuri, Nepali, Punjabi, Sanskrit, Santali, Sindhi | Language check |
+| [SNAM transport tweets](https://github.com/sohampoddar26/indian-transport-snam) and the other tweet sets listed under [Data](#data) | Real people | See [Data](#data) | 0 in any score or in the demo (648 SNAM tweets are in this repo) | Collected only |
+| Translations of the 40 grouping complaints into 7 versions (`eval/grouping.txt`) | Generated (AI) | Made for this project | 280 (140 in the scored half) | Grouping test |
+| Very different wordings of 6 problems (`eval/loose.txt`) | Generated (AI) | Made for this project | 36 (**18** in the scored half) | Grouping test |
+| Labelled urgency reports (`testset.csv` in the author's earlier prototype, not in this repo). Generated test complaints, written from the perspective of how real citizen complaints read. | Generated | Made for this project | 280 (140 to tune, 140 scored) | Urgency test |
+| `data/generated/realistic_complaints.csv`. Generated test complaints, written from the perspective of how real citizen complaints read. | Generated (AI) | Made for this project | 50 | Separate grouping and routing check |
+| Made-up water complaints (`scripts/sample_data.py`) | Generated (AI) | Made for this project | 10 | Demo data |
+| Urgency example sentences (`onecard/urgency.py`) | Generated (AI) | Made for this project | 30 | Urgency rating |
+
+**Total: 3,143 real texts and 686 generated texts used.** The real ones are 1,903 different Bengaluru complaints and 1,240 translated FLORES-200 sentences, which are not complaints. A text used twice is counted once. Department descriptions are not counted.
+
 ## What One Card and Param 2 can do
 
 - **Send a complaint to the right department with no training.** On 306 real Bengaluru complaints, Param 2 put **91%** closest to the right one of five departments, each described in just two sentences. Plain word matching gets 74%. (`results.json`)
