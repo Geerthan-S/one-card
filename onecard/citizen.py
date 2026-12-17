@@ -12,7 +12,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from onecard import auth, core, db, guard
+from onecard import auth, core, db, guard, india
 from onecard.embed import ModelUnavailable
 
 router = APIRouter()
@@ -103,6 +103,12 @@ def logout(request: Request):
     return response
 
 
+@router.get("/app/map")
+def india_map(request: Request):
+    """Public: counts per place across India, nobody's words. No model call."""
+    return view(request, "app/map.html", {"shown": india.on_map([]), "india": india.summary(), "rising": []})
+
+
 @router.get("/app/privacy")
 def privacy(request: Request):
     return view(request, "app/privacy.html")
@@ -113,7 +119,6 @@ def privacy(request: Request):
 
 def report_page(request, status=200, **context):
     return view(request, "app/report.html", {"areas": sorted(core.AREAS), "centres": core.AREAS, "length": REPORT_LENGTH,
-                                             "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                              **context}, status)
 
 

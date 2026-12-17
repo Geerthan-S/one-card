@@ -107,7 +107,9 @@ During development, short sentences we wrote were also sent by hand to check the
 
 The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
-Opening the map loads map pictures from OpenStreetMap (tile.openstreetmap.org). No report text is sent there.
+The all-India map (`/app/map` for counts, `/console/map` and `/console/india` for officers) shows past complaints loaded by `scripts/load_india.py`: real public data with its source and licence, and, only for a city and kind of problem no real complaint covers, rows marked "Generated test complaints, written from the perspective of how real citizen complaints read." The generated rows never count in any score. `/app/map` shows counts only.
+
+Opening the map loads map pictures from OpenStreetMap. No report text is sent there.
 
 ## Data protection
 

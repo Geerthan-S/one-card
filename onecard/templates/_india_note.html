@@ -1,0 +1,3 @@
+<p class="note">All of India: {{ india.real }} past complaints from public data{% if india.generated %} and {{ india.generated }} generated ones, marked: <strong>{{ generated_label }}</strong>{% endif %}
+{% if india.waiting %} {{ not_grouped }}: {{ india.waiting }}.{% endif %}
+A past complaint is placed by its Bengaluru ward or by the one city its text names.{% if india.unplaced %} {{ india.unplaced }} more name no single city, so they are not on the map.{% endif %}</p>

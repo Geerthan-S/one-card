@@ -45,6 +45,12 @@ CREATE TABLE IF NOT EXISTS security_events(id {key}, created TEXT NOT NULL DEFAU
   officer TEXT, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS photos(complaint_id INTEGER PRIMARY KEY REFERENCES complaints(id) ON DELETE CASCADE,
   mime TEXT NOT NULL, data {blob} NOT NULL);
+CREATE TABLE IF NOT EXISTS india_reports(id {key}, ref TEXT UNIQUE NOT NULL, source TEXT NOT NULL,
+  is_generated INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL, licence TEXT NOT NULL, url TEXT NOT NULL, text TEXT NOT NULL,
+  language TEXT NOT NULL, script TEXT NOT NULL, category TEXT NOT NULL, state TEXT, district TEXT, place TEXT,
+  lat {float}, lng {float}, grp INTEGER, vector {blob});
+CREATE INDEX IF NOT EXISTS india_reports_place ON india_reports(place);
+CREATE INDEX IF NOT EXISTS india_reports_state ON india_reports(state);
 CREATE TABLE IF NOT EXISTS demo_posts(id {key}, created TEXT NOT NULL DEFAULT {now}, handle TEXT NOT NULL,
   text TEXT NOT NULL, norm TEXT NOT NULL, verdict TEXT NOT NULL, checks TEXT NOT NULL, reply TEXT,
   complaint_id INTEGER REFERENCES complaints(id) ON DELETE SET NULL, card_id INTEGER, number TEXT);
