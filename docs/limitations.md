@@ -20,7 +20,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** Both are labelled everywhere they appear, and translations of one text are expected to be easier than real reports, which we say next to the scores.
 **Fix:** Have one native speaker per language check them, and replace any line that does not read like a real complaint.
 
-**Limitation:** Tamil typed in English letters matches worst: 92% recall on the translated test, and only 15% on very different wordings, with the rule the app runs (85% with the `new` rule). On an earlier setup, before the spelling rules, it was 76% (`results_grouping.json`).
+**Limitation:** Tamil typed in English letters matches worst: 95% recall on the translated test, and only 32% on very different wordings, with the rule the app runs. On an earlier setup, before the spelling rules, it was 76% (`results_grouping.json`).
 **What we did:** Fixed spelling rules and about 60 listed everyday words (`onecard/tamil.py`, no model) turn it into Tamil script first. The same AI tool wrote the list and the test, so the newer scores are flattering.
 **Fix:** Add spelling rules checked by native speakers, and test them on real typed-Tamil messages.
 
@@ -28,17 +28,29 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** The new rule's limit (0.42) was chosen on the tuning halves only, and we report the test halves.
 **Fix:** Score once on a fresh real set that nobody has looked at, before any more tuning.
 
-**Limitation:** Routing was scored on five clear complaint types only, so a full city list would score lower.
-**What we did:** We used the type recorded in the city's own data as the right answer, and compared with plain word matching.
-**Fix:** Score on the city's full list of complaint types, with one two-sentence description per department.
+**Limitation:** Of the complaints the app sends, 11% go to the wrong department, and small departments are worse: only 10 of 63 police matters arrive by themselves (`results_departments.json`).
+**What we did:** We went from 5 departments to 14, added real past complaints as examples, and scored 5,905 complaints that were not used for tuning. Close calls wait for an admin, whose choice teaches later complaints.
+**Fix:** More past complaints for the small departments, and officers marking wrong ones during a pilot.
 
-**Limitation:** The department limit (0.62) was chosen on a dev half of real complaints from five departments only. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department.
+**Limitation:** The app sends most complaints that none of its departments handles (buses, certificates): only 95 of 272 were held back.
+**What we did:** We accepted it to send more of the others, and show it on the Evaluation page.
+**Fix:** Add the missing departments with examples.
+
+**Limitation:** For a department with no examples yet, the limit (0.62) was chosen on a dev half of real complaints from five departments only. In earlier sample data a blocked storm drain went to Water supply, because there was no drains department.
 **What we did:** The demo now has a Drains department whose wording leaves out the word "water", checked in tests with a stand-in for the model.
 **Fix:** Run `scripts/check_drains.py` with Param 2, and set the limit again on the city's full list of departments.
 
 **Limitation:** The urgency rating is often wrong, and it misses most urgent reports. They are not from real people. They were generated because no labelled real urgency data was available. The 280 labelled ones were split by a fixed seed, stratified by level, into a dev half and a test half of 140 each. The two similarity limits were tuned on the dev half only (`scripts/tune_urgency.py`), and the test half was scored once: **64%** (89 of 140) matched the label, against 46% for calling everything routine and 51% for the earlier rule without limits (`results_urgency.json`). By true level on the test half: emergency 23 of 35, urgent **6 of 40**, routine 60 of 65. After tuning, the emergency limit was raised by hand from 0.66 to 0.69, because everyday reports (smoking, night construction, an abandoned car) matched the emergency examples; with the limits the app runs now, the test half scores the same 64% (89 of 140): emergency 22 of 35, urgent 6 of 40, routine 61 of 65. The gain comes from no longer calling routine reports urgent, and the price is that most urgent ones are now rated routine. This is not accuracy on real complaints. On the 160 reports in the demo database, which have no labels, it rated 7 emergency, 26 urgent and 127 routine; no accuracy can be claimed for those. The danger words and the 30 example sentences were written by an AI tool (Claude) and not checked by native speakers, and a danger word makes a report an emergency even in a sentence like "accident-prone road".
 **What we did:** Each report shows why it got its rating (the danger word, or which examples were closest and how close), and emergencies only change the order of the dashboard; nothing is hidden or closed.
 **Fix:** Have officers mark the right urgency on a few hundred real reports, score the rating on them, and have native speakers check the danger words.
+
+**Limitation:** On 17 December we tried a new urgency rule and it did not work: 80% on the problems it was tuned on, 76% on unseen ones, against 77% for the rule the app already had.
+**What we did:** We dropped it and kept only new danger words (fallen wire, cave-in, vomiting). The result is written in `results_urgency.json`.
+**Fix:** Real reports with the urgency marked by officers.
+
+**Limitation:** Hindi typed in English letters is turned into Hindi script by a word list an AI tool wrote. On the translated test it finds more matches (98% instead of 92%), but more wrong joins slip in (joined pairs that belong together fell from 94% to 91%, and from 82% to 75% when all problems are in one area).
+**What we did:** We kept it, because a missed repeat was the bigger weakness, and an admin can split a card.
+**Fix:** Native speakers checking the list, and a test on real typed-Hindi messages.
 
 **Limitation:** The early warning numbers (5 reports a day, two scripts, three times the usual day) are our choice and have not been tested on real outbreaks.
 **What we did:** The warning needs all three at once, so one busy area or one language alone does not set it off.
@@ -85,7 +97,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 ### Hosting
 
 **Limitation:** The live site runs on free plans (Vercel for the app, Neon for Postgres), with no monitoring and no backup routine of our own.
-**What we did:** With `DATABASE_URL` set, as on the live site, reports, cards, the vector cache, the daily call count and the per-sender limits are all kept in Postgres, so they survive restarts and the daily cap of 300 Param 2 calls holds across server instances. Only without `DATABASE_URL` does the app fall back to a SQLite file in `/tmp`, and then it shows a "Test site" note on every page (`onecard/db.py`, `temporary()`). A `Dockerfile` and `railway.json` are ready for Railway (the image has not been built yet).
+**What we did:** With `DATABASE_URL` set, as on the live site, reports, cards, the vector cache, the daily call count and the per-sender limits are all kept in Postgres, so they survive restarts and the daily cap of 10,000 Param 2 calls holds across server instances. Only without `DATABASE_URL` does the app fall back to a SQLite file in `/tmp`, and then it shows a "Test site" note on every page (`onecard/db.py`, `temporary()`). A `Dockerfile` and `railway.json` are ready for Railway (the image has not been built yet).
 **Fix:** A paid managed database with daily backups and monitoring, chosen with the pilot city.
 
 ## Limits

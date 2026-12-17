@@ -9,7 +9,7 @@ from onecard import core, db
 # Each test starts from an empty database, so never point it at a database you keep.
 POSTGRES_FILES = {"test_onecard.py", "test_command_centre.py", "test_tracking.py", "test_tracking_app.py",
                   "test_search.py", "test_urgency_app.py", "test_login_and_cap.py", "test_heat_map.py",
-                  "test_v2_auth.py", "test_v2_app.py", "test_v2_console.py"}
+                  "test_v2_auth.py", "test_groups.py", "test_v2_app.py", "test_v2_console.py"}
 
 
 @pytest.fixture(autouse=True)

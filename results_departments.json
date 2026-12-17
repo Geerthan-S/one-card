@@ -1,0 +1,253 @@
+{
+ "data": "Past Bengaluru complaints from I Change My City. The right answer is the type the city recorded; some of those are themselves wrong.",
+ "settings_tried": "128 combinations of example count, neighbours and description weight, then 24 send limits, all on the tuning part. The test part was scored after the choice.",
+ "tune": {
+  "complaints": 2985,
+  "sent": 2666,
+  "sent_share": 0.893,
+  "right": 2355,
+  "right_of_sent": 0.883,
+  "right_of_all": 0.789,
+  "average_over_departments": 0.742,
+  "no_department_complaints": 144,
+  "no_department_held_back": 58,
+  "by_department": {
+   "Drains": {
+    "right": 64,
+    "sent": 102,
+    "of": 154
+   },
+   "Electricity": {
+    "right": 49,
+    "sent": 61,
+    "of": 57
+   },
+   "Footpaths": {
+    "right": 85,
+    "sent": 135,
+    "of": 136
+   },
+   "Garbage": {
+    "right": 618,
+    "sent": 648,
+    "of": 783
+   },
+   "Mosquitoes": {
+    "right": 11,
+    "sent": 17,
+    "of": 14
+   },
+   "Noise and pollution": {
+    "right": 75,
+    "sent": 93,
+    "of": 98
+   },
+   "Parks and lakes": {
+    "right": 36,
+    "sent": 49,
+    "of": 49
+   },
+   "Police and public safety": {
+    "right": 6,
+    "sent": 7,
+    "of": 21
+   },
+   "Public toilets": {
+    "right": 62,
+    "sent": 67,
+    "of": 78
+   },
+   "Roads": {
+    "right": 686,
+    "sent": 770,
+    "of": 826
+   },
+   "Stray dogs": {
+    "right": 175,
+    "sent": 182,
+    "of": 186
+   },
+   "Streetlights": {
+    "right": 251,
+    "sent": 263,
+    "of": 292
+   },
+   "Traffic and parking": {
+    "right": 158,
+    "sent": 184,
+    "of": 207
+   },
+   "Water supply": {
+    "right": 79,
+    "sent": 88,
+    "of": 84
+   }
+  }
+ },
+ "test": {
+  "complaints": 5905,
+  "sent": 5313,
+  "sent_share": 0.9,
+  "right": 4717,
+  "right_of_sent": 0.888,
+  "right_of_all": 0.799,
+  "average_over_departments": 0.757,
+  "no_department_complaints": 272,
+  "no_department_held_back": 95,
+  "by_department": {
+   "Drains": {
+    "right": 174,
+    "sent": 240,
+    "of": 356
+   },
+   "Electricity": {
+    "right": 105,
+    "sent": 123,
+    "of": 122
+   },
+   "Footpaths": {
+    "right": 208,
+    "sent": 312,
+    "of": 290
+   },
+   "Garbage": {
+    "right": 1332,
+    "sent": 1377,
+    "of": 1629
+   },
+   "Mosquitoes": {
+    "right": 24,
+    "sent": 35,
+    "of": 29
+   },
+   "Noise and pollution": {
+    "right": 136,
+    "sent": 162,
+    "of": 167
+   },
+   "Parks and lakes": {
+    "right": 84,
+    "sent": 105,
+    "of": 102
+   },
+   "Police and public safety": {
+    "right": 10,
+    "sent": 11,
+    "of": 63
+   },
+   "Public toilets": {
+    "right": 130,
+    "sent": 132,
+    "of": 162
+   },
+   "Roads": {
+    "right": 1317,
+    "sent": 1486,
+    "of": 1599
+   },
+   "Stray dogs": {
+    "right": 302,
+    "sent": 317,
+    "of": 310
+   },
+   "Streetlights": {
+    "right": 490,
+    "sent": 529,
+    "of": 551
+   },
+   "Traffic and parking": {
+    "right": 274,
+    "sent": 338,
+    "of": 375
+   },
+   "Water supply": {
+    "right": 131,
+    "sent": 146,
+    "of": 150
+   }
+  }
+ },
+ "test_old_rule": {
+  "complaints": 5905,
+  "sent": 4733,
+  "sent_share": 0.802,
+  "right": 4037,
+  "right_of_sent": 0.853,
+  "right_of_all": 0.684,
+  "average_over_departments": 0.538,
+  "no_department_complaints": 272,
+  "no_department_held_back": 144,
+  "by_department": {
+   "Drains": {
+    "right": 123,
+    "sent": 160,
+    "of": 356
+   },
+   "Electricity": {
+    "right": 51,
+    "sent": 64,
+    "of": 122
+   },
+   "Footpaths": {
+    "right": 167,
+    "sent": 341,
+    "of": 290
+   },
+   "Garbage": {
+    "right": 1352,
+    "sent": 1442,
+    "of": 1629
+   },
+   "Mosquitoes": {
+    "right": 25,
+    "sent": 53,
+    "of": 29
+   },
+   "Noise and pollution": {
+    "right": 94,
+    "sent": 109,
+    "of": 167
+   },
+   "Parks and lakes": {
+    "right": 21,
+    "sent": 22,
+    "of": 102
+   },
+   "Police and public safety": {
+    "right": 6,
+    "sent": 7,
+    "of": 63
+   },
+   "Public toilets": {
+    "right": 65,
+    "sent": 69,
+    "of": 162
+   },
+   "Roads": {
+    "right": 1188,
+    "sent": 1398,
+    "of": 1599
+   },
+   "Stray dogs": {
+    "right": 278,
+    "sent": 285,
+    "of": 310
+   },
+   "Streetlights": {
+    "right": 471,
+    "sent": 504,
+    "of": 551
+   },
+   "Traffic and parking": {
+    "right": 142,
+    "sent": 211,
+    "of": 375
+   },
+   "Water supply": {
+    "right": 54,
+    "sent": 68,
+    "of": 150
+   }
+  }
+ }
+}

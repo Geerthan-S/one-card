@@ -1,47 +1,55 @@
 {% extends "base.html" %}{% block title %}How we tested Param 2{% endblock %}
 {% macro pc(x) %}{{ (x * 100)|round|int }}%{% endmacro %}
 {% macro bar(name, x, ours=false) %}<div class="versus{% if ours %} ours{% endif %}"><span>{{ name }}</span><i><b style="width: {{ (x * 100)|round|int }}%"></b></i><strong>{{ pc(x) }}</strong></div>{% endmacro %}
-{% set real = routing.routing_current %}{% set join = grouping.test %}{% set urg = urgent.test.app if urgent else none %}
+{% set real = routing.routing_current %}{% set urg = urgent.test.app if urgent else none %}
+{% set app = grouping.app_with_second_look %}{% set d = departments.test %}{% set before = departments.test_old_rule %}
 {% set scored = languages.languages if languages else {} %}{% set tested = scored|length - (1 if 'en' in scored else 0) %}
 {% block main %}<style>
   .versus { display: grid; grid-template-columns: 10.5rem 1fr 3rem; align-items: center; gap: .7rem; margin: .4rem 0 } .versus i { height: 14px; border-radius: 4px; background: var(--soft) }
   .versus b { display: block; height: 100%; border-radius: 4px; background: #8a979c } .versus.ours b { background: var(--main) } .versus strong { text-align: right }
+  .limits td { vertical-align: top; min-width: 14rem }
   .steps li { margin: .5rem 0 } @media (max-width: 600px) { .versus { grid-template-columns: 7.5rem 1fr 3rem } }
 </style>
 <p>Param 2 Embedding is the only AI model in One Card. Before relying on it we measured it on complaints where the right answer was already known, and compared it with plain word matching, which uses no AI.</p>
 <section class="kpis" aria-label="Main scores">
-<div class="kpi"><span class="num">{{ pc(real.accuracy_no_limit) }}</span><span class="what">closest to the right department</span><small>{{ routing.test }} real Bengaluru complaints, 5 departments. Word matching: {{ pc(routing.word_matching_accuracy) }}.</small></div>
-<div class="kpi"><span class="num">{{ pc(real.right_when_sent) }}</span><span class="what">right when the app sends it</span><small>It sends {{ pc(real.sent) }} of them and leaves the rest to a person.</small></div>
-<div class="kpi"><span class="num">{{ pc(join.recall) }}</span><span class="what">of matching reports found</span><small>The same complaint in 8 versions. {{ pc(join.precision) }} of joined pairs belong together.</small></div>
+<div class="kpi"><span class="num">{{ pc(d.right_of_sent) }}</span><span class="what">right when the app sends it</span><small>{{ '{:,}'.format(d.complaints) }} real Bengaluru complaints not used for tuning, 14 departments.</small></div>
+<div class="kpi"><span class="num">{{ pc(d.sent_share) }}</span><span class="what">sent without a person</span><small>The rest wait for an admin, in groups of similar cards.</small></div>
+<div class="kpi"><span class="num">{{ pc(app.test.recall) }}</span><span class="what">of matching reports found</span><small>The same complaint in 8 versions. {{ pc(app.test.precision) }} of joined pairs belong together.</small></div>
 {% if languages %}<div class="kpi"><span class="num">{{ tested }}<span class="of">&nbsp;of 22</span></span><span class="what">scheduled languages tested</span><small>Sentences translated by people, with {{ languages.calls }} Param 2 calls.</small></div>{% endif %}
 </section>
 
 <h2>Param 2 against word matching</h2>
-<h3>Picking the right department</h3>
+<h3>Picking the right department (an earlier, easier test: 5 departments)</h3>
 {{ bar('One Card (Param 2)', real.accuracy_no_limit, true) }}{{ bar('Word matching', routing.word_matching_accuracy) }}
 <h3>Finding reports of the same problem across languages</h3>
-{{ bar('One Card (Param 2)', join.recall, true) }}{{ bar('Word matching', grouping.word_matching_test.recall) }}
-<p>Word matching fails here because the same problem in Hindi, Tamil and English shares almost no words. Param 2 compares meaning.</p>
+{{ bar('One Card (Param 2)', app.test.recall, true) }}{{ bar('Word matching', grouping.word_matching_test.recall) }}
+<h3>Right when sent, all 14 departments</h3>
+{{ bar('Now: also compares past complaints', d.right_of_sent, true) }}{{ bar('Before: department descriptions only', before.right_of_sent) }}
+<p>The share sent also rose, from {{ pc(before.sent_share) }} to {{ pc(d.sent_share) }}. Word matching has not been scored on the 14 departments.</p>
+<p>Across languages, word matching fails because the same problem in Hindi, Tamil and English shares almost no words. Param 2 compares meaning.</p>
 
 <h2>How we tested, step by step</h2>
 <ol class="steps">
-<li><strong>Collect complaints with known answers.</strong> {{ routing.dev + routing.test }} real Bengaluru complaints, each with the type the city recorded, and more that none of our five departments handles.</li>
-<li><strong>Split them in two.</strong> {{ routing.dev }} to tune on and {{ routing.test }} to score on. Limits were chosen on the first half; the scores here are from the second.</li>
+<li><strong>Collect complaints with known answers.</strong> {{ '{:,}'.format(departments.tune.complaints + d.complaints) }} real Bengaluru complaints for tuning and scoring, each with the type the city recorded.</li>
+<li><strong>Split them in two.</strong> {{ '{:,}'.format(departments.tune.complaints) }} to tune on and {{ '{:,}'.format(d.complaints) }} to score on. Settings were chosen on the first part; the scores here are from the second.</li>
 <li><strong>Turn each text into a Param 2 vector.</strong> Texts close in meaning get close vectors, whatever the language or script.</li>
-<li><strong>Choose the limits.</strong> A complaint goes to its closest department at {{ fit }} or more. Two reports share a card at {{ rules[rule].same }} or more. For cards we preferred a strict limit: a wrong join hides a problem, while a missed one is still shown to the admin as a possible match.</li>
+<li><strong>Show it real examples.</strong> Each department has two sentences and up to 120 past complaints. A new complaint goes where the description and its 10 most similar examples are closest. Examples never come from the scoring part.</li>
+<li><strong>Choose the limits.</strong> A complaint is sent at {{ fit }} or more, and only if the second department is at least 0.01 behind. Two reports share a card at {{ rules[rule].same }} or more. For cards we preferred a strict limit: a wrong join hides a problem, while a missed one is still shown to the admin as a possible match.</li>
 <li><strong>Compare with no AI.</strong> The same complaints, sorted by shared words only.</li>
 <li><strong>Try to break it.</strong> Very different wordings, many similar problems in one area, complaints no department handles, and {{ tested }} Indian languages.</li>
 </ol>
 
 <h2>Every test and its score</h2>
 <div class="scroll"><table><tr><th>What we asked</th><th>Tested on</th><th>Score</th></tr>
-<tr><td>Does it pick the right department?</td><td>{{ routing.test }} real complaints</td><td><strong>{{ pc(real.accuracy_no_limit) }}</strong></td></tr>
-<tr><td>When the app sends a complaint, is it right?</td><td>The {{ pc(real.sent) }} it sends</td><td><strong>{{ pc(real.right_when_sent) }}</strong></td></tr>
-<tr><td>Does it hold back what no department handles?</td><td>{{ routing.no_department_test }} real complaints</td><td><strong>{{ pc(routing.held_back_current) }}</strong></td></tr>
-<tr><td>Does it find the same complaint in other languages?</td><td>{{ grouping.complaints // 2 }} real complaints, 8 versions each, translated by an AI tool</td><td><strong>{{ pc(join.recall) }}</strong></td></tr>
-<tr><td>Do joined reports belong together?</td><td>The same set</td><td><strong>{{ pc(join.precision) }}</strong></td></tr>
-<tr><td>And with many similar problems in one area?</td><td>The same set, all in one area</td><td><strong>{{ pc(grouping.test_all_in_one_area.precision) }}</strong></td></tr>
-<tr><td>Does it match reports worded very differently?</td><td>{{ grouping.loose_texts // 2 }} texts written by an AI tool</td><td><strong>{{ pc(grouping.loose_test.recall) }}</strong></td></tr>
+<tr><td>When the app sends a complaint, is it right?</td><td>The {{ '{:,}'.format(d.sent) }} it sends of {{ '{:,}'.format(d.complaints) }} real complaints, 14 departments</td><td><strong>{{ pc(d.right_of_sent) }}</strong></td></tr>
+<tr><td>How many of all complaints reach the right department by themselves?</td><td>All {{ '{:,}'.format(d.complaints) }}</td><td><strong>{{ pc(d.right_of_all) }}</strong></td></tr>
+<tr><td>And if every department counts the same, however small?</td><td>Average over the 14 departments</td><td><strong>{{ pc(d.average_over_departments) }}</strong></td></tr>
+<tr><td>Does it hold back what no department handles?</td><td>{{ d.no_department_complaints }} real complaints of types without a department</td><td><strong>{{ pc(d.no_department_held_back / d.no_department_complaints) }}</strong></td></tr>
+<tr><td>Earlier test: is the right department the closest?</td><td>{{ routing.test }} real complaints, 5 clear departments, description only</td><td><strong>{{ pc(real.accuracy_no_limit) }}</strong></td></tr>
+<tr><td>Does it find the same complaint in other languages?</td><td>{{ grouping.complaints // 2 }} real complaints, 8 versions each, translated by an AI tool</td><td><strong>{{ pc(app.test.recall) }}</strong></td></tr>
+<tr><td>Do joined reports belong together?</td><td>The same set</td><td><strong>{{ pc(app.test.precision) }}</strong></td></tr>
+<tr><td>And with many similar problems in one area?</td><td>The same set, all in one area</td><td><strong>{{ pc(app.test_all_in_one_area.precision) }}</strong></td></tr>
+<tr><td>Does it match reports worded very differently?</td><td>{{ grouping.loose_texts // 2 }} texts written by an AI tool</td><td><strong>{{ pc(app.loose_test.recall) }}</strong></td></tr>
 {% if urg %}<tr><td>Does it rate urgency correctly?</td><td>{{ urg.of }} generated reports</td><td><strong>{{ pc(urg.accuracy) }}</strong></td></tr>{% endif %}</table></div>
 
 {% if scored %}<h2>Languages</h2>
@@ -50,19 +58,26 @@
 {% for code, s in scored.items()|sort(attribute='1.twin_above_limit', reverse=true) if code != 'en' %}<tr><td>{{ s.language }}</td><td><strong>{{ pc(s.score) }}</strong></td><td>{{ pc(s.twin_above_limit) }}</td><td>{{ s.sentences }}</td></tr>
 {% endfor %}</table></div>{% endif %}
 
-<h2>Where it is weak</h2>
-<ul>
-<li><strong>Very different wordings:</strong> only {{ pc(grouping.loose_test.recall) }} of matching reports join by themselves. The admin sees the others as possible matches.</li>
-{% if urg %}<li><strong>Urgency:</strong> {{ urg.right }} of {{ urg.of }} right, against {{ pc(urgent.test_always_routine_baseline) }} for calling everything routine. It caught {{ urg.by_true_level.emergency }} emergencies but only {{ urg.by_true_level.urgent }} urgent reports, so a person checks.</li>{% endif %}
-<li><strong>Some languages:</strong> {% for code, s in scored.items()|sort(attribute='1.twin_above_limit') if s.twin_above_limit < 0.8 %}{{ s.language }} ({{ pc(s.twin_above_limit) }}){{ ', ' if not loop.last }}{% endfor %} often fall below the joining limit and may start separate cards.</li>
-</ul>
+<h2>The score of each department</h2>
+<p>From the same {{ '{:,}'.format(d.complaints) }} complaints. Small departments score worst, because there were few past complaints to learn from.</p>
+<div class="scroll"><table><tr><th>Department</th><th>Complaints</th><th>Reached it by themselves</th><th>Right among those sent there</th></tr>
+{% for name, b in d.by_department.items()|sort(attribute='1.of', reverse=true) %}<tr><td>{{ name }}</td><td>{{ b.of }}</td><td>{{ pc(b.right / b.of) }}</td><td>{{ pc(b.right / b.sent) if b.sent else 'none sent' }}</td></tr>
+{% endfor %}</table></div>
 
-<h2>What these scores do not prove</h2>
-<ul>
-<li>The real complaints are nearly all in English and from Bengaluru. A full city list of departments would score lower.</li>
-<li>An AI tool wrote the translations and the different wordings, and no native speaker has checked them.</li>
-<li>We improved the method after seeing early scores, so the scoring half was not completely unseen.</li>
-<li>The past complaints on the map come from the same public dataset as the department test.</li>
-</ul>
+<h2>Where it is weak: every limit we know of, what we did, and what would fix it</h2>
+<div class="scroll"><table class="limits"><tr><th>Limit</th><th>What we did</th><th>What would fix it</th></tr>
+<tr><td><strong>About 1 in {{ (1 / (1 - d.right_of_sent))|round|int }} complaints sent goes to the wrong department.</strong> Police matters are the worst: {{ d.by_department['Police and public safety'].right }} of {{ d.by_department['Police and public safety'].of }} arrive by themselves.</td><td>Close calls wait for a person. Every move shows its scores, and an admin's choice teaches later complaints.</td><td>More past complaints for the small departments, and officers marking wrong ones during a pilot.</td></tr>
+<tr><td><strong>It sends complaints no department handles.</strong> Only {{ pc(d.no_department_held_back / d.no_department_complaints) }} of those are held back; the description-only rule held back {{ pc(before.no_department_held_back / before.no_department_complaints) }}.</td><td>We accepted this to send more of the others. Messages that are no city complaint at all (a recipe, a film time) were held back in a small check.</td><td>Add the missing departments (buses, certificates), each with examples.</td></tr>
+<tr><td><strong>Some right answers in the test are wrong.</strong> We trust the type the city or citizen recorded, and some are mistaken.</td><td>We did not remove any, so the scores include them.</td><td>Two people marking a few hundred complaints by hand.</td></tr>
+<tr><td><strong>Very different wordings:</strong> {{ pc(app.loose_test.recall) }} of matching reports join by themselves, up from 30%. Only {{ grouping.loose_texts // 2 }} texts, so this number is rough.</td><td>A second look joins two reports when what is special about them matches and one card is clearly closest. The others show as possible matches.</td><td>Real repeated reports, marked as same or different.</td></tr>
+<tr><td><strong>Many similar problems in one area:</strong> {{ pc(app.test_all_in_one_area.precision) }} of joined pairs belong together. It was 82% before typed Hindi was converted and the second look was added.</td><td>We chose to find more repeats at the price of some wrong joins. An admin can split a card in one click.</td><td>Exact location in every report, so two nearby problems stay apart.</td></tr>
+{% if urg %}<tr><td><strong>Urgency is weak:</strong> {{ urg.right }} of {{ urg.of }} right on generated reports, against {{ pc(urgent.test_always_routine_baseline) }} for calling everything routine. Only {{ urg.by_true_level.urgent }} urgent ones are caught.</td><td>We tried a new rule on 17 December. It scored no better on problems it had not seen, so we dropped it. We added danger words, such as a fallen wire, that always raise an alarm; we had read some of these reports by then, so this score is slightly flattering. A person checks every emergency.</td><td>A few hundred real complaints with the urgency marked by officers. We found none that are public.</td></tr>{% endif %}
+<tr><td><strong>Some languages match less well:</strong> {% for code, s in scored.items()|sort(attribute='1.twin_above_limit') if s.twin_above_limit < 0.8 %}{{ s.language }} ({{ pc(s.twin_above_limit) }}){{ ', ' if not loop.last }}{% endfor %} often fall below the joining limit and may start separate cards.</td><td>We tested and published every language, good or bad.</td><td>A limit for each language, set on real reports.</td></tr>
+<tr><td><strong>Hindi and Tamil typed in English letters</strong> are first turned into their own script by a word list that an AI tool wrote. Unusual spellings are missed.</td><td>The list left all but 3 of 15,201 real English complaints alone, and we fixed those 3.</td><td>Native speakers checking the list, and lists for other languages.</td></tr>
+<tr><td><strong>Real complaints are nearly all English and from Bengaluru.</strong> Scores in other languages use sentences translated by an AI tool or by people, not real complaints.</td><td>We keep real, translated and generated text apart and label each.</td><td>A city sharing its complaints, with private details removed.</td></tr>
+<tr><td><strong>The scoring part was not always unseen.</strong> We changed the joining and urgency rules after seeing earlier scores. The 14-department scoring part was scored after its settings were chosen, but 306 of those complaints had been scored in the earlier test.</td><td>Settings are picked on a separate part, and we say how many we tried: 152 for departments, 15 for joining.</td><td>A fresh set of complaints that nobody has looked at.</td></tr>
+<tr><td><strong>X and Threads are simulated, on purpose.</strong> The real networks need paid access and their approval.</td><td>The demo says so. Everything after the post arrives is the real system.</td><td>API access, then the same steps run on real posts.</td></tr>
+<tr><td><strong>The admin console has no password during judging,</strong> and phone numbers are not checked by SMS.</td><td>Both are written on the pages. Phone numbers are masked.</td><td>Officer accounts and a one-time code by SMS.</td></tr>
+<tr><td><strong>Not tried with a real city office.</strong> We do not know how much time it saves.</td><td>We count only what we can: repeats folded in, and steps saved by group actions.</td><td>A pilot in one ward.</td></tr></table></div>
 {% if generated %}<p class="note">A separate check, not mixed into the scores above: {{ generated.complaints }} messages in ten languages, {{ pc(generated.routing.accuracy_no_limit) }} closest to the right department. <strong>{{ generated.label }}</strong></p>{% endif %}
 <p><a href="/results">All test results in detail</a> · <a href="/ledger">Every Param 2 call on this site</a> ({{ calls }} answered, {{ texts }} texts read)</p>{% endblock %}

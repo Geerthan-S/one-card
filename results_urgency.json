@@ -12,16 +12,26 @@
  },
  "dev": {
   "current": {
-   "right": 81,
+   "right": 82,
    "of": 140,
-   "accuracy": 0.579,
+   "accuracy": 0.586,
    "by_true_level": {
     "routine": "20 of 65",
     "urgent": "37 of 40",
-    "emergency": "24 of 35"
+    "emergency": "25 of 35"
    }
   },
   "tuned": {
+   "right": 104,
+   "of": 140,
+   "accuracy": 0.743,
+   "by_true_level": {
+    "routine": "64 of 65",
+    "urgent": "15 of 40",
+    "emergency": "25 of 35"
+   }
+  },
+  "app": {
    "right": 103,
    "of": 140,
    "accuracy": 0.736,
@@ -30,61 +40,52 @@
     "urgent": "15 of 40",
     "emergency": "24 of 35"
    }
-  },
-  "app": {
-   "right": 102,
-   "of": 140,
-   "accuracy": 0.729,
-   "by_true_level": {
-    "routine": "64 of 65",
-    "urgent": "15 of 40",
-    "emergency": "23 of 35"
-   }
   }
  },
  "test": {
   "current": {
-   "right": 71,
+   "right": 74,
    "of": 140,
-   "accuracy": 0.507,
+   "accuracy": 0.529,
    "by_true_level": {
     "routine": "15 of 65",
     "urgent": "33 of 40",
-    "emergency": "23 of 35"
+    "emergency": "26 of 35"
    }
   },
   "tuned": {
-   "right": 89,
+   "right": 92,
    "of": 140,
-   "accuracy": 0.636,
+   "accuracy": 0.657,
    "by_true_level": {
     "routine": "60 of 65",
     "urgent": "6 of 40",
-    "emergency": "23 of 35"
+    "emergency": "26 of 35"
    }
   },
   "app": {
-   "right": 89,
+   "right": 92,
    "of": 140,
-   "accuracy": 0.636,
+   "accuracy": 0.657,
    "by_true_level": {
     "routine": "61 of 65",
     "urgent": "6 of 40",
-    "emergency": "22 of 35"
+    "emergency": "25 of 35"
    }
   }
  },
  "test_always_routine_baseline": 0.464,
  "all_280_no_limits": {
-  "right": 152,
+  "right": 156,
   "of": 280,
-  "accuracy": 0.543,
+  "accuracy": 0.557,
   "by_true_level": {
    "routine": "35 of 130",
    "urgent": "70 of 80",
-   "emergency": "47 of 70"
+   "emergency": "51 of 70"
   }
  },
+ "tried_and_dropped": "17 Dec 2026: 10 more example sentences and a rule comparing the levels with each other, picked from 864 settings on 39 of the 78 separate problems. On those it went from 60% to 80%; on the 39 unseen problems it got 76%, against 77% for the rule the app already had, and it called nearly half of the live reports urgent. So it was not used. Only danger words were added.",
  "demo_database_unlabelled": {
   "data": "copy of demo.sqlite3, rated with scripts/rate_urgency.py; no labels, so no accuracy",
   "reports": 160,

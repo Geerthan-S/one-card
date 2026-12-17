@@ -8,12 +8,13 @@ PARAM_DAILY_CAP=0 is safe and proves no call is made.
 """
 import csv
 import json
+import os
 import random
 from pathlib import Path
 
 from onecard import core, db, embed, urgency
 
-DATA = Path("../bharatgen-grievance-router/data/testset/testset.csv")
+DATA = Path(os.environ.get("URGENCY_TESTSET", "../bharatgen-grievance-router/data/testset/testset.csv"))
 OUT = Path("results_urgency.json")
 SEED = 17
 L = urgency.LEVELS
@@ -65,7 +66,7 @@ def main():
     out = {
         "data": "Generated test complaints, written from the perspective of how real citizen complaints read. "
                 "Not from real people; generated because no labelled real urgency data was available. "
-                f"Source: {DATA.as_posix()}, rows with an urgency label.",
+                "Source: ../bharatgen-grievance-router/data/testset/testset.csv, rows with an urgency label.",
         "split": f"seed {SEED}, stratified by level: {len(dev)} dev, {len(test)} test. Limits tuned on dev only.",
         "tuned_limits": {"urgent": tuned[0], "emergency": tuned[1]},
         "app_limits": {"urgent": app[0], "emergency": app[1],
@@ -77,6 +78,9 @@ def main():
                  "app": score(rows, labels, test, app)},
         "test_always_routine_baseline": round(sum(labels[i] == "routine" for i in test) / len(test), 3),
         "all_280_no_limits": score(rows, labels, range(len(labels)), current),
+        "tried_and_dropped": "17 Dec 2026: 10 more example sentences and a rule comparing the levels with each other, picked from 864 settings on 39 of "
+                             "the 78 separate problems. On those it went from 60% to 80%; on the 39 unseen problems it got 76%, against 77% for the rule "
+                             "the app already had, and it called nearly half of the live reports urgent. So it was not used. Only danger words were added.",
         "demo_database_unlabelled": out.get("demo_database_unlabelled"),
     }
     OUT.write_text(json.dumps(out, indent=1) + "\n")

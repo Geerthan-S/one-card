@@ -47,6 +47,7 @@ LANE_OF = {"accepted": "accepted", "accepted_offline": "accepted", "held": "held
 
 REPLY_ACCEPTED = "Thank you. Your complaint is registered and sent to the {department} department. Tracking number: {number}."
 REPLY_NO_DEPARTMENT = "Thank you. Your complaint is registered. An admin will send it to the right department. Tracking number: {number}."
+REPLY_JOINED = "Thank you. Others reported this too, so your complaint was added to the open card with the {department} department. Tracking number: {number}."
 REPLY_HELD = ("We need a little more to act on this. Please reply with your area and an FIR or complaint number, "
               "or when it happened.")
 REPLY_BLOCKED = "We could not accept this post: {reason}. If this is a real problem, post it again with the details."
@@ -125,9 +126,10 @@ def _route_step(decision, department, joined):
     if joined:
         detail = f"The card it joined is with {department}" if department else "The card it joined is waiting for a department"
     elif department:
-        detail = department + (" (department named in the text)" if decision.get("word_department") == department else "")
+        detail = department + (" (department named in the text)" if decision.get("word_department") == department else
+                               ": its description and past complaints are closest" if scores and scores[0][0] == department else ": a fallen or live wire always goes there")
     else:
-        detail = f"No department was close enough (limit {limit:.2f}): an admin will choose one"
+        detail = "No department was clearly the closest: an admin will choose one"
     return {"id": "route", "label": "Sent to department", "status": "done", "detail": detail, "scores": scores, "limit": limit}
 
 
@@ -177,7 +179,7 @@ async def demo_post(request: Request):
                     "blocked": (result.first_failed() or tagged).detail}[result.verdict] + f" · {guard_ms:.0f} ms, no model",
          "checks": result.as_dicts()},
     ]
-    verdict, number, card, links, reply = result.verdict, None, None, {}, None
+    verdict, number, card, links, reply, outcome = result.verdict, None, None, {}, None, None
 
     if verdict == "accepted":
         filed = filed_text(text)
@@ -211,8 +213,10 @@ async def demo_post(request: Request):
                 {"id": "saved", "label": "Saved as a new complaint", "status": "done",
                  "detail": number, "ms": row["handle_ms"]},
             ]
-            reply = (REPLY_ACCEPTED.format(department=row["department"], number=number) if row["department"]
+            reply = (REPLY_JOINED.format(department=row["department"], number=number) if row["department"] and decision.get("joined")
+                     else REPLY_ACCEPTED.format(department=row["department"], number=number) if row["department"]
                      else REPLY_NO_DEPARTMENT.format(number=number))
+            outcome = {"department": row["department"], "joined": bool(decision.get("joined")), "area": row["area"]}
             links = {"card": f"/console/cards/{card}", "track": f"/app/c/{number}"}
     elif verdict == "held":
         reply = REPLY_HELD
@@ -235,4 +239,4 @@ async def demo_post(request: Request):
             "verdict": verdict, "lane": LANE_OF[verdict], "steps": steps,
             "reply": {"handle": REPLY_HANDLE, "text": reply} if reply else None,
             "not_picked_up": NOT_PICKED_UP if verdict == "blocked" and not reply else None,
-            "number": number, "links": links}
+            "number": number, "links": links, "outcome": outcome}

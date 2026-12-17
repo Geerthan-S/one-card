@@ -18,12 +18,13 @@ LISTED = 100  # most reports shown for one place
 SHOWN = "district='Bengaluru Urban' AND is_generated=0"  # what pages may show
 
 
-def points():
-    """One entry per Bengaluru area: past reports, separate problems, and reports not yet grouped."""
+def points(department=""):
+    """One entry per Bengaluru area: past reports, separate problems, and reports not yet grouped. All of them, or one department's."""
+    where, args = ("AND department=?", (department,)) if department else ("", ())
     with connect() as con:
-        rows = con.execute(f"""SELECT place, lat, lng, category, COUNT(*) AS n, COUNT(DISTINCT grp) AS problems,
+        rows = con.execute(f"""SELECT place, lat, lng, department, category, COUNT(*) AS n, COUNT(DISTINCT grp) AS problems,
               SUM(CASE WHEN grp IS NULL THEN 1 ELSE 0 END) AS waiting
-            FROM india_reports WHERE {SHOWN} GROUP BY place, lat, lng, category""").fetchall()
+            FROM india_reports WHERE {SHOWN} {where} GROUP BY place, lat, lng, department, category""", args).fetchall()
     found = {}
     for r in rows:
         p = found.setdefault(r["place"], {"name": r["place"], "at": [r["lat"], r["lng"]], "real": 0, "problems": 0, "waiting": 0,
@@ -31,16 +32,16 @@ def points():
         p["real"] += r["n"]
         p["problems"] += r["problems"]
         p["waiting"] += r["waiting"]
-        p["kinds"][CATEGORIES.get(r["category"], r["category"])] += r["n"]
+        p["kinds"][r["department"] or CATEGORIES.get(r["category"], r["category"])] += r["n"]
     for p in found.values():
         p["kinds"] = [f"{name} {n}" for name, n in p["kinds"].most_common(4)]
     return sorted(found.values(), key=lambda p: (-p["real"], p["name"]))
 
 
-def on_map(wards):
+def on_map(wards, department=""):
     """The live map's areas with the past reports added. An area in both becomes one point, its live count kept apart."""
     merged = {w["name"]: {**w} for w in wards}
-    for p in points():
+    for p in points(department):
         w = merged.setdefault(p["name"], {"name": p["name"], "at": p["at"], "reports": 0, "emergencies": 0, "cards": [], "heat": 0})
         w["past"] = {k: p[k] for k in ("real", "problems", "waiting", "kinds")}
         w["heat"] += p["real"]
@@ -54,6 +55,6 @@ def past_total(areas):
 def reports(place):
     """Up to LISTED past reports of one area, for officers, with their source and licence."""
     with connect() as con:
-        rows = con.execute(f"""SELECT text, place, category, source, licence, url, grp FROM india_reports
+        rows = con.execute(f"""SELECT text, place, department, category, source, licence, url, grp FROM india_reports
             WHERE {SHOWN} AND place=? ORDER BY id LIMIT ?""", (place, LISTED)).fetchall()
-    return [dict(zip(r.keys(), r), category=CATEGORIES.get(r["category"], r["category"])) for r in rows]
+    return [dict(zip(r.keys(), r), category=r["department"] or CATEGORIES.get(r["category"], r["category"])) for r in rows]

@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS india_reports(id {key}, ref TEXT UNIQUE NOT NULL, sou
   lat {float}, lng {float}, grp INTEGER, vector {blob});
 CREATE INDEX IF NOT EXISTS india_reports_place ON india_reports(place);
 CREATE INDEX IF NOT EXISTS india_reports_state ON india_reports(state);
+CREATE TABLE IF NOT EXISTS group_actions(id {key}, created TEXT NOT NULL DEFAULT {now}, officer TEXT NOT NULL,
+  kind TEXT NOT NULL, department_id INTEGER, cards TEXT NOT NULL, undone TEXT);
 CREATE TABLE IF NOT EXISTS demo_posts(id {key}, created TEXT NOT NULL DEFAULT {now}, handle TEXT NOT NULL,
   text TEXT NOT NULL, norm TEXT NOT NULL, verdict TEXT NOT NULL, checks TEXT NOT NULL, reply TEXT,
   complaint_id INTEGER REFERENCES complaints(id) ON DELETE SET NULL, card_id INTEGER, number TEXT);
@@ -121,7 +123,9 @@ ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_m
                         ("decision", "TEXT"), ("source", "TEXT NOT NULL DEFAULT 'city_portal'"), ("source_ref", "TEXT"),
                         ("imported_from_archive", "{bool}"), ("citizen_id", "INTEGER REFERENCES citizens(id)"),
                         ("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
-         "cards": [("status", "TEXT NOT NULL DEFAULT 'New'"), ("assigned_to", "TEXT"), ("due_at", "TEXT"), ("escalated_at", "TEXT")],
+         "cards": [("status", "TEXT NOT NULL DEFAULT 'New'"), ("assigned_to", "TEXT"), ("due_at", "TEXT"), ("escalated_at", "TEXT"),
+                   ("sorted_by", "TEXT")],  # 'admin' when a person chose the department: those cards teach the next ones
+         "india_reports": [("department", "TEXT")],
          "citizens": [("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
          "officers": [("role", "TEXT NOT NULL DEFAULT 'officer'"), ("department", "TEXT"), ("phone_e164", "TEXT")]}
 AFTER = """

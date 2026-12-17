@@ -55,7 +55,7 @@
     const area = checks.area && checks.area.passed ? checks.area.detail.replace(/^Ward: /, "") : null;
     const proofs = ["reference", "station", "when"].filter((id) => checks[id] && checks[id].passed).length;
     const embedDetail = (step.embed && step.embed.detail) || "";
-    const department = v === "accepted" && trace.reply ? (trace.reply.text.match(/sent to the (.+?) department/) || [])[1] : null;
+    const department = trace.outcome ? trace.outcome.department : null;
     return {
       received: tagged ? ["done", "Tags @civichelp"] : ["failed", "Does not tag us"],
       safety: !tagged ? ["skipped", "Not needed"] : badHard ? ["failed", BLOCK_WORDS[badHard]] : ["done", "No spam, no repeat"],
@@ -72,11 +72,11 @@
   function headline(trace, p) {
     const v = trace.verdict;
     if (v === "accepted") {
-      const joined = /^Joined/.test(p.step.group.detail);
+      const joined = trace.outcome.joined;
       const urgency = (p.step.urgency.detail || "").split(":")[0];
       return {
         cls: "accepted",
-        head: p.department ? `✓ Accepted: sent to the ${p.department} department` : "✓ Accepted: an admin will pick the department",
+        head: !p.department ? "✓ Accepted: waiting for an admin to pick the department" : joined ? `✓ Accepted: added to a card the ${p.department} department already has` : `✓ Accepted: sent to the ${p.department} department`,
         sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open card with similar reports in ${p.area}` : `Started a new card for ${p.area}`}. Urgency: ${urgency}.`,
       };
     }

@@ -12,6 +12,7 @@ The examples and the danger words were written by an AI tool (Claude). No native
 often the level is right has not been measured yet.
 """
 
+import re
 import unicodedata
 
 import numpy as np
@@ -74,6 +75,11 @@ DANGER_WORDS = {
         "wire has fallen",
         "fallen wire",
         "wire hanging",
+        "caved in",
+        "cave in",
+        "vomiting",
+        "cannot breathe",
+        "can't breathe",
         "wires hanging",
         "electric shock",
         "electrocuted",
@@ -111,6 +117,10 @@ DANGER_WORDS = {
         "बेहोश",
         "धमाका",
         "ढह*",
+        "धंस*",
+        "उल्टी",
+        "उल्टियां",
+        "दम घुट*",
     ],
     "hi-Latn": [
         "aag",
@@ -267,6 +277,12 @@ URGENT_LIMIT = 0.79
 EMERGENCY_LIMIT = 0.69
 
 
+# A fallen, hanging or live electric wire. These reports go straight to Electricity (core.best_department).
+WIRE_DOWN = re.compile(r"wires? (?:has |have |is |are )?(?:fallen|fell|hanging|down)|(?:fallen|hanging|live|naked|snapped) (?:electric(?:al)? |power )?wires?|"
+                       r"नंगा तार|तार (?:\S+ ){0,2}(?:गिर|टूट|लटक)|taa?r (?:\w+ ){0,2}(?:gir|toot|latak)|கம்பி\S* (?:\S+ )?(?:அறுந்து|விழுந்து|தொங்கு)|"
+                       r"তার (?:\S+ )?(?:ছিঁড়ে|পড়ে|ঝুল)|వైర్\S* (?:\S+ )?(?:తెగి|పడి|వేలాడ)|ತಂತಿ (?:\S+ )?(?:ಬಿದ್ದ|ತುಂಡಾಗಿ|ನೇತಾಡ)", re.I)
+
+
 def closest(vector, example_vectors):
     """{level: similarity of the report's unit vector to that level's closest example}."""
     sims = example_vectors @ vector
@@ -295,7 +311,7 @@ def level_by_examples(vector, example_vectors):
 
 def judge(texts, vector, example_vectors):
     """(level, why) for one report. texts: what the citizen wrote, and what Param 2 read if different."""
-    word = danger_word(*texts)
+    word = danger_word(*texts) or next((m[0] for m in map(WIRE_DOWN.search, texts) if m), None)
     if word:
         return "emergency", f"danger word: {word}"
     level, score, nearest = level_by_examples(vector, np.asarray(example_vectors))

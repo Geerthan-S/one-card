@@ -68,14 +68,14 @@ def areas(items, vectors, real, real_vectors, one_area):
         yield ([items[i] for i in mine] + [(None, r["label"], None) for r in real[part]], np.vstack([vectors[mine], real_vectors[part]]))
 
 
-def measure(items, vectors, real, real_vectors, limit, one_area=False):
+def measure(items, vectors, real, real_vectors, limit, one_area=False, how=None):
     """Pair scores over several arrival orders. one_area puts all 20 complaints in one area: a stress test."""
     found = wrong = total = real_pairs = real_wrong = largest = 0
     by_language = {}
     for rows, vecs in areas(items, vectors, real, real_vectors, one_area):
         for seed in range(ORDERS):
             order = random.Random(seed).sample(range(len(rows)), len(rows))
-            cards = dict(zip(order, group(vecs[order], limit)))
+            cards = dict(zip(order, (how or group)(vecs[order], limit)))
             largest = max(largest, *np.bincount(list(cards.values())))
             for i, j in combinations(range(len(rows)), 2):
                 together, (a, la, _), (b, lb, _) = cards[i] == cards[j], rows[i], rows[j]
@@ -116,6 +116,18 @@ def nearest(items, vectors):
         others = [j for j, x in enumerate(items) if x[1] != language]
         hits.setdefault(language, []).append(items[max(others, key=lambda j: scores[i, j])][0] == name)
     return {k: round(float(np.mean(v)), 3) for k, v in hits.items()}
+
+
+def app_group(rows, limit):
+    """Cards as the app makes them now: core.find_card, with its second look for very different wordings. rows: raw vectors."""
+    cards, where = {}, []
+    for v in rows:
+        card, _, joins = core.find_card({c: np.stack(vs) for c, vs in cards.items()}, v)
+        if not joins:
+            card = len(cards)
+        cards.setdefault(card, []).append(v)
+        where.append(card)
+    return where
 
 
 def main():
@@ -163,11 +175,14 @@ def main():
                        "loose_suggested": suggested(*parts["loose_test"][:2], parts["loose_test"][3]),
                        "closest_is_same_complaint": nearest(items, core.specific(all_raw))}
     core.use_rule(used)
+    # The app's whole rule. The second look's two limits (0.50, 0.10) were the best of 15 pairs on the dev halves.
+    app = {name: measure(*raw[part], core.SAME_INCIDENT, one_area=one, how=app_group)
+           for name, part, one in (("test", "test", False), ("loose_test", "loose_test", False), ("test_all_in_one_area", "test", True))}
     words_limit, _ = tune(words_parts, "words_", np.arange(0.05, 0.9, 0.05))
     result = {"rule_used": used, "complaints": len({x[0] for x in items}), "texts": len(items), "real_per_area": REAL_PER_AREA,
               "loose_problems": len(problems), "loose_texts": len(loose), **rules[used],
               "word_matching_test": measure(*words_parts["words_test"], words_limit),
-              "word_matching_loose_test": measure(*words_parts["words_loose_test"], words_limit), "rules": rules}
+              "word_matching_loose_test": measure(*words_parts["words_loose_test"], words_limit), "app_with_second_look": app, "rules": rules}
     Path("results_grouping.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({rule: {k: r[k] for k in ("limit", "test", "loose_test", "test_all_in_one_area")} for rule, r in rules.items()}, indent=1))
 
