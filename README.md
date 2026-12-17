@@ -8,17 +8,17 @@ Ten people report the same water cut in six languages. The office sees ten probl
 
 | | One Card (Param 2) | Word matching, no AI |
 |---|---|---|
-| One real complaint in 8 versions: matching pairs found / joined pairs that belong together | **99% / 90%** | 4% / 8% |
-| One problem in 6 very different wordings: same two measures (small test: 3 problems, 18 texts in the test half, see [Scores](#scores)) | **91% / 100%** | 2% / 15% |
+| One real complaint in 8 versions: matching pairs found / joined pairs that belong together | **95% / 94%** | 4% / 8% |
+| One problem in 6 very different wordings: same two measures (small test: 3 problems, 18 texts in the test half, see [Scores](#scores)) | **30% / 100%** | 2% / 15% |
 | Right department for a real complaint | **91%** | 74% |
 
-The two grouping rows were scored with the `new` grouping rule. The app runs the `old` rule unless `GROUPING_RULE=new` is set; see [Grouping rule](#grouping-rule).
+The two grouping rows are for the `old` grouping rule, which the app runs. The `new` rule (`GROUPING_RULE=new`) finds far more of the very different wordings but joins more unrelated reports; see [Grouping rule](#grouping-rule).
 
 ## What One Card and Param 2 can do
 
 - **Send a complaint to the right department with no training.** On 306 real Bengaluru complaints, Param 2 put **91%** closest to the right one of five departments, each described in just two sentences. Plain word matching gets 74%. (`results.json`)
-- **Put the same problem on one card across languages, even in different words.** On AI translations of real complaints in eight versions, with the `new` grouping rule, **99% of matching pairs** are found and 90% of joined pairs belong together. On a small set of three problems in six very different wordings each (18 texts), 91% are found with no wrong joins. Plain word matching finds 4% and 2%, because it cannot match across scripts. (`results_grouping.json`)
-- **Hold up in Indian scripts.** Recall is 99% for English, Hindi, Bengali, Telugu, Tamil and Kannada, and for Hindi and Tamil typed in English letters (AI translations, so easier than real reports).
+- **Put the same problem on one card across languages.** On AI translations of real complaints in eight versions, **95% of matching pairs** are found and 94% of joined pairs belong together. Very different wordings of one problem are the weak point: on a small set of three problems in six wordings each (18 texts), 30% of pairs are joined, with no wrong joins, and the officer is offered the rest as possible matches. Plain word matching finds 4% and 2%, because it cannot match across scripts. (`results_grouping.json`)
+- **Hold up in Indian scripts.** Recall is 96% to 97% for English, Hindi, Bengali, Telugu and Kannada, 93% for Tamil, and 92% for Hindi and Tamil typed in English letters (AI translations, so easier than real reports).
 - **Find the same complaint in another language.** For seven of the eight versions, the closest text in another language was the same complaint every time (100%).
 - **Add a department live.** An officer writes two sentences, and waiting cards that fit it move there at once, with one Param 2 call.
 - **Cost one call per report.** Each report is one Param 2 call (department descriptions are cached), logged on the Model calls page, with a daily cap.
@@ -43,7 +43,7 @@ India's complaints come in many languages, but a city office works one queue per
 
 - **Citizens write in their own language.** The form asks "What is wrong?" in India's ten most spoken languages first (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam), and Hindi or Tamil typed in English letters is accepted too (typed Tamil matches worst; see Limitations).
 - **Param 2 sends each report to a department.** It compares the report with each department's two-sentence description; a report that fits none waits instead of going to the wrong desk.
-- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (99% of matching pairs found on AI translations of real complaints with the `new` rule, `results_grouping.json`).
+- **The same problem becomes one card, across languages.** A Hindi report and a Tamil report about the same broken streetlight in the same ward are joined into one card when Param 2 finds them alike, so the office handles it once (95% of matching pairs found on AI translations of real complaints, `results_grouping.json`).
 - **Each department sees its own queue.** The officer dashboard filters open cards by department, plus a "Waiting for a department" list, with early warnings at the top.
 - **Officers can search in their own language.** A word search for "kachra" misses reports in Tamil, Marathi or English. Ask in any language finds them with one question (see below).
 
@@ -129,9 +129,9 @@ Only what this project measured or saw while building it. Where we did not measu
 
 - **Input.** Plain text, sent as it is, up to 32 texts a request, with no instruction in front of the text. Each vector we got back had 2,048 numbers (seen in the API replies on 16 Dec). We scale vectors to length 1 and compare them by dot product. We did not test an instruction in front of the text, or shorter vectors: not measured.
 - **Two sentences are enough to route.** With each department described in two sentences and no training, 91% of 306 real Bengaluru complaints were closest to the right department, against 74% for plain word matching (`results.json`). With the limit of 0.62 (chosen to also hold back complaints that fit no department), 90% were sent and 95% of those were right, and 95% of 276 complaints that fit none were held back.
-- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 95% for Tamil typed in English letters. With the `new` rule, grouping found 99% of matching pairs, and 90% of joined pairs belonged together; plain word matching found 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
+- **It matches across Indian scripts.** On AI translations of 40 real complaints in eight versions, the closest text in another language was the same complaint 100% of the time for seven versions, and 95% for Tamil typed in English letters. Grouping found 95% of matching pairs, and 94% of joined pairs belonged together; plain word matching found 4% (`results_grouping.json`). These are translations, not complaints people wrote in those languages.
 - **Script matters for typed Tamil, less for typed Hindi.** Hindi typed in English letters matched with no help. Tamil typed in English letters matched worst (76% recall on an earlier setup). Turning it into rough Tamil script with fixed spelling rules and a list of about 60 everyday words (no model) raised it; the list was written by the same AI tool that wrote the test, so the newer score is flattering.
-- **Unrelated civic complaints already look about 60% alike.** So raw vectors need a high joining limit (0.80, the `old` rule), which misses some differently worded reports. Subtracting the average complaint (`onecard/common.npy`, from 320 real complaints the test never uses) lets a limit of 0.42 (the `new` rule) find 91% on a small set of 18 texts. The cost: when 20 similar complaints share one area, only 65% of joined pairs belong together. Two different problems on one street are the hard case, and officers can split cards.
+- **Unrelated civic complaints already look about 60% alike.** So raw vectors need a high joining limit (0.80, the `old` rule), which misses some differently worded reports. Subtracting the average complaint (`onecard/common.npy`, from 320 real complaints the test never uses) lets a limit of 0.42 (the `new` rule) find 91% on a small set of 18 texts, where `old` finds 30%. The cost: when 20 similar complaints share one area, only 65% of joined pairs belong together. Two different problems on one street are the hard case, and officers can split cards.
 - **Compare with every report on a card, not with the card's average vector.** With the average vector, big mixed cards looked similar to everything and pulled in 16 unrelated complaints on sample data. Comparing with the card's reports one by one and averaging the scores fixed it.
 - **Speed.** During the build, a call took about 0.75 seconds (our run notes, used to plan the scoring runs, not a benchmark), and batches of up to 32 texts worked. The app now times every report and every call itself and shows complaints handled per second on the dashboard and the Results page. How time grows with batch size: not measured.
 - **Not measured yet:** scores on complaints people wrote in Indian languages, how often the urgency rating is right, and how department wording changes routing (the drains check, `scripts/check_drains.py`, has not been run with Param 2).
@@ -157,7 +157,7 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **Fix:** Get masked complaint text from a state or city grievance portal, or a civic partner, under a data agreement, and score each language on it.
 
 **Limitation:** Marathi, Gujarati, Urdu, Odia and Malayalam are not in the grouping test.
-**What we did:** They are in the 50 generated test complaints, kept apart from the real scores, with a script ready to score them (`scripts/evaluate_generated.py`).
+**What we did:** They are in the 50 generated test complaints, scored apart from the real scores (`results_generated.json`).
 **Fix:** Have native speakers write test complaints in each, and score them with `scripts/evaluate_grouping.py`.
 
 **Limitation:** The translations and the generated complaints were written by an AI tool (Claude), and no native speaker has checked them.
@@ -188,9 +188,9 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** The warning needs all three at once, so one busy area or one language alone does not set it off.
 **Fix:** Replay a past year of a city's complaint log day by day and check which warnings would have fired.
 
-**Limitation:** The generated set is not scored yet.
-**What we did:** It is ready, with its own script and its own section on the Results page.
-**Fix:** Run `scripts/evaluate_generated.py` with the key.
+**Limitation:** The generated set is small and was written by an AI tool.
+**What we did:** We scored it on its own (`results_generated.json`): 93% of joined pairs belong together and 100% of matching pairs are found; 96% are closest to the right department, 72% are sent, and all of those are right.
+**Fix:** Score messages that people really wrote in these languages.
 
 **Limitation:** Two of the data sets cannot be used commercially as they are: `citizen_nlu` is non-commercial, and the I Change My City licence is not shown on its dataset page.
 **What we did:** `citizen_nlu` rows are annotator-written and never counted as real, and the README marks the I Change My City licence as unconfirmed.
@@ -438,35 +438,35 @@ The ten most spoken languages in India come first: **Hindi, Bengali, Marathi, Te
 
 | Language | Grouping test on AI translations of real complaints (recall) | Generated set |
 |---|---|---|
-| Hindi | 99% | 9 messages, not scored yet |
-| Hindi typed in English letters | 99% | included above |
-| Bengali | 99% | 5, not scored yet |
-| Marathi | not tested yet | 7, not scored yet |
-| Telugu | 99% | 5, not scored yet |
-| Tamil | 99% | 5, not scored yet |
-| Tamil typed in English letters | 99% (85% on very different wordings) | included above |
-| Gujarati | not tested yet | 4, not scored yet |
-| Urdu | not tested yet | 4, not scored yet |
-| Kannada | 99% | 5, not scored yet |
-| Odia | not tested yet | 3, not scored yet |
-| Malayalam | not tested yet | 3, not scored yet |
+| Hindi | 97% | 9 messages, 100% |
+| Hindi typed in English letters | 92% | included above, 100% |
+| Bengali | 96% | 5, 100% |
+| Marathi | not tested yet | 7, 100% |
+| Telugu | 96% | 5, 100% |
+| Tamil | 93% | 5, 100% |
+| Tamil typed in English letters | 92% (15% on very different wordings) | included above, 100% |
+| Gujarati | not tested yet | 4, 100% |
+| Urdu | not tested yet | 4, 100% |
+| Kannada | 97% | 5, 100% |
+| Odia | not tested yet | 3, 100% |
+| Malayalam | not tested yet | 3, 100% |
 
-The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 99%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The Results page shows the same table and fills in the generated column once `scripts/evaluate_generated.py` has run.
+The first column comes from `results_grouping.json`: real Bengaluru complaints written in English, translated by an AI tool (English, the original text, is 96%). They are not complaints written by people in those languages. Marathi, Gujarati, Urdu, Odia and Malayalam are not in that test. The generated column is from `results_generated.json`: the number of messages, then how many matching pairs in that language were joined (only 12 problems repeat, so this is a small check).
 
 ## Language coverage
 
 Where each of the ten languages stands today. "Real complaints" means text written by real people in that language. Generated rows (`data/generated/`, `source=generated`) are always labelled generated and never counted as real. Data sources were checked on 16 Dec 2026; the list is in `docs/data_sources.md`.
 
-- **Hindi:** no score on real Hindi complaints yet. Scored on AI translations of real complaints, and in the generated set (score to fill after Mac scoring). Real Hindi tweets may be inside the Mendeley tweet sets on the Mac; counted when the loader runs there.
-- **Bengali:** no score on real Bengali complaints yet. Scored on AI translations, and in the generated set (to fill after Mac scoring). Real data found: BanglaPSG (CC BY 4.0), public-service complaints from **Bangladesh, not India**; to be downloaded and scored on the Mac.
-- **Marathi:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found: the one bilingual civic set needs a paid IEEE DataPort login and does not say if its rows are real, and L3Cube's Marathi tweets are non-commercial and mostly political.
-- **Telugu:** no real complaint data found. Scored on AI translations and in the generated set (to fill after Mac scoring).
-- **Tamil:** no real complaint data found. Scored on AI translations (and typed Tamil), and in the generated set (to fill after Mac scoring).
-- **Gujarati:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
-- **Urdu:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
-- **Kannada:** no real complaint data found. Scored on AI translations and in the generated set (to fill after Mac scoring).
-- **Odia:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
-- **Malayalam:** generated set only (to fill after Mac scoring). No openly licensed real complaint data found.
+- **Hindi:** no score on real Hindi complaints yet. Scored on AI translations of real complaints, and in the generated set (see the table above). Real Hindi tweets may be inside the Mendeley tweet sets on the Mac; counted when the loader runs there.
+- **Bengali:** no score on real Bengali complaints yet. Scored on AI translations, and in the generated set (see the table above). Real data found: BanglaPSG (CC BY 4.0), public-service complaints from **Bangladesh, not India**; to be downloaded and scored on the Mac.
+- **Marathi:** generated set only (see the table above). No openly licensed real complaint data found: the one bilingual civic set needs a paid IEEE DataPort login and does not say if its rows are real, and L3Cube's Marathi tweets are non-commercial and mostly political.
+- **Telugu:** no real complaint data found. Scored on AI translations and in the generated set (see the table above).
+- **Tamil:** no real complaint data found. Scored on AI translations (and typed Tamil), and in the generated set (see the table above).
+- **Gujarati:** generated set only (see the table above). No openly licensed real complaint data found.
+- **Urdu:** generated set only (see the table above). No openly licensed real complaint data found.
+- **Kannada:** no real complaint data found. Scored on AI translations and in the generated set (see the table above).
+- **Odia:** generated set only (see the table above). No openly licensed real complaint data found.
+- **Malayalam:** generated set only (see the table above). No openly licensed real complaint data found.
 
 Why the gap: most city and state grievance portals publish counts and categories but not the complaint text, and the openly licensed sets we found are mostly English. How it would be closed: complaint text from a state or city grievance portal shared under an open licence or a data agreement, or a partner (a city office or civic group) sharing masked complaints with consent. Until then, scores for these languages rest on translations and generated rows, which are probably easier than real messages.
 
@@ -476,39 +476,39 @@ Why the gap: most city and state grievance portals publish counts and categories
 
 India's ten most spoken languages, English and Hindi get 80 sentences each; the other twelve get 40 of those same sentences. "Twin above joining limit" says how often a sentence and its English translation score at or above the app's joining limit (the limit of the grouping rule in use, compared the same way the app compares), so the app would put them on one card. The limit was not changed for this test.
 
-A language shows a score only once it has been measured. Until the Mac run, every row says "waiting for data": the cloud could not reach Hugging Face or Meta's download server, so the data is downloaded on the Mac (`docs/languages_waiting.md`). The script, `scripts/score_22_languages.py`, rewrites the table below from `results_languages.json`, sorted by score.
+A language shows a score only once it has been measured. FLORES-200 is scored; Bodo, Dogri and Konkani wait for IN22, which needs a Hugging Face sign-in (`docs/languages_waiting.md`). The script, `scripts/score_22_languages.py`, rewrites the table below from `results_languages.json`, sorted by score.
 
 <!-- languages-tested:start -->
-No language scored yet: the data waits for the Mac.
+Tested in 19 of the 22 scheduled languages.
 
 | Language | Score (top-1) | To English | To Hindi | Twin above joining limit | Data |
 |---|---|---|---|---|---|
-| Assamese | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Bengali | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
+| Assamese | **100%** | 100% | 100% | 92% | FLORES-200, 40 sentences |
+| Bengali | **100%** | 100% | 100% | 100% | FLORES-200, 80 sentences |
+| English | **100%** |  | 100% | 100% | FLORES-200, 80 sentences |
+| Gujarati | **100%** | 100% | 100% | 100% | FLORES-200, 80 sentences |
+| Hindi | **100%** | 100% |  | 100% | FLORES-200, 80 sentences |
+| Kannada | **100%** | 100% | 100% | 99% | FLORES-200, 80 sentences |
+| Kashmiri | **100%** | 100% | 100% | 75% | FLORES-200, 40 sentences |
+| Maithili | **100%** | 100% | 100% | 100% | FLORES-200, 40 sentences |
+| Malayalam | **100%** | 100% | 100% | 99% | FLORES-200, 80 sentences |
+| Manipuri | **100%** | 100% | 100% | 78% | FLORES-200, 40 sentences |
+| Marathi | **100%** | 100% | 100% | 100% | FLORES-200, 80 sentences |
+| Nepali | **100%** | 100% | 100% | 100% | FLORES-200, 40 sentences |
+| Odia | **100%** | 100% | 100% | 100% | FLORES-200, 80 sentences |
+| Punjabi | **100%** | 100% | 100% | 98% | FLORES-200, 40 sentences |
+| Sanskrit | **100%** | 100% | 100% | 88% | FLORES-200, 40 sentences |
+| Sindhi | **100%** | 100% | 100% | 68% | FLORES-200, 40 sentences |
+| Tamil | **100%** | 100% | 100% | 98% | FLORES-200, 80 sentences |
+| Telugu | **100%** | 100% | 100% | 96% | FLORES-200, 80 sentences |
+| Urdu | **100%** | 100% | 100% | 96% | FLORES-200, 80 sentences |
+| Santali | **96%** | 95% | 98% | 38% | FLORES-200, 40 sentences |
 | Bodo | waiting for data | | | | IN22-Gen (to download on the Mac) |
 | Dogri | waiting for data | | | | IN22-Gen (to download on the Mac) |
-| Gujarati | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Hindi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Kannada | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Kashmiri | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
 | Konkani | waiting for data | | | | IN22-Gen (to download on the Mac) |
-| Maithili | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Malayalam | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Manipuri | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Marathi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Nepali | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Odia | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Punjabi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Sanskrit | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Santali | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Sindhi | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Tamil | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Telugu | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| Urdu | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
-| English | waiting for data | | | | IN22-Gen or FLORES-200 (to download on the Mac) |
 <!-- languages-tested:end -->
 
-Notes on where Param 2 is weak are added here after the Mac run, from the measured scores only.
+Where Param 2 is weaker: the closest match is right almost everywhere (Santali 96%), but a sentence and its English translation often score below the joining limit in Santali (38% above it), Sindhi (68%), Kashmiri (75%) and Manipuri (78%), so those would more often start separate cards.
 
 ## Put it online (Vercel)
 
@@ -542,21 +542,21 @@ The default is `old` because in front of an officer a wrong join hides a problem
 
 **Department** (`scripts/evaluate.py`). 306 real Bengaluru complaints, nearly all in English, five departments described in two sentences each. 91% are closest to the right one. The app sends 90% of them, and 95% of those go to the right place. Of 276 real complaints that none of the five departments handles, 95% are held back for an officer. The right answer is the type recorded in the city data. A full city list of departments would score lower.
 
-**Grouping** (`scripts/evaluate_grouping.py`). Two sets, each with 40 unrelated real complaints added to every area. The table is for the `new` rule; the script now scores both rules on the same texts, and the Results page shows both once it has run:
+**Grouping** (`scripts/evaluate_grouping.py`). Two sets, each with 40 unrelated real complaints added to every area. The table is for the `old` rule, which the app runs; `results_grouping.json` holds both rules:
 
 | Test half | Joined pairs that belong together | Matching pairs found |
 |---|---|---|
-| 20 real complaints, each in 8 versions (`eval/grouping.txt`) | 90% | 99% |
-| 3 problems, each in 6 very different wordings (`eval/loose.txt`, test half: 18 texts) | 100% | 91% |
-| Stress test: all 20 complaints in one area | 65% | 94% |
+| 20 real complaints, each in 8 versions (`eval/grouping.txt`) | 94% | 95% |
+| 3 problems, each in 6 very different wordings (`eval/loose.txt`, test half: 18 texts) | 100% | 30% |
+| Stress test: all 20 complaints in one area | 82% | 92% |
 
-The limit is the one that finds most while at least 90% of joined pairs belong together on both tuning halves. A missed match is still offered to the officer: in the second set, the top three suggestions always included one.
+With the `new` rule the second set scores 100% and 91%, and the stress test 65% and 94%. A limit is picked as the one that finds most while at least 90% of joined pairs belong together on both tuning halves. A missed match is still offered to the officer: in the second set, the top three suggestions always included one.
 
 Be careful with these numbers:
 
 - Taking away the average complaint finds more differently worded matches but joins more wrongly when many similar problems share one area: in the stress test 65% of joined pairs belong together. Officers can split cards.
 - **An AI tool (Claude) wrote the translations, the different wordings and the Tamil word list.** No native speaker has checked them. Because the same tool wrote the test and the word list, the typed-Tamil score is flattering: before the word list, on an earlier setup, 76% of typed-Tamil matches were found.
-- The second set is small: 6 problems, 36 texts, and the 91% comes from its test half of 3 problems, 18 texts. On its tuning half only 61% of matches were found, so 91% is partly luck.
+- The second set is small: 6 problems, 36 texts, scored on its test half of 3 problems, 18 texts. With the `new` rule only 61% of matches were found on the tuning half, so its 91% is partly luck.
 - **We improved the method after seeing scores, so the test halves were not fully unseen.** What we changed and why: (1) on sample data a card collected 16 unrelated complaints, so we added unrelated complaints to the test and compare with the average report, not the card's centre; (2) very differently worded reports often did not join, so we wrote the second set and subtract the average complaint; (3) the automatic choice of limit then joined too much, so we require 90%.
 
 The `citizen_nlu` rows do not line up between languages, so they are not used as matching pairs.
@@ -567,7 +567,7 @@ The `citizen_nlu` rows do not line up between languages, so they are not used as
 
 - They were written by an AI tool (Claude) and no native speaker has checked them. They are not real reports.
 - Every row has `source=generated`. They are never added to the real data, its counts or the scores above.
-- Not scored yet, because scoring needs the Param 2 key. `PARAM_DAILY_CAP=off PYTHONPATH=. uv run --env-file .env python scripts/evaluate_generated.py` writes `results_generated.json`, and the Results page then shows it in its own section.
+- Scored on their own (`results_generated.json`, `old` rule): 93% of joined pairs belong together and 100% of matching pairs are found; 96% of messages are closest to the right department, 72% are sent, and all of those are right. To rerun: `PYTHONPATH=. uv run --env-file .env python scripts/evaluate_generated.py`; the Results page shows it in its own section.
 
 ## Data
 
