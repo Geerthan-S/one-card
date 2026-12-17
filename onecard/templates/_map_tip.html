@@ -5,5 +5,5 @@
   const box = document.getElementById("map"), tip = document.getElementById("map-tip");
   if (!box || !tip) return;
   const hide = () => tip.classList.add("gone");
-  for (const e of ["pointerdown", "wheel", "keydown", "touchstart"]) box.addEventListener(e, hide, {once: true, passive: true});
+  for (const e of ["pointerdown", "keydown", "touchstart"]) box.addEventListener(e, hide, {once: true, passive: true});
 })();</script>
