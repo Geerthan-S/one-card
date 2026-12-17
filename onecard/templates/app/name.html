@@ -1,5 +1,0 @@
-{% extends "app/base.html" %}{% block title %}Your name{% endblock %}
-{% block main %}<p>One time only. Admins see your name with your complaints, so they can address you when they reply.</p>
-<form method="post" action="/app/name"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="next" value="{{ next }}">
-<label for="name">Full name</label><input id="name" name="name" value="{{ name }}" required minlength="2" maxlength="60" autocomplete="name" dir="auto">
-<button class="wide-button">Save and continue</button></form>{% endblock %}

@@ -1,14 +1,13 @@
-"""Who is logged in: citizens (phone + SMS code) and admins (username + password).
+"""Who is logged in: citizens (name + phone number, not checked) and admins (username + password).
 
 Settings come from the environment, never from the code:
   OFFICER_USERNAME  (default "officer")
   OFFICER_PASSWORD  at least 12 characters
   SESSION_SECRET    at least 32 characters, random; signs every cookie
-  FIREBASE_*        see onecard/firebase.py
 If any is missing or too short, nobody can log in: the login pages show an error for the administrator instead.
 
 Sessions live in the database (only a hash of the token), so logging out ends them everywhere and each login gets a
-new token. Phone numbers, names, codes and tokens are never logged.
+new token. Phone numbers, names and tokens are never logged.
 """
 
 import base64
@@ -19,7 +18,7 @@ import re
 import secrets
 import time
 
-from onecard import db, firebase
+from onecard import db
 
 CITIZEN_COOKIE = "onecard_citizen"
 OFFICER_COOKIE = "onecard_officer"
@@ -52,10 +51,8 @@ def secret():
 
 
 def missing_settings(admin=False):
-    """Names of the settings still to add. Empty when login can run. Citizens need Firebase; admins only a password."""
-    missing = [] if admin else [k for k in firebase.SETTINGS if not os.environ.get(k, "").strip()]
-    if not secret():
-        missing.append("SESSION_SECRET (32 or more characters)")
+    """Names of the settings still to add. Empty when login can run. Admins also need a password."""
+    missing = [] if secret() else ["SESSION_SECRET (32 or more characters)"]
     if admin and len(os.environ.get("OFFICER_PASSWORD", "")) < MIN_PASSWORD:
         missing.append("OFFICER_PASSWORD (12 or more characters)")
     return missing
@@ -173,7 +170,7 @@ def officer_record(username):
 
 
 def security_event(kind, officer, text):
-    """For the audit trail. Never pass a phone number, code or token."""
+    """For the audit trail. Never pass a phone number or token."""
     with db.connect(write=True) as con:
         con.execute("INSERT INTO security_events(created, kind, officer, text) VALUES(?,?,?,?)", (db.now(), kind, officer, text))
 

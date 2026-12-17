@@ -74,6 +74,10 @@ Each limitation in three lines. With these fixes done, One Card is ready for a p
 **What we did:** It always shows the 20 closest reports with their similarity, sorted, so the officer sees how close each one is.
 **Fix:** Score it on real officer questions with known matching reports, and set a cut-off on a dev half.
 
+**Limitation:** A citizen's name and phone number are not verified: there is no SMS code.
+**What we did:** Typing a number never opens an earlier account; complaints open in full only on the phone they were filed from. The card page marks the number "not verified".
+**Fix:** Confirm the number with an SMS code, which needs a paid SMS service.
+
 **Limitation:** The map covers Bengaluru wards only.
 **What we did:** We kept Bengaluru because the real complaint data is from there, and the ward positions come from it (`onecard/areas.json`).
 **Fix:** Add another city's ward list and its departments.

@@ -58,7 +58,7 @@ def test_public_status_shows_no_words(citizen):
     assert citizen.get("/app/track", params={"number": number.lower()}).headers["location"] == f"/app/c/{number}"
     r = citizen.get(f"/app/c/{number}")
     assert r.status_code == 200 and "New" in r.text and "Received" in r.text
-    assert "no water near my house" not in r.text and "Sign in" in r.text
+    assert "no water near my house" not in r.text and "on the phone they filed it from" in r.text
 
 
 def test_another_citizen_sees_status_only(citizen):

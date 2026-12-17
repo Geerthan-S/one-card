@@ -30,5 +30,5 @@
 <label for="note">A few words (optional)</label><input id="note" name="note" maxlength="{{ note_length }}" dir="auto">
 <button>Tell an admin</button></form>{% else %}<p>You have already told us {{ report.flags|length }} times. An admin will look at it.</p>{% endif %}
 </section>
-{% else %}<p><small>This is the public status. {% if request.state.citizen %}Only the person who filed it sees more.{% else %}Filed this yourself? <a href="/app/login?next={{ ('/app/c/' ~ report.number)|urlencode }}">Sign in</a> to see it in full.{% endif %}</small></p>{% endif %}
+{% else %}<p><small>This is the public status. {% if request.state.citizen %}Only the person who filed it sees more.{% else %}The person who filed it sees more, on the phone they filed it from.{% endif %}</small></p>{% endif %}
 {% endblock %}

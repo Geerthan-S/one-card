@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS vector_cache(key TEXT PRIMARY KEY, vector {blob} NOT 
 CREATE TABLE IF NOT EXISTS model_calls(id {key}, created TEXT NOT NULL DEFAULT {now},
   purpose TEXT NOT NULL, texts INTEGER NOT NULL, ms INTEGER NOT NULL, result TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts(sender TEXT NOT NULL, created TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS citizens(id {key}, phone_e164 TEXT UNIQUE NOT NULL, name TEXT,
+CREATE TABLE IF NOT EXISTS citizens(id {key}, phone_e164 TEXT NOT NULL, name TEXT,
   created_at TEXT NOT NULL DEFAULT {now}, last_login_at TEXT);
 CREATE TABLE IF NOT EXISTS card_supporters(card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
   citizen_id INTEGER NOT NULL REFERENCES citizens(id) ON DELETE CASCADE, added_at TEXT NOT NULL DEFAULT {now},
@@ -131,8 +131,22 @@ def _add_columns(con, postgres=False):
                 con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {kind}")
             elif name not in have:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+    _allow_repeated_phones(con, postgres)
     for statement in filter(str.strip, AFTER.split(";")):
         con.execute(statement)
+
+
+def _allow_repeated_phones(con, postgres):
+    """Older databases let a phone number in once. Numbers are not checked now, so each sign-in is its own citizen."""
+    if postgres:
+        con.execute("ALTER TABLE citizens DROP CONSTRAINT IF EXISTS citizens_phone_e164_key")
+        return
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='citizens'").fetchone()[0]
+    if "UNIQUE" in sql:  # SQLite cannot drop the rule, so the table is copied without it
+        con.execute(sql.replace(" UNIQUE", "").replace("citizens", "citizens_new", 1))
+        con.execute("INSERT INTO citizens_new SELECT * FROM citizens")
+        con.execute("DROP TABLE citizens")
+        con.execute("ALTER TABLE citizens_new RENAME TO citizens")
 
 
 def url():
