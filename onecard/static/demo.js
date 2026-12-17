@@ -55,7 +55,7 @@
     const area = checks.area && checks.area.passed ? checks.area.detail.replace(/^Ward: /, "") : null;
     const proofs = ["reference", "station", "when"].filter((id) => checks[id] && checks[id].passed).length;
     const embedDetail = (step.embed && step.embed.detail) || "";
-    const department = v === "accepted" && trace.reply ? (trace.reply.text.match(/sent to the (.+?) department/) || [])[1] : null;
+    const department = trace.outcome ? trace.outcome.department : null;
     return {
       received: tagged ? ["done", "Tags @civichelp"] : ["failed", "Does not tag us"],
       safety: !tagged ? ["skipped", "Not needed"] : badHard ? ["failed", BLOCK_WORDS[badHard]] : ["done", "No spam, no repeat"],
@@ -64,7 +64,7 @@
       understood: v === "accepted" ? ["done", /0 calls/.test(embedDetail) ? "Read before: from cache" : "1 Param 2 call"]
         : v === "accepted_offline" ? ["failed", "Param 2 offline"] : ["skipped", "Not needed"],
       sent: v === "accepted" ? ["done", department ? `${department}` : "Admin will choose"]
-        : v === "held" ? ["warn", "Asked for details"] : ["skipped", trace.reply ? "Told why" : "No reply"],
+        : v === "held" ? ["warn", "Told what is missing"] : ["skipped", trace.reply ? "Told why" : "No reply"],
       step, checks, area, badHard, department,
     };
   }
@@ -72,11 +72,11 @@
   function headline(trace, p) {
     const v = trace.verdict;
     if (v === "accepted") {
-      const joined = /^Joined/.test(p.step.group.detail);
+      const joined = trace.outcome.joined;
       const urgency = (p.step.urgency.detail || "").split(":")[0];
       return {
         cls: "accepted",
-        head: p.department ? `✓ Accepted: sent to the ${p.department} department` : "✓ Accepted: an admin will pick the department",
+        head: !p.department ? "✓ Accepted: waiting for an admin to pick the department" : joined ? `✓ Accepted: added to an issue the ${p.department} department already has` : `✓ Accepted: sent to the ${p.department} department`,
         sub: `Saved as complaint ${trace.number}. ${joined ? `Added to an open issue with similar reports in ${p.area}` : `Started a new issue for ${p.area}`}. Urgency: ${urgency}.`,
       };
     }
@@ -84,7 +84,7 @@
     if (v === "held") {
       const proof = ["reference", "station", "when"].some((id) => p.checks[id].passed);
       const missing = [p.checks.area.passed ? "" : "the area (ward or city)", proof ? "" : "a complaint number or when it started"].filter(Boolean);
-      return { cls: "held", head: "? Needs more detail: not filed yet", sub: `Missing: ${missing.join(" and ")}. One Card replied asking only for that. Nothing is rejected.` };
+      return { cls: "held", head: "? Needs more detail: not filed yet", sub: `Missing: ${missing.join(" and ")}. One Card asked them to post again with it. Nothing is rejected.` };
     }
     if (!p.checks.tagged.passed) return { cls: "blocked", head: "Not picked up: the post does not tag @civichelp", sub: "One Card only reads posts that tag it. Nothing was saved." };
     return { cls: "blocked", head: `✕ Blocked: ${BLOCK_WORDS[p.badHard] || "did not pass the safety check"}`, sub: `${p.checks[p.badHard] ? p.checks[p.badHard].detail : ""}. Not filed, and no model was used.` };
@@ -158,7 +158,7 @@
   function addReply(li, trace) {
     if (trace.reply) {
       const box = el("div", "reply"), head = el("div", "post-head");
-      head.append(el("span", "avatar us", "C"), el("strong", "", `@${trace.reply.handle}`), el("small", "", "reply"));
+      head.append(el("span", "avatar us", "C"), el("strong", "", `@${trace.reply.handle}`), el("small", "", "automatic response"));
       box.append(head, el("p", "", trace.reply.text));
       li.append(box);
     } else if (trace.not_picked_up) {

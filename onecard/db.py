@@ -1,5 +1,6 @@
 """SQLite on your own machine, Postgres when DATABASE_URL is set (hosting has no lasting files)."""
 import os
+import re
 import shutil
 import sqlite3
 from contextlib import contextmanager
@@ -51,6 +52,8 @@ CREATE TABLE IF NOT EXISTS india_reports(id {key}, ref TEXT UNIQUE NOT NULL, sou
   lat {float}, lng {float}, grp INTEGER, vector {blob});
 CREATE INDEX IF NOT EXISTS india_reports_place ON india_reports(place);
 CREATE INDEX IF NOT EXISTS india_reports_state ON india_reports(state);
+CREATE TABLE IF NOT EXISTS group_actions(id {key}, created TEXT NOT NULL DEFAULT {now}, officer TEXT NOT NULL,
+  kind TEXT NOT NULL, department_id INTEGER, cards TEXT NOT NULL, undone TEXT);
 CREATE TABLE IF NOT EXISTS demo_posts(id {key}, created TEXT NOT NULL DEFAULT {now}, handle TEXT NOT NULL,
   text TEXT NOT NULL, norm TEXT NOT NULL, verdict TEXT NOT NULL, checks TEXT NOT NULL, reply TEXT,
   complaint_id INTEGER REFERENCES complaints(id) ON DELETE SET NULL, card_id INTEGER, number TEXT);
@@ -121,7 +124,9 @@ ADDED = {"complaints": [("urgency", "TEXT"), ("urgency_why", "TEXT"), ("handle_m
                         ("decision", "TEXT"), ("source", "TEXT NOT NULL DEFAULT 'city_portal'"), ("source_ref", "TEXT"),
                         ("imported_from_archive", "{bool}"), ("citizen_id", "INTEGER REFERENCES citizens(id)"),
                         ("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
-         "cards": [("status", "TEXT NOT NULL DEFAULT 'New'"), ("assigned_to", "TEXT"), ("due_at", "TEXT"), ("escalated_at", "TEXT")],
+         "cards": [("status", "TEXT NOT NULL DEFAULT 'New'"), ("assigned_to", "TEXT"), ("due_at", "TEXT"), ("escalated_at", "TEXT"),
+                   ("sorted_by", "TEXT")],  # 'admin' when a person chose the department: those cards teach the next ones
+         "india_reports": [("department", "TEXT")],
          "citizens": [("lat", "{float}"), ("lng", "{float}"), ("accuracy_m", "{float}"), ("location_captured_at", "TEXT")],
          "officers": [("role", "TEXT NOT NULL DEFAULT 'officer'"), ("department", "TEXT"), ("phone_e164", "TEXT")]}
 AFTER = """
@@ -204,10 +209,21 @@ def _prepare_postgres(url):
     """Creates the tables and the date() helper once per process. Safe to run on every cold start."""
     with psycopg.connect(url, prepare_threshold=None, connect_timeout=10) as con:
         con.execute("SELECT pg_advisory_xact_lock(2)")  # two cold starts at once must not race on CREATE
-        con.execute(SCHEMA.format(**POSTGRES))
-        con.execute(POSTGRES_DATE)
-        _add_columns(con, postgres=True)
+        if not _up_to_date(con):  # changing tables locks them and can deadlock with a visitor's request
+            con.execute(SCHEMA.format(**POSTGRES))
+            con.execute(POSTGRES_DATE)
+            _add_columns(con, postgres=True)
     _ready.add(url)
+
+
+def _up_to_date(con):
+    """True when this Postgres database already has every table, index and column, so a cold start changes nothing."""
+    names = re.findall(r"(?:TABLE|INDEX) IF NOT EXISTS (\w+)", SCHEMA + AFTER)
+    have = {tuple(r) for r in con.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema=current_schema()").fetchall()}
+    return (con.execute("SELECT bool_and(to_regclass(n) IS NOT NULL) FROM unnest(%s::text[]) AS n", (names,)).fetchone()[0]
+            and all((table, name) in have for table, columns in ADDED.items() for name, _ in columns)
+            and con.execute("SELECT to_regprocedure('date(text,text)') IS NOT NULL").fetchone()[0]
+            and not con.execute("SELECT 1 FROM pg_constraint WHERE conname='citizens_phone_e164_key'").fetchone())
 
 
 @contextmanager

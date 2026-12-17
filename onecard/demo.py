@@ -47,8 +47,10 @@ LANE_OF = {"accepted": "accepted", "accepted_offline": "accepted", "held": "held
 
 REPLY_ACCEPTED = "Thank you. Your complaint is registered and sent to the {department} department. Tracking number: {number}."
 REPLY_NO_DEPARTMENT = "Thank you. Your complaint is registered. An admin will send it to the right department. Tracking number: {number}."
-# A held post is asked only for what it lacks. Civic problems need no police report, so the reply never asks for an FIR.
-REPLY_HELD = "We need a little more to act on this. Please reply with {missing}."
+REPLY_JOINED = "Thank you. Others reported this too, so your complaint was added to the open issue already with the {department} department. Tracking number: {number}."
+# One-way responses only: the demo cannot hold a conversation, so nothing asks the person to reply.
+# A held post is asked only for what it lacks. Civic problems need no police report, so it never asks for an FIR.
+REPLY_HELD = "Not filed yet: we need {missing}. Please post again with these details."
 MISSING_AREA = "your area (the ward or city)"
 MISSING_PROOF = "when it started, or the complaint number the office gave you, if you already complained"
 REPLY_BLOCKED = "We could not accept this post: {reason}. If this is a real problem, post it again with the details."
@@ -85,7 +87,7 @@ def feed(limit=FEED_SIZE):
                            (limit,)).fetchall()
     return [{"id": r["id"], "handle": r["handle"], "text": r["text"], "created_ist": core.ist(r["created"]),
              "verdict": r["verdict"], "lane": LANE_OF.get(r["verdict"], "blocked"), "number": r["number"],
-             "reply": r["reply"], "not_picked_up": NOT_PICKED_UP if r["verdict"] == "blocked" and not r["reply"] else None}
+             "reply": held_reply(guardrail.check(r["text"])) if r["verdict"] == "held" else r["reply"], "not_picked_up": NOT_PICKED_UP if r["verdict"] == "blocked" and not r["reply"] else None}
             for r in rows]
 
 
@@ -145,9 +147,10 @@ def _route_step(decision, department, joined):
     if joined:
         detail = f"The issue it joined is with {department}" if department else "The issue it joined is waiting for a department"
     elif department:
-        detail = department + (" (department named in the text)" if decision.get("word_department") == department else "")
+        detail = department + (" (department named in the text)" if decision.get("word_department") == department else
+                               ": its description and past complaints are closest" if scores and scores[0][0] == department else ": a fallen or live wire always goes there")
     else:
-        detail = f"No department was close enough (limit {limit:.2f}): an admin will choose one"
+        detail = "No department was clearly the closest: an admin will choose one"
     return {"id": "route", "label": "Sent to department", "status": "done", "detail": detail, "scores": scores, "limit": limit}
 
 
@@ -197,7 +200,7 @@ async def demo_post(request: Request):
                     "blocked": (result.first_failed() or tagged).detail}[result.verdict] + f" · {guard_ms:.0f} ms, no model",
          "checks": result.as_dicts()},
     ]
-    verdict, number, card, links, reply = result.verdict, None, None, {}, None
+    verdict, number, card, links, reply, outcome = result.verdict, None, None, {}, None, None
 
     if verdict == "accepted":
         filed = filed_text(text)
@@ -231,8 +234,10 @@ async def demo_post(request: Request):
                 {"id": "saved", "label": "Saved as a new complaint", "status": "done",
                  "detail": number, "ms": row["handle_ms"]},
             ]
-            reply = (REPLY_ACCEPTED.format(department=row["department"], number=number) if row["department"]
+            reply = (REPLY_JOINED.format(department=row["department"], number=number) if row["department"] and decision.get("joined")
+                     else REPLY_ACCEPTED.format(department=row["department"], number=number) if row["department"]
                      else REPLY_NO_DEPARTMENT.format(number=number))
+            outcome = {"department": row["department"], "joined": bool(decision.get("joined")), "area": row["area"]}
             links = {"card": f"/console/cards/{card}", "track": f"/app/c/{number}"}
     elif verdict == "held":
         reply = held_reply(result)
@@ -243,7 +248,7 @@ async def demo_post(request: Request):
             reply = REPLY_BLOCKED.format(reason=failed.detail[0].lower() + failed.detail[1:])
         steps.append({"id": "embed", "label": "Param 2 Embedding", "status": "skipped", "detail": "Not needed: blocked posts are not filed"})
     if reply:
-        steps.append({"id": "reply", "label": "Reply posted", "status": "done", "detail": f"@{REPLY_HANDLE} replied"})
+        steps.append({"id": "reply", "label": "Response posted", "status": "done", "detail": f"@{REPLY_HANDLE} posted a one-way response"})
 
     with connect(write=True) as con:
         con.execute("UPDATE demo_posts SET verdict=?, reply=?, card_id=?, number=?, "
@@ -255,4 +260,4 @@ async def demo_post(request: Request):
             "verdict": verdict, "lane": LANE_OF[verdict], "steps": steps,
             "reply": {"handle": REPLY_HANDLE, "text": reply} if reply else None,
             "not_picked_up": NOT_PICKED_UP if verdict == "blocked" and not reply else None,
-            "number": number, "links": links}
+            "number": number, "links": links, "outcome": outcome}

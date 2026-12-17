@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Same problem, several areas{% endblock %}
+{% block main %}{% include "_done.html" %}
+<p>Open issues about the same problem in different areas. Assign them or reply to every citizen in one step.{% if saved %} <strong>Group actions have saved {{ saved }} repeated {{ 'step' if saved == 1 else 'steps' }} so far.</strong>{% endif %}</p>
+{% for g in groups %}{% set n = g.cards|length %}<section class="card" aria-label="Group {{ loop.index }}">
+<h2>{{ n }} issues, {{ g.reports }} reports · {{ g.department }}</h2>
+<blockquote dir="auto">{{ g.label }}{{ '…' if g.label|length == 90 }}</blockquote>
+<p>{% for w in g.wards %}{{ w.name }}{{ ', ' if not loop.last }}{% endfor %} · <a href="/console/map?group={{ g.id }}">See on the map</a> · {% for id in g.cards[:8] %}<a href="/console/cards/{{ id }}">Issue {{ id }}</a> {% endfor %}{% if n > 8 %}and {{ n - 8 }} more{% endif %}</p>
+<form method="post" action="/console/groups"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}">{% for i in g.cards %}<input type="hidden" name="cards" value="{{ i }}">{% endfor %}
+<label for="a{{ loop.index }}">Action</label><select id="a{{ loop.index }}" name="action"><option value="assign">Assign to</option><option value="reply">Reply to citizens</option><option value="note">Internal note</option></select>
+<label for="t{{ loop.index }}">Name or message</label><input id="t{{ loop.index }}" name="text" maxlength="{{ case_length }}" required>
+<button>Do it on all {{ n }} issues</button></form></section>
+{% else %}<p>No problem is open in more than one issue right now.</p>{% endfor %}{% endblock %}

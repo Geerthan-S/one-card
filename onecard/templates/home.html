@@ -32,7 +32,7 @@
         <span class="num">{{ stats.open_cards }}</span><small>{{ 'issue' if stats.open_cards == 1 else 'issues' }}</small></div>
     </div>
     <p class="flow-sum"><span class="visually-hidden">{{ stats.open_reports }} {{ 'message' if stats.open_reports == 1 else 'messages' }} became {{ stats.open_cards }} {{ 'issue' if stats.open_cards == 1 else 'issues' }}. </span>
-    {% if stats.folded %}<strong>{{ stats.folded }}</strong> {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded in{% if stats.open_reports %}: <strong>{{ '%.1f'|format(stats.folded / stats.open_reports * 100) }}%</strong> fewer items to handle{% endif %}.{% else %}No repeats yet: each report is its own issue.{% endif %}</p>
+    {% if stats.folded %}<strong>{{ stats.folded }}</strong> {{ 'repeat' if stats.folded == 1 else 'repeats' }} of the same problem in the same area folded in{% if stats.open_reports %}: <strong>{{ '%.1f'|format(stats.folded / stats.open_reports * 100) }}%</strong> fewer items to handle{% endif %}.{% else %}No repeats yet: each report is its own issue.{% endif %} <a href="/console/groups">Act on several issues at once</a>{% if saved %}: <strong>{{ saved }}</strong> {{ 'step' if saved == 1 else 'steps' }} saved so far{% endif %}.</p>
   </div>
 
   <div class="panel routing" aria-labelledby="route-title"><h2 id="route-title">Department routing</h2>

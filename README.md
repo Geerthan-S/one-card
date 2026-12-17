@@ -16,17 +16,18 @@ Built for the BharatGen Embeddathon, 16-17 December 2026. **Param 2 Embedding is
 
 | What was measured | One Card (Param 2) | Word matching, no AI | Data |
 |---|---|---|---|
-| Right department, closest of five | **91%** | 74% | 306 real Bengaluru complaints (`results.json`) |
-| Sent by the app, and right when sent | **92% sent, 95% right** | | Same 306 (`results.json`) |
-| Complaints that fit no department, held back for an officer | **95%** | | 276 real complaints (`results.json`) |
-| Same complaint across languages: matching pairs found / joined pairs that belong together | **95% / 94%** | 4% / 8% | 20 real complaints, each in 8 AI-translated versions (`results_grouping.json`) |
-| Same problem in very different wordings: same two measures | **30% / 100%** | 2% / 15% | Small: 3 problems, 18 texts (`results_grouping.json`) |
+| Sent to the right department, of those sent | **89%** (sends 90%) | | 5,905 real Bengaluru complaints not used for tuning, 14 departments (`results_departments.json`) |
+| Earlier, easier test: right department, closest of five | **91%** | 74% | 306 real Bengaluru complaints (`results.json`) |
+| The same earlier test: sent, and right when sent | **92% sent, 95% right** | | Same 306 (`results.json`) |
+| Complaints no department handles, held back for an officer | **35%** (95% in the earlier 5-department test) | | 272 real complaints (`results_departments.json`) |
+| Same complaint across languages: matching pairs found / joined pairs that belong together | **98% / 91%** | 5% / 43% | 20 real complaints, each in 8 AI-translated versions (`results_grouping.json`) |
+| Same problem in very different wordings: same two measures | **54% / 100%** | 2% / 15% | Small: 3 problems, 18 texts (`results_grouping.json`) |
 | Emergency first: emergencies rated emergency ("Needs officer check") | **22 of 35** | | Generated labelled reports, test half (`results_urgency.json`) |
 
 Be careful with these numbers:
 
 - Routing was scored on **real** complaints, nearly all in English. The cross-language grouping scores come from **AI translations** of real complaints, not from complaints people wrote in those languages. No native speaker has checked the translations.
-- Very differently worded reports of one problem are the weak point: only 30% of their pairs are joined. The officer is offered the rest as possible matches.
+- Very differently worded reports of one problem are the weak point: only 54% of their pairs are joined, on a very small test. The officer is offered the rest as possible matches.
 - Urgency rests on 280 generated, labelled reports. Generated test complaints, written from the perspective of how real citizen complaints read. Emergencies are mostly caught, but only 6 of 40 urgent reports were rated urgent.
 - Each limit was chosen on one half of the data and scored on the other, but we changed the grouping rule after seeing earlier scores. The routing keyword step (potholes, garbage, street lights named in the text) and the higher emergency limit (0.69) were added after the first scoring; the numbers above are re-scored with them from saved vectors.
 
@@ -84,7 +85,11 @@ The only AI model is **Param 2 Embedding**. No LLM, no other embedding model, no
 | A report is sent and the department descriptions are not cached yet | `core.file_complaint`, purpose `department` | Compare the report with each department | Each department's two-sentence description | 1 for all |
 | A signed-in citizen presses Send report on `/app/report` | `core.already_reported`, purpose `complaint (already reported?)` | Find an open card in the same ward with the same meaning, before the report is sent (the same grouping rule) | The same texts filing sends, so filing it afterwards reuses the saved vectors and makes no second call | 1 for new text, 0 when repeated |
 | `scripts/rate_urgency.py` is run on an older database | `core.rate_unrated`, purpose `urgency examples` | Rate reports saved before urgency existed, from their saved vectors | The 30 urgency examples, only if not cached | 0 or 1 |
-| An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it, and open cards the app routed itself that fit the new department clearly better (a card an officer routed by hand never moves; each move is written to `case_events`) | Its description, plus the other departments' descriptions when they are not cached yet (they almost always are) | 1 |
+| An officer names a group of waiting cards as a new department | `core.add_department`, purpose `department` | Later complaints are compared with its description | The description, or the first card's text if none is given | 1 |
+| `scripts/build_examples.py` is run | purpose `department examples` | Vectors of real past complaints for each department (`onecard/examples.npz`), already saved in the repo | 1,441 masked real complaints, only those not cached | 1 for every 32 texts |
+| `scripts/evaluate_departments.py` is run | purpose `evaluation` | Score on 14 departments | Real complaints not used as examples, only those not cached | 1 for every 32 texts |
+| `scripts/sort_all.py` is run | purpose `department` | Add the 14 departments and sort stored cards and past complaints from saved vectors | The 14 descriptions, only those not cached | 0 or 1 |
+| An officer adds a department | `core.add_department`, purpose `department` | Move the waiting cards that fit it | Its description | 1 |
 | An officer searches on Ask in any language | `core.search`, purpose `search` | Find the stored reports closest in meaning to the question | The officer's question, with phone numbers, emails and @handles removed; Tamil typed in English letters is first turned into Tamil script by fixed rules. Stored reports are not sent: their saved vectors are reused | 1 per new question; 0 for a repeated one |
 | `scripts/evaluate.py` is run | purpose `evaluation` | Routing score | Test complaints and department descriptions | 1 for every 32 texts |
 | `scripts/evaluate_grouping.py` is run | purpose `evaluation` | Grouping score | Test complaints in eight versions, the different-wordings set and other real complaints | 1 for every 32 texts |
@@ -152,5 +157,7 @@ All limitations, what we did about each and the fix: [docs/limitations.md](docs/
 - [Data](docs/data.md): every dataset, licence, and which rows are real or generated.
 - [Limitations](docs/limitations.md) and the path to production.
 - [Future scope](docs/future.md) and [deployment guide](docs/deploy.md).
+
+The code is under the [MIT licence](LICENSE). The data keeps its own licences ([docs/data.md](docs/data.md)).
 
 The code was written during the build window with an AI coding tool (Claude Code). An earlier prototype by the same author, made before the window, was used as reference for the idea and design.

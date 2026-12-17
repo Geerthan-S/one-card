@@ -256,7 +256,7 @@ def home(request: Request, department: str = "", urgency: str = "", status: str 
     return page(request, "home.html", {"cards": cards[:50], "total": len(cards), "names": names, "chosen": department,
                                        "urgency": urgency, "counts": counts, "alerts": core.alerts(), "speed": core.speed(),
                                        "flags": core.open_flags(), "missing": missing, "stats": core.dashboard_stats(),
-                                       "cap": cap, "status": status, "source": source, "due": due,
+                                       "cap": cap, "saved": core.actions_saved(), "status": status, "source": source, "due": due,
                                        "statuses": core.STATUSES, "sources": core.SOURCE_LABELS,
                                        "areas": areas.most_common(5), "by_department": by_department, "tabs": tabs})
 
@@ -279,10 +279,10 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
     elif group is not None:
         chosen = next((g for g in heat["groups"] if g["id"] == group), None)
     shown = chosen["wards"] if chosen else heat["wards"]
-    everything = not (chosen or department or urgency)  # past complaints have no department or urgency to filter by
-    if everything:
-        shown = india_data.on_map(shown)
-    names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
+    if not (chosen or urgency or department == "waiting"):  # past complaints have no urgency to filter by
+        shown = india_data.on_map(shown, department)
+    with db.connect() as con:
+        names = sorted(d["name"] for d in core.departments(con))
     return page(request, "map.html", {"heat": heat, "past": india_data.past_total(shown), "chosen": chosen, "shown": shown, "rising": rising, "names": names,
                                       "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                       "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
@@ -311,7 +311,7 @@ def report_photo(report_id: Id):
 
 
 @app.get("/console/cards/{card_id}")
-def card(request: Request, card_id: Id):
+def card(request: Request, card_id: Id, done: str = ""):
     found = core.cards("cards.id=?", (card_id,))
     if not found:
         raise HTTPException(404, "No such issue")
@@ -321,7 +321,7 @@ def card(request: Request, card_id: Id):
     history, assigned = core.case_history(card_id)
     return page(request, "card.html", {"card": found[0], "depts": depts, "maybe": maybe, "corrected": core.corrections_on_card(card_id),
                                        "history": history, "assigned": assigned, "case_length": core.CASE_LENGTH,
-                                       "work_statuses": core.WORK_STATUSES})
+                                       "work_statuses": core.WORK_STATUSES, "done": done_action(done)})
 
 
 @app.post("/console/cards/{card_id}/event")
@@ -412,6 +412,12 @@ def join(card_id: Id, other: Annotated[int, Form(le=MAX_ID)]):
 
 @app.post("/console/cards/{card_id}/department")
 def choose_department(request: Request, card_id: Id, department: Annotated[int, Form(le=MAX_ID)]):
+    group = next((g["ids"] for g in core.waiting_groups() if card_id in g["ids"]), None)
+    if group:  # a waiting card: the similar waiting cards follow it
+        try:
+            return RedirectResponse(f"/console/cards/{card_id}?done={core.sort_cards(group, department, request.state.officer) or ''}", 303)
+        except LookupError:
+            raise HTTPException(404, "No such department")
     try:
         core.set_department(card_id, department)
     except db.IntegrityError:
@@ -448,13 +454,69 @@ def flag_handled(flag_id: Id):
 def departments_page(request, status=200, **extra):
     with db.connect() as con:
         depts = core.departments(con)
-    waiting = core.cards("department_id IS NULL AND closed IS NULL")
-    return page(request, "departments.html", {"depts": depts, "waiting": waiting, **extra}, status)
+    groups = core.waiting_groups()
+    return page(request, "departments.html", {"depts": depts, "groups": groups, "waiting": sum(len(g["ids"]) for g in groups), **extra}, status)
+
+
+def done_action(done):
+    """The group action an address points at (?done=12), or None."""
+    done = _whole_number(done)
+    return core.group_action(done) if done is not None else None
 
 
 @app.get("/console/departments")
-def departments(request: Request, moved: int | None = None):
-    return departments_page(request, moved=moved)
+def departments(request: Request, moved: int | None = None, done: str = ""):
+    return departments_page(request, moved=moved, done=done_action(done))
+
+
+@app.get("/console/groups")
+def groups(request: Request, done: str = ""):
+    """The same problem in several cards: one action for all of them. From saved vectors, no model call."""
+    found = [g for g in core.heat_map()["groups"] if len(g["cards"]) > 1]
+    return page(request, "groups.html", {"groups": found, "done": done_action(done), "saved": core.actions_saved(), "case_length": core.CASE_LENGTH})
+
+
+@app.post("/console/groups")
+def act_on_group(request: Request, action: Annotated[str, Form(max_length=12)], cards: Annotated[list[int], Form()],
+                 department: Annotated[str, Form(max_length=12)] = "", name: Annotated[str, Form(max_length=80)] = "",
+                 text: Annotated[str, Form(max_length=600)] = ""):
+    """One action on every card of a group. Only naming a new department uses Param 2 (one call, for its description)."""
+    cards, name, text, officer = [c for c in cards if 0 < c <= MAX_ID][:500], name.strip(), text.strip(), request.state.officer
+    if action == "department":
+        chosen = _whole_number(department)
+        if chosen is None:
+            return departments_page(request, 422, error="Please choose a department.")
+        try:
+            done = core.sort_cards(cards, chosen, officer)
+        except LookupError:
+            raise HTTPException(404, "No such department")
+        return RedirectResponse(f"/console/departments?done={done or ''}", 303)
+    if action == "new":
+        waiting = core.cards("department_id IS NULL AND closed IS NULL AND cards.id=?", (cards[0],)) if cards else []
+        if not name or not waiting:
+            return departments_page(request, 422, error="Please give the group a name." if waiting else "These cards are no longer waiting.")
+        try:
+            core.add_department(name, text or f"Handles complaints about {name.lower()}. For example: {waiting[0]['reports'][0]['text'][:300]}", officer, sweep=False)
+        except db.IntegrityError:
+            return departments_page(request, 422, error="A department with this name already exists. Choose it from the list instead.")
+        except ModelUnavailable as e:
+            return departments_page(request, 503, error=str(e))
+        with db.connect() as con:
+            made = next(d["id"] for d in core.departments(con) if d["name"] == name)
+        return RedirectResponse(f"/console/departments?done={core.sort_cards(cards, made, officer) or ''}", 303)
+    if action not in ("assign", "note", "reply") or not text or len(text) > core.CASE_LENGTH:
+        raise HTTPException(422, "Please write something first")
+    done = core.act_on_cards(cards, officer, action, text)
+    if done is None:
+        raise HTTPException(409, "These cards are fixed or gone. Go back and reload.")
+    return RedirectResponse(f"/console/groups?done={done}", 303)
+
+
+@app.post("/console/groups/{action}/undo")
+def undo(request: Request, action: Id):
+    if core.undo_sort(action, request.state.officer) is None:
+        raise HTTPException(409, "This move was already undone.")
+    return RedirectResponse(f"/console/departments?done={action}", 303)
 
 
 @app.post("/console/departments")
@@ -464,7 +526,7 @@ def new_department(request: Request, name: Annotated[str, Form(max_length=80)], 
         error = "Please give a name and two sentences about what the department handles."
     else:
         try:
-            return RedirectResponse(f"/console/departments?moved={core.add_department(name, text)}", 303)
+            return RedirectResponse(f"/console/departments?moved={core.add_department(name, text, request.state.officer)}", 303)
         except db.IntegrityError:
             error = "A department with this name already exists."
         except ModelUnavailable as e:
@@ -543,7 +605,7 @@ def evaluation(request: Request):
     """How Param 2 was tested and how often it was right. Every number is read from a saved results file or the ledger. No model call."""
     with db.connect() as con:
         calls, texts = con.execute("SELECT COUNT(*), COALESCE(SUM(texts), 0) FROM model_calls WHERE result='ok'").fetchone()
-    return page(request, "evaluation.html", {"routing": _saved("results.json"), "grouping": _saved("results_grouping.json"),
+    return page(request, "evaluation.html", {"routing": _saved("results.json"), "departments": _saved("results_departments.json"), "grouping": _saved("results_grouping.json"),
                                              "generated": _saved("results_generated.json"), "languages": _saved("results_languages.json"),
                                              "urgent": _saved("results_urgency.json"), "calls": calls, "texts": texts,
                                              "rule": core.GROUPING_RULE, "rules": core.RULES, "fit": core.DEPARTMENT_FIT})
@@ -556,6 +618,6 @@ def results(request: Request):
     generated = json.loads(generated_file.read_text()) if generated_file.exists() else None
     languages_file = HERE.parent / "results_languages.json"  # 22-language test; absent until scored on the Mac
     languages = json.loads(languages_file.read_text()) if languages_file.exists() else None
-    return page(request, "results.html", {"routing": routing, "grouping": grouping, "generated": generated, "speed": core.speed(),
+    return page(request, "results.html", {"routing": routing, "departments": _saved("results_departments.json"), "grouping": grouping, "generated": generated, "speed": core.speed(),
                                           "languages": languages, "all_languages": ALL_LANGUAGES,
                                           "rule": core.GROUPING_RULE, "rules": core.RULES})

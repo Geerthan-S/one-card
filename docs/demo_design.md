@@ -4,7 +4,7 @@ The demo is for people who have never seen One Card, including non-technical jud
 
 ## The screen, in three parts
 
-1. **Five numbered steps in one row**, grouped under three stages: **Receive** (01 Post received, 02 Safety check), **Check** (03 Proof check) and **Act** (04 Understood, 05 Sent & replied). Each step lights up in turn after Send and ends with ✓ (done), ✕ (stopped here), ? (needs more) or grey (not needed). The line under each step changes to say what happened, for example "Jayanagar + 2 proof details".
+1. **Five numbered steps in one row**, grouped under three stages: **Receive** (01 Post received, 02 Safety check), **Check** (03 Proof check) and **Act** (04 Understood, 05 Sent & answered). Each step lights up in turn after Send and ends with ✓ (done), ✕ (stopped here), ? (needs more) or grey (not needed). The line under each step changes to say what happened, for example "Jayanagar + 2 proof details".
 2. **Three outcomes**: Blocked, Needs proof, Accepted. The one this post took is highlighted and the other two fade.
 3. **One result in plain words**, for example "✓ Accepted: sent to the Garbage department", with the tracking number and two buttons (Track it, Open in admin console).
 

@@ -144,7 +144,7 @@
   <div class="brand-row"><strong>One <span>Card</span></strong>
     <button type="button" class="menu-btn" aria-expanded="false" aria-controls="nav-links">{{ ic.icon('menu') }}Menu</button></div>
   <div class="links" id="nav-links">
-  {% if request.state.officer %}<span class="group">Operations</span>{{ link('/console', 'Command centre', 'dashboard') }}{{ link('/console/map', 'Map', 'map') }}{{ link('/console/departments', 'Departments', 'building') }}{{ link('/console/search', 'Ask in any language', 'languages') }}{{ link('/console/intake', 'New grievance', 'clipboard') }}
+  {% if request.state.officer %}<span class="group">Operations</span>{{ link('/console', 'Command centre', 'dashboard') }}{{ link('/console/map', 'Map', 'map') }}{{ link('/console/departments', 'Departments', 'building') }}{{ link('/console/groups', 'Same problem, several areas', 'layers') }}{{ link('/console/search', 'Ask in any language', 'languages') }}{{ link('/console/intake', 'New grievance', 'clipboard') }}
   {% else %}<span class="group">Citizens</span>{{ link('/', 'Home', 'home') }}{{ link('/app/report', 'Citizen app', 'phone') }}{% endif %}
   <span class="group">Channels</span>
   <a href="/demo/"{% if here in ('/demo', '/demo/') %} aria-current="page"{% endif %}>{{ brand.both(15) }}<span>Integration in X &amp; Threads (simulated)</span></a>

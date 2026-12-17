@@ -14,7 +14,8 @@ import numpy as np
 from onecard import urgency
 from onecard import db
 from onecard.db import IntegrityError, ago, connect, now
-from onecard.embed import calls_today, embed, is_cached, unit
+from onecard.embed import cache_key, calls_today, embed, is_cached, unit
+from onecard.hindi import WORDS as HINDI_WORDS, looks_hindi, to_hindi
 from onecard.tamil import looks_tamil, to_script
 
 # Two grouping rules, chosen with the GROUPING_RULE setting (default "old"):
@@ -48,6 +49,8 @@ EMERGENCY_HEAT = 3
 
 # Bengaluru wards and the middle of the complaints seen in each.
 AREAS = WARDS = json.loads((Path(__file__).parent / "areas.json").read_text())
+PLACE_WORDS = frozenset(w for name in WARDS for w in name.lower().split()
+                        if len(w) > 3 and w not in HINDI_WORDS)  # kept as typed inside typed Hindi
 with open(Path(__file__).parent / "cities.csv", encoding="utf-8") as _file:
     CITIES = list(csv.DictReader(_file))  # for scripts/load_india.py: places a text by the city it names
 
@@ -81,8 +84,10 @@ def script_label(name):
 
 
 def model_text(text):
-    """What Param 2 reads. Tamil typed in English letters matches far better in Tamil script."""
-    return to_script(text) if looks_tamil(text) else text
+    """What Param 2 reads. Tamil and Hindi typed in English letters match far better in their own script."""
+    if looks_tamil(text):
+        return to_script(text)
+    return to_hindi(text, PLACE_WORDS) if looks_hindi(text) else text
 
 
 def departments(con):
@@ -106,10 +111,61 @@ def word_department(texts, vector, depts, dept_vectors):
     return depts[named[0]] if len(named) == 1 and dept_vectors[named[0]] @ vector >= WORD_FIT else None
 
 
-def best_department(vector, depts, dept_vectors, texts=()):
+# Real past complaints of each department (scripts/build_examples.py): a new one goes where the most similar examples went.
+with np.load(Path(__file__).parent / "examples.npz") as _file:
+    _vectors = unit(_file["vectors"].astype(np.float32))
+    EXAMPLES = {str(n): _vectors[_file["names"] == n] for n in dict.fromkeys(_file["names"])}
+# All chosen on the tuning part of the past complaints, never on the scoring part (scripts/evaluate_departments.py).
+NEAREST_EXAMPLES = 10  # how many examples of a department a complaint is compared with
+TEXT_WEIGHT = 0.3      # the department's two sentences; the examples weigh the rest
+EXAMPLE_FIT = 0.62     # the best department must be at least this close
+EXAMPLE_LEAD = 0.01    # and this far ahead of the second
+FOLLOW = 0.80          # a complaint this close to one an admin sorted goes to the same department
+LEARNED = 300          # newest complaints sorted by an admin that count as examples too
+
+
+def learned_examples(con):
+    """{department id: vectors of complaints an admin sorted there}, so later ones follow the admin's choice."""
+    rows = con.execute("""SELECT cards.department_id, complaints.vector FROM complaints JOIN cards ON cards.id=card_id
+        WHERE cards.sorted_by='admin' AND cards.department_id IS NOT NULL ORDER BY complaints.id DESC LIMIT ?""", (LEARNED,)).fetchall()
+    found = {}
+    for r in rows:
+        found.setdefault(r["department_id"], []).append(np.frombuffer(r["vector"], np.float32))
+    return {d: np.stack(vs) for d, vs in found.items()}
+
+
+def department_scores(vector, depts, dept_vectors, learned=None):
+    """(scores, has examples) for each department. Without examples the score is the similarity to its two sentences."""
+    scores, shown = dept_vectors @ vector, np.zeros(len(depts), bool)
+    for i, d in enumerate(depts):
+        parts = [e for e in (EXAMPLES.get(d["name"]), (learned or {}).get(d["id"])) if e is not None and e.shape[1] == len(vector)]
+        if parts:
+            near = np.sort(np.concatenate([e @ vector for e in parts]))[-NEAREST_EXAMPLES:]
+            scores[i] = TEXT_WEIGHT * scores[i] + (1 - TEXT_WEIGHT) * float(near.mean())
+            shown[i] = True
+    return scores, shown
+
+
+def best_department(vector, depts, dept_vectors, texts=(), learned=None):
+    """The department's id, or None when the complaint should wait for an admin."""
     if not depts:
         return None
-    scores = dept_vectors @ vector
+    wire = next((d["id"] for d in depts if d["name"] == "Electricity"), None)
+    if wire and any(urgency.WIRE_DOWN.search(t) for t in texts):  # safety first: never left to a close call with Streetlights
+        return wire
+    sorted_by_hand = {d: float((vs @ vector).max()) for d, vs in (learned or {}).items() if vs.shape[1] == len(vector)}
+    nearest = max(sorted_by_hand, key=sorted_by_hand.get, default=None)
+    if nearest and sorted_by_hand[nearest] >= FOLLOW:
+        return nearest
+    scores, shown = department_scores(vector, depts, dept_vectors, learned)
+    if shown.any():
+        plain = dept_vectors @ vector
+        new = [i for i in np.flatnonzero(~shown) if plain[i] >= DEPARTMENT_FIT and plain[i] >= plain.max()]
+        if new:  # a department without examples yet: its two sentences fit best of all
+            return depts[new[0]]["id"]
+        order = [i for i in np.argsort(-scores) if shown[i]]
+        lead = scores[order[0]] - scores[order[1]] if len(order) > 1 else 1
+        return depts[order[0]]["id"] if scores[order[0]] >= EXAMPLE_FIT and lead >= EXAMPLE_LEAD else None
     i = int(scores.argmax())
     if scores[i] >= DEPARTMENT_FIT:
         return depts[i]["id"]
@@ -136,6 +192,32 @@ def closest(groups, vector):
     scores = {k: float(np.mean(vectors, axis=0) @ vector) for k, vectors in groups.items()}
     best = max(scores, key=scores.get, default=None)
     return best, scores.get(best, 0.0)
+
+
+# A second look for the same problem in very different words (old rule only): what makes the two texts special is alike,
+# one card is clearly the closest, and both look like the same department's work. Chosen on the tuning halves.
+SECOND_LOOK = 0.50
+SECOND_LEAD = 0.10
+
+
+def kind_of(vector):
+    """The department whose past complaints are most similar, as a name. No department list needed."""
+    scores = {n: float(np.sort(e @ vector)[-NEAREST_EXAMPLES:].mean()) for n, e in EXAMPLES.items() if e.shape[1] == len(vector)}
+    return max(scores, key=scores.get, default=None)
+
+
+def find_card(groups, vector):
+    """(card, score, joins): the closest card among {card: raw vectors}, and whether the text joins it."""
+    card, score = closest({c: specific(vs) for c, vs in groups.items()}, specific(vector))
+    if card is None or score >= SAME_INCIDENT:
+        return card, score, card is not None
+    if GROUPING_RULE == "old" and np.shape(vector) == np.shape(COMMON):
+        special = unit(vector - COMMON)
+        alike = sorted(((float(unit(np.asarray(vs) - COMMON).mean(axis=0) @ special), c) for c, vs in groups.items()), reverse=True)
+        best, other = alike[0], alike[1][0] if len(alike) > 1 else 0.0
+        if best[0] >= SECOND_LOOK and best[0] - other >= SECOND_LEAD and kind_of(unit(np.mean(groups[best[1]], axis=0))) == kind_of(vector):
+            return best[1], float(np.mean(groups[best[1]], axis=0) @ vector), True
+    return card, score, False
 
 
 def card_vectors(con, where="1=1", args=()):
@@ -172,16 +254,17 @@ def urgency_examples():
     return embed(urgency.EXAMPLE_TEXTS, "urgency examples")
 
 
-def decision_record(vector, depts, dept_vectors, card_score, joined, texts=()):
+def decision_record(vector, depts, dept_vectors, card_score, joined, texts=(), learned=None):
     """What the app saw when it filed a report, saved as JSON so the officer can see why it went where it went.
 
     Every number is a dot product of vectors already in hand: recording it makes no model call.
     card_score is the closest open card in the same area (None when there was none).
     """
-    scores = sorted(((d["name"], round(float(s), 3)) for d, s in zip(depts, dept_vectors @ vector)),
-                    key=lambda x: -x[1]) if depts else []
-    named = word_department(texts, vector, depts, dept_vectors) if depts else None
-    return json.dumps({"word_department": named and named["name"], "departments": scores, "department_limit": DEPARTMENT_FIT,
+    found, shown = department_scores(vector, depts, dept_vectors, learned) if depts else ([], np.zeros(0, bool))
+    scores = sorted(((d["name"], round(float(s), 3)) for d, s in zip(depts, found)), key=lambda x: -x[1])
+    named = word_department(texts, vector, depts, dept_vectors) if depts and not shown.any() else None
+    return json.dumps({"word_department": named and named["name"], "by_examples": bool(shown.any()),
+                       "sent_to": next((d["name"] for d in depts if d["id"] == best_department(vector, depts, dept_vectors, texts, learned)), None), "departments": scores, "department_limit": DEPARTMENT_FIT,
                        "card_score": None if card_score is None else round(float(card_score), 3),
                        "card_limit": SAME_INCIDENT, "joined": bool(joined)})
 
@@ -221,13 +304,13 @@ def file_complaint(text, area, citizen=None, location=None, photo=None, source=N
     examples, vector = vectors[:-1], vectors[-1]
     level, why = urgency.judge([text, read], vector, examples)
     with connect(write=True) as con:
-        others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
-        card, score = closest(others, specific(vector))
-        joined = card is not None and score >= SAME_INCIDENT
-        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined, [text, read])
+        others = {c: np.stack(vs) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
+        card, score, joined = find_card(others, vector)
+        learned = learned_examples(con)
+        decision = decision_record(vector, depts, dept_vectors, None if card is None else score, joined, [text, read], learned)
         if not joined:
             card = con.execute("INSERT INTO cards(area, department_id) VALUES(?,?) RETURNING id",
-                               (area, best_department(vector, depts, dept_vectors, [text, read]))).fetchone()[0]
+                               (area, best_department(vector, depts, dept_vectors, [text, read], learned))).fetchone()[0]
         # created is written here: databases made by the first version have no default for it.
         lat, lng, accuracy, captured = location or (None, None, None, None)
         report = con.execute("INSERT INTO complaints(card_id, text, script, vector, created, urgency, urgency_why, fresh, decision, "
@@ -290,9 +373,9 @@ def already_reported(text, area, citizen=None):
     read = model_text(mask(text))
     vector = embed([*urgency.EXAMPLE_TEXTS, read], "complaint (already reported?)")[-1]
     with connect() as con:
-        others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
-        card, score = closest(others, specific(vector))
-        if card is None or score < SAME_INCIDENT:
+        others = {c: np.stack(vs) for c, vs in card_vectors(con, "area=? AND closed IS NULL", (area,)).items()}
+        card, _, joins = find_card(others, vector)
+        if not joins:
             return None
         row = con.execute("""SELECT cards.id, cards.area, cards.status, departments.name AS department,
               (SELECT COUNT(*) FROM complaints WHERE card_id=cards.id) AS reports,
@@ -461,10 +544,10 @@ def _move(con, row, vector, area):
     The officer's existing join rule (SAME_INCIDENT on the saved vector), so no model call. A report alone on its card
     with no match takes its card along. A card left empty is removed. The department stays as it was.
     """
-    others = {c: specific(np.stack(vs)) for c, vs in card_vectors(con, "area=? AND closed IS NULL AND cards.id != ?", (area, row["card"])).items()}
-    target, score = closest(others, specific(vector))
+    others = {c: np.stack(vs) for c, vs in card_vectors(con, "area=? AND closed IS NULL AND cards.id != ?", (area, row["card"])).items()}
+    target, _, joins = find_card(others, vector)
     alone = row["others"] == 0
-    if target is None or score < SAME_INCIDENT:
+    if not joins:
         if alone:
             con.execute("UPDATE cards SET area=? WHERE id=?", (area, row["card"]))
             return row["card"]
@@ -541,47 +624,117 @@ def handle_flag(flag_id):
     return row["card_id"] if row else None
 
 
-ROUTER = "One Card (new department added)"  # who case_events names when a new department takes a card
-MOVE_MARGIN = 0.02  # a card the app routed itself moves only if the new department fits it at least this much better
+def add_department(name, text, officer="admin", sweep=True):
+    """Adds a department and moves only the waiting cards that fit it best of all departments. Returns how many moved.
 
-
-def add_department(name, text):
-    """Adds a department and moves the open cards it fits better. Returns how many moved.
-
-    Waiting cards move when the new department fits them (DEPARTMENT_FIT). Cards the app sent somewhere itself also
-    move when the new department fits them and fits better than their current one: a "no water" report that went
-    to Drains because there was no water department yet moves when one is added. A card an officer sent somewhere
-    by hand never moves. Every move is written to case_events, so the card's history says why.
-    Costs one model call for the new description; the other descriptions are cached, because every report uses them.
+    sweep=False adds it without moving any card.
     """
     with connect() as con:  # before the model call, so a repeated name costs none
         if con.execute("SELECT 1 FROM departments WHERE name=?", (name,)).fetchone():
             raise IntegrityError[0](f"department {name!r} already exists")
-        depts = departments(con)
-    vectors = embed([text, *(d["text"] for d in depts)], "department")
-    vector, fits = vectors[0], {d["id"]: v for d, v in zip(depts, vectors[1:])}
+    vector = embed([text], "department")[0]
     with connect(write=True) as con:
         dept = con.execute("INSERT INTO departments(name, text) VALUES(?,?) RETURNING id", (name, text)).fetchone()[0]
-        current = {r["id"]: r["department_id"] for r in con.execute("SELECT id, department_id FROM cards WHERE closed IS NULL")}
-        by_officer = {r[0] for r in con.execute("SELECT DISTINCT card_id FROM case_events WHERE kind='department' AND officer<>?", (ROUTER,))}
-        moved = []
-        for card, vs in card_vectors(con, "closed IS NULL").items():
-            meaning = unit(np.mean(vs, axis=0))
-            score, now_at = float(meaning @ vector), current.get(card)
-            if score < DEPARTMENT_FIT:
-                continue
-            if now_at is None:
-                moved.append((card, None))
-            elif card not in by_officer and now_at in fits and score >= float(meaning @ fits[now_at]) + MOVE_MARGIN:
-                moved.append((card, now_at))
-        con.executemany("UPDATE cards SET department_id=? WHERE id=?", [(dept, c) for c, _ in moved])
-        names = {d["id"]: d["name"] for d in depts}
-        at = now()
-        con.executemany("INSERT INTO case_events(card_id, complaint_id, created, officer, kind, text) VALUES(?,?,?,?,?,?)",
-                        [(c, None, at, ROUTER, "department",
-                          f"changed to {name}" + (f" (from {names[was]}: it fits {name} better)" if was else " (it was waiting for a department)"))
-                         for c, was in moved])
+        others = [np.frombuffer(r["vector"], np.float32) for d in departments(con) if d["id"] != dept
+                  for r in con.execute("SELECT vector FROM vector_cache WHERE key=?", (cache_key(d["text"]),)).fetchall()]
+        fits = {c: unit(np.mean(vs, axis=0)) for c, vs in card_vectors(con, "department_id IS NULL AND closed IS NULL").items()}
+        moved = [c for c, v in fits.items() if v @ vector >= max([DEPARTMENT_FIT, *(float(o @ v) for o in others)])]
+        if not sweep:
+            return 0
+        _sort(con, moved, dept, name, officer, taught=False)
     return len(moved)
+
+
+def _sort(con, cards, department, name, officer, taught=True):
+    """Puts waiting open cards in a department, with a history entry each and one row that can be undone. Returns that row's id.
+
+    taught: an admin chose these cards, so later complaints like them follow.
+    """
+    marks = ",".join("?" * len(cards)) or "NULL"
+    moved = [r[0] for r in con.execute(f"SELECT id FROM cards WHERE department_id IS NULL AND closed IS NULL AND id IN ({marks})", tuple(cards)).fetchall()]
+    if not moved:
+        return None
+    con.executemany("UPDATE cards SET department_id=?, sorted_by=? WHERE id=?", [(department, "admin" if taught else None, c) for c in moved])
+    _record(con, moved, officer, "department", f"sent to {name}" + (f" with {len(moved) - 1} similar" if len(moved) > 1 else ""))
+    return con.execute("INSERT INTO group_actions(created, officer, kind, department_id, cards) VALUES(?,?,?,?,?) RETURNING id",
+                       (now(), officer, "department", department, json.dumps(moved))).fetchone()[0]
+
+
+def _record(con, cards, officer, kind, text):
+    at = now()
+    con.executemany("INSERT INTO case_events(card_id, created, officer, kind, text) VALUES(?,?,?,?,?)", [(c, at, officer, kind, text) for c in cards])
+
+
+SYSTEM = "One Card (automatic)"  # the officer name on moves no person made
+WAITING_ALIKE = 0.30  # how alike two waiting cards must be to sit in one group, by what makes them special. Chosen by eye on 15 cards
+
+
+def waiting_groups():
+    """Waiting cards, similar ones together, biggest group first. From saved vectors: no model call."""
+    found = {c["id"]: c for c in cards("department_id IS NULL AND closed IS NULL")}
+    with connect() as con:
+        vectors = {k: unit(np.stack(v) - COMMON) for k, v in card_vectors(con, "department_id IS NULL AND closed IS NULL").items() if k in found}
+        raw = {k: unit(np.mean(v, axis=0)) for k, v in card_vectors(con, "department_id IS NULL AND closed IS NULL").items()}
+    groups = [{"ids": ids, "cards": [found[i] for i in ids], "like": kind_of(unit(np.mean([raw[i] for i in ids], axis=0)))}
+              for ids in group_alike(vectors, WAITING_ALIKE)]
+    return sorted(groups, key=lambda g: (-len(g["ids"]), g["ids"][0]))
+
+
+def sort_cards(cards, department, officer):
+    """An admin sends waiting cards to a department. Returns the action's id, or None if none of them was waiting."""
+    with connect(write=True) as con:
+        row = con.execute("SELECT name FROM departments WHERE id=?", (department,)).fetchone()
+        if not row:
+            raise LookupError("No such department")
+        return _sort(con, cards, department, row["name"], officer)
+
+
+def act_on_cards(cards, officer, kind, text):
+    """Assign, note or reply on several open cards at once. Returns the action's id, or None if none is open."""
+    with connect(write=True) as con:
+        marks = ",".join("?" * len(cards)) or "NULL"
+        open_cards = [r[0] for r in con.execute(f"SELECT id FROM cards WHERE closed IS NULL AND id IN ({marks})", tuple(cards)).fetchall()]
+        if not open_cards:
+            return None
+        if kind == "reply":
+            at, marks = now(), ",".join("?" * len(open_cards))
+            con.executemany("INSERT INTO case_events(card_id, complaint_id, created, officer, kind, text) VALUES(?,?,?,?,?,?)",
+                            [(r["card_id"], r["id"], at, officer, kind, text) for r in
+                             con.execute(f"SELECT id, card_id FROM complaints WHERE card_id IN ({marks})", tuple(open_cards)).fetchall()])
+        else:
+            _record(con, open_cards, officer, kind, text)
+        if kind == "assign":
+            con.executemany("UPDATE cards SET assigned_to=?, status=CASE WHEN status IN ('New', 'Reopened') THEN 'Assigned' ELSE status END WHERE id=?",
+                            [(text, c) for c in open_cards])
+        return con.execute("INSERT INTO group_actions(created, officer, kind, cards) VALUES(?,?,?,?) RETURNING id",
+                           (now(), officer, kind, json.dumps(open_cards))).fetchone()[0]
+
+
+def group_action(action):
+    """One recorded group action, for the message shown after it."""
+    with connect() as con:
+        r = con.execute("""SELECT group_actions.id, kind, cards, undone, departments.name AS department FROM group_actions
+            LEFT JOIN departments ON departments.id=department_id WHERE group_actions.id=?""", (action,)).fetchone()
+    return dict(zip(r.keys(), r), cards=json.loads(r["cards"])) if r else None
+
+
+def undo_sort(action, officer):
+    """Takes the cards of one department move back out, unless they were moved again since. Returns how many, None if not possible."""
+    with connect(write=True) as con:
+        r = con.execute("SELECT department_id, cards FROM group_actions WHERE id=? AND kind='department' AND undone IS NULL", (action,)).fetchone()
+        if not r:
+            return None
+        back = [c for c in json.loads(r["cards"]) if con.execute(
+            "UPDATE cards SET department_id=NULL, sorted_by=NULL WHERE id=? AND department_id=? AND closed IS NULL RETURNING id", (c, r["department_id"])).fetchone()]
+        _record(con, back, officer, "department", "move undone, waiting again")
+        con.execute("UPDATE group_actions SET undone=? WHERE id=?", (now(), action))
+    return len(back)
+
+
+def actions_saved():
+    """Steps admins did not have to repeat: a group action on 5 cards saves 4. Moves the app made by itself do not count."""
+    with connect() as con:
+        return sum(len(json.loads(r[0])) - 1 for r in con.execute("SELECT cards FROM group_actions WHERE undone IS NULL AND officer<>?", (SYSTEM,)).fetchall())
 
 
 def cards(where="1=1", args=()):
@@ -731,7 +884,7 @@ def join_cards(card, other):
 
 def set_department(card, department):
     with connect(write=True) as con:
-        con.execute("UPDATE cards SET department_id=? WHERE id=?", (department, card))
+        con.execute("UPDATE cards SET department_id=?, sorted_by='admin' WHERE id=?", (department, card))
 
 
 def set_fixed(card, fixed):
@@ -767,6 +920,34 @@ def alerts():
             found.append({"reports": len(new), "usual": round(usual, 1), "scripts": scripts.most_common(), "text": new[0]["text"],
                           "areas": Counter(r["area"] for r in new).most_common(), "cards": sorted({r["card_id"] for r in new})})
     return sorted(found, key=lambda a: -a["reports"])
+
+
+def group_alike(vectors, limit):
+    """Lists of card ids, alike cards together. vectors: {card id: unit vectors of its reports}."""
+    # Same rule as closest(): a card joins the group whose reports are, on average, most like it. Running sums keep
+    # it to one matrix product per card, so the page stays quick with thousands of open cards.
+    members, keys = {}, []
+    order = sorted(vectors, key=lambda k: (-len(vectors[k]), k))  # biggest cards start groups
+    dims = len(vectors[order[0]][0]) if order else 0
+    sums, counts = np.zeros((min(len(order), 256), dims), np.float32), np.zeros(min(len(order), 256))
+    for card_id in order:
+        mine = vectors[card_id]
+        centre = np.mean(mine, axis=0)
+        n = len(keys)
+        best = -1
+        if n:
+            scores = (sums[:n] @ centre) / counts[:n]
+            best = int(scores.argmax()) if scores.max() >= limit else -1
+        if best < 0:
+            best = n
+            if n == len(counts):  # room for more groups, doubled as needed
+                sums, counts = np.vstack([sums, np.zeros_like(sums)]), np.concatenate([counts, np.zeros_like(counts)])
+            keys.append(card_id)
+            members[card_id] = []
+        members[keys[best]].append(card_id)
+        sums[best] += np.sum(mine, axis=0)
+        counts[best] += len(mine)
+    return list(members.values())
 
 
 def heat_map(department="", urgency_level=""):
@@ -805,31 +986,9 @@ def heat_map(department="", urgency_level=""):
             w["heat"] = w["reports"] + (EMERGENCY_HEAT - 1) * w["emergencies"]
         return sorted(wards.values(), key=lambda w: (-w["reports"], w["name"]))
 
-    # Same rule as closest(): a card joins the group whose reports are, on average, most like it. Running sums keep
-    # it to one matrix product per card, so the page stays quick with thousands of open cards.
-    members, keys = {}, []
-    order = sorted(vectors, key=lambda k: (-len(vectors[k]), k))  # biggest cards start groups
-    dims = len(vectors[order[0]][0]) if order else 0
-    sums, counts = np.zeros((min(len(order), 256), dims), np.float32), np.zeros(min(len(order), 256))
-    for card_id in order:
-        mine = vectors[card_id]
-        centre = np.mean(mine, axis=0)
-        n = len(keys)
-        best = -1
-        if n:
-            scores = (sums[:n] @ centre) / counts[:n]
-            best = int(scores.argmax()) if scores.max() >= SAME_INCIDENT else -1
-        if best < 0:
-            best = n
-            if n == len(counts):  # room for more groups, doubled as needed
-                sums, counts = np.vstack([sums, np.zeros_like(sums)]), np.concatenate([counts, np.zeros_like(counts)])
-            keys.append(card_id)
-            members[card_id] = []
-        members[keys[best]].append(by_id[card_id])
-        sums[best] += np.sum(mine, axis=0)
-        counts[best] += len(mine)
     groups = []
-    for key, group_cards in members.items():
+    for ids in group_alike(vectors, SAME_INCIDENT):
+        key, group_cards = ids[0], [by_id[i] for i in ids]
         first = by_id[key]
         names = Counter(c["department"] or MISSING for c in group_cards)
         groups.append({"id": key, "label": first["reports"][0]["text"][:90], "department": names.most_common(1)[0][0],

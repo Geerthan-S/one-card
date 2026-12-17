@@ -1,21 +1,41 @@
-{% extends "base.html" %}{% block title %}{{ card.area }}: {{ card.reports|length }} {{ 'report' if card.reports|length == 1 else 'reports' }}{% endblock %}
-{% block main %}{% if corrected %}<p class="note">Citizens changed or flagged {{ corrected|length }} {{ 'report' if corrected|length == 1 else 'reports' }} in this issue. Only an admin changes the department or the grouping. See below.</p>{% endif %}<p>Urgency: {% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %} <small>(the most pressing of its reports)</small></p>
-<p>Status: <strong>{{ card.status }}</strong>{% if card.overdue %} <span class="chip hot">Overdue</span>{% endif %}{% if card.escalated_at %} <span class="chip hot">Escalated {{ (card.escalated_at|ist)[:10] }}</span>{% endif %}{% if card.due_at %} · due {{ (card.due_at|ist)[:10] }}{% endif %}{% if card.supporters %} · {{ card.supporters }} more {{ 'citizen' if card.supporters == 1 else 'citizens' }} added their voice{% endif %}</p>
-<p>Department: <strong>{{ card.department or missing_label }}</strong>{% if card.closed %} · Fixed on {{ (card.closed|ist)[:10] }}{% else %} · <a href="/console/map?card={{ card.id }}">See this issue on the map</a>{% endif %}</p>
-<form method="post" action="/console/cards/{{ card.id }}/fixed"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="fixed" value="{{ 'false' if card.closed else 'true' }}"><button>{{ 'Open again' if card.closed else 'Mark as fixed' }}</button></form>
-{% if depts and not card.closed %}<form method="post" action="/console/cards/{{ card.id }}/department"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="department">Change department</label>
-<select id="department" name="department" required><option value="">Choose</option>{% for d in depts %}<option value="{{ d.id }}"{% if d.name == card.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select><button>Save</button></form>{% endif %}
+{% extends "base.html" %}{% block title %}{{ card.area }}: {{ card.reports|length }} {{ 'report' if card.reports|length == 1 else 'reports' }}{% endblock %}{% block wide %} wide{% endblock %}
+{% block main %}{% include "_done.html" %}{% if corrected %}<p class="note">Citizens changed or flagged {{ corrected|length }} {{ 'report' if corrected|length == 1 else 'reports' }} in this issue. Only an admin changes the department or the grouping. See below.</p>{% endif %}{% import "_icons.html" as ic %}
+<dl class="facts">
+  <div><dt>Urgency</dt><dd>{% with level=card.urgency %}{% include "_urgency.html" %}{% endwith %} <small>(the most pressing of its reports)</small></dd></div>
+  <div><dt>Status</dt><dd><strong>{{ card.status }}</strong>{% if card.overdue %} <span class="chip hot">Overdue</span>{% endif %}{% if card.escalated_at %} <span class="chip hot">Escalated {{ (card.escalated_at|ist)[:10] }}</span>{% endif %}{% if card.due_at %} · due {{ (card.due_at|ist)[:10] }}{% endif %}</dd></div>
+  <div><dt>Department</dt><dd><strong>{{ card.department or missing_label }}</strong>{% if card.closed %} · Fixed on {{ (card.closed|ist)[:10] }}{% else %} · <a href="/console/map?card={{ card.id }}">See this issue on the map</a>{% endif %}</dd></div>
+  <div><dt>Assigned to</dt><dd><strong dir="auto">{{ assigned or 'no one yet' }}</strong>{% if card.supporters %} · {{ card.supporters }} more {{ 'citizen' if card.supporters == 1 else 'citizens' }} added their voice{% endif %}</dd></div>
+</dl>
 <h2 id="history">Case work</h2>
-<p>Assigned to: <strong dir="auto">{{ assigned or 'no one yet' }}</strong></p>
-{% if not card.closed %}<form method="post" action="/console/cards/{{ card.id }}/status"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="status">Status</label>
-<select id="status" name="status" required>{% for s in work_statuses %}<option{% if s == card.status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select><button>Save status</button></form>{% endif %}
-<form method="post" action="/console/cards/{{ card.id }}/due"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="due">Due date (India time; leave empty to clear)</label>
-<input id="due" name="due" type="date" value="{{ (card.due_at|ist)[:10] if card.due_at else '' }}"><button>Save due date</button></form>
-{% if not card.closed and not card.escalated_at %}<form method="post" action="/console/cards/{{ card.id }}/escalate"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="escalate">Escalate: why? (shown on the queue; nobody is sent a message)</label>
-<input id="escalate" name="text" maxlength="{{ case_length }}" required dir="auto"><button>Escalate</button></form>{% endif %}
+<div class="acts">
+<form class="act fix" method="post" action="/console/cards/{{ card.id }}/fixed"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="fixed" value="{{ 'false' if card.closed else 'true' }}"><span class="act-label">{{ 'Fixed already' if card.closed else 'Done with this issue?' }}</span><button>{{ ic.icon('check', 16) }}{{ 'Open again' if card.closed else 'Mark as fixed' }}</button></form>
+{% if depts and not card.closed %}<form class="act" method="post" action="/console/cards/{{ card.id }}/department"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="department">Change department</label>
+<div class="ctl"><select id="department" name="department" required><option value="">Choose</option>{% for d in depts %}<option value="{{ d.id }}"{% if d.name == card.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select><button>Save</button></div></form>{% endif %}
+{% if not card.closed %}<form class="act" method="post" action="/console/cards/{{ card.id }}/status"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="status">Status</label>
+<div class="ctl"><select id="status" name="status" required>{% for s in work_statuses %}<option{% if s == card.status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select><button>Save status</button></div></form>{% endif %}
+<form class="act" method="post" action="/console/cards/{{ card.id }}/due"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="due">Due date (India time; leave empty to clear)</label>
+<div class="ctl"><input id="due" name="due" type="date" value="{{ (card.due_at|ist)[:10] if card.due_at else '' }}"><button>Save due date</button></div></form>
 {% for kind, label, button in [('assign', 'Assign to an admin or team', 'Assign'), ('note', 'Internal note (citizens never see it)', 'Add note'), ('reply', 'Reply to citizens (shown on their tracking page)', 'Send reply')] %}
-<form method="post" action="/console/cards/{{ card.id }}/event"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="kind" value="{{ kind }}"><label for="case-{{ kind }}">{{ label }}</label>
-<input id="case-{{ kind }}" name="text" maxlength="{{ case_length }}" required dir="auto"><button>{{ button }}</button></form>{% endfor %}
+<form class="act" method="post" action="/console/cards/{{ card.id }}/event"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><input type="hidden" name="kind" value="{{ kind }}"><label for="case-{{ kind }}">{{ label }}</label>
+<div class="ctl"><input id="case-{{ kind }}" name="text" maxlength="{{ case_length }}" required dir="auto"><button>{{ button }}</button></div></form>{% endfor %}
+{% if not card.closed and not card.escalated_at %}<form class="act esc" method="post" action="/console/cards/{{ card.id }}/escalate"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><label for="escalate">Escalate: why? (shown on the queue; nobody is sent a message)</label>
+<div class="ctl"><input id="escalate" name="text" maxlength="{{ case_length }}" required dir="auto"><button>Escalate</button></div></form>{% endif %}
+</div>
+<style>
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: 0 0 1.2rem }
+  .facts div { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .55rem .75rem; min-width: 0 }
+  .facts dt { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b }
+  .facts dd { margin: .15rem 0 0; font-size: .9rem; overflow-wrap: anywhere } .facts .chip { margin: 0 }
+  .acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: .4rem 0 1.2rem }
+  .act { display: flex; flex-direction: column; justify-content: space-between; gap: .35rem; padding: .65rem .75rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; min-width: 0 }
+  .act label, .act .act-label { margin: 0; font-size: .8rem; font-weight: 600; color: var(--ink); line-height: 1.3 }
+  .act .ctl { display: flex; gap: .4rem } .act .ctl > input, .act .ctl > select { flex: 1; min-width: 0; padding: .4rem .55rem; border-radius: 8px; font-size: .88rem }
+  .act button { margin: 0; padding: .4rem .7rem; border-radius: 8px; font-size: .85rem; white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; justify-content: center }
+  .act.fix { background: #ecfdf3; border-color: #bbe5c8 } .act.fix button { background: #15803d; border-color: #15803d }
+  .act.esc { border-color: #f4c7c3 } .act.esc button { background: #fff; color: var(--bad); border-color: var(--bad) }
+  @media (max-width: 75rem) { .acts { grid-template-columns: repeat(2, minmax(0, 1fr)) } .facts { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  @media (max-width: 40rem) { .acts, .facts { grid-template-columns: 1fr } }
+</style>
 {% if history %}<h3>History</h3><div class="scroll"><table><tr><th>When</th><th>Who</th><th>What</th><th></th></tr>
 {% for e in history|reverse %}<tr><td>{{ e.created|ist }}</td><td>{{ e.officer }}</td><td>{{ e.label }}</td><td dir="auto">{{ e.text }}</td></tr>{% endfor %}</table></div>{% endif %}
 {% if maybe %}<h2>Possibly the same problem</h2>{% for id, text in maybe %}<blockquote dir="auto">{{ text }}<br><a href="/console/cards/{{ id }}">Open this issue</a>
