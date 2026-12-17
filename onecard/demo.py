@@ -21,7 +21,7 @@ page = None  # app.py sets this to its TemplateResponse
 
 SOURCE = "x_demo"
 HANDLE_RE = re.compile(r"[A-Za-z0-9_]{1,15}")
-FEED_SIZE = 20
+FEED_SIZE = 12
 REPEAT_MINUTES = 10
 RATE_LIMIT = 20  # posts per device in RATE_MINUTES
 RATE_MINUTES = 10

@@ -52,7 +52,8 @@
   </form>
   <p class="small muted pick">Or pick a sample: <span class="key"><i class="k-ok"></i>accepted <i class="k-held"></i>needs proof <i class="k-bad"></i>blocked</span></p>
   <div class="samples">{% for s in samples %}<button type="button" class="sample {{ s.lane }}" data-text="{{ s.text }}" title="{{ s.text }}">{{ s.label }}</button>{% endfor %}</div>
-  <ol class="timeline" id="timeline" aria-live="polite">
+  <p class="small muted">Latest posts</p>
+  <ol class="timeline" id="timeline" aria-live="polite" tabindex="0" aria-label="Latest posts">
     {% for p in feed %}<li class="post lane-{{ p.lane }}">
       <div class="post-head"><span class="avatar" aria-hidden="true">{{ p.handle[:1]|upper }}</span><strong>@{{ p.handle }}</strong><small>{{ p.created_ist }}</small></div>
       <p dir="auto">{{ p.text }}</p>
@@ -125,7 +126,8 @@
   .sample { background: #fff; color: var(--ink); border: 1px solid var(--line); border-left: 5px solid; border-radius: 10px; padding: .4rem .7rem; font-size: .86rem; min-height: 44px; margin: 0 }
   .sample:hover { border-color: var(--main) }
   .sample.accepted { border-left-color: var(--ok) } .sample.held { border-left-color: #d97706 } .sample.blocked { border-left-color: var(--bad) }
-  .timeline { list-style: none; padding: 0; margin: 0 } .post { border-top: 1px solid var(--line); padding: .7rem 0 }
+  .timeline { list-style: none; padding: 0 .3rem 0 0; margin: 0; max-height: 30rem; overflow-y: auto; overscroll-behavior: contain }
+  @media (max-width: 60rem) { .timeline { max-height: 24rem } } .post { border-top: 1px solid var(--line); padding: .7rem 0 }
   .post-head { display: flex; align-items: center; gap: .5rem } .post-head small { color: var(--muted); margin-left: auto; font-size: .78rem }
   .post > p { margin: .4rem 0 .3rem 2.5rem; overflow-wrap: anywhere }
   .reply { margin: .3rem 0 0 2.5rem; padding: .5rem .7rem; border-radius: 12px; background: var(--soft); border: 1px solid var(--line) }
