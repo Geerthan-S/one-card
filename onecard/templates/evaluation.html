@@ -62,7 +62,7 @@
 <li>The real complaints are nearly all in English and from Bengaluru. A full city list of departments would score lower.</li>
 <li>An AI tool wrote the translations and the different wordings, and no native speaker has checked them.</li>
 <li>We improved the method after seeing early scores, so the scoring half was not completely unseen.</li>
-<li>The generated complaints on the all-India map are not used in any score. The real Bengaluru ones there come from the same public dataset as the department test.</li>
+<li>The past complaints on the map come from the same public dataset as the department test.</li>
 </ul>
 {% if generated %}<p class="note">A separate check, not mixed into the scores above: {{ generated.complaints }} messages in ten languages, {{ pc(generated.routing.accuracy_no_limit) }} closest to the right department. <strong>{{ generated.label }}</strong></p>{% endif %}
 <p><a href="/results">All test results in detail</a> · <a href="/ledger">Every Param 2 call on this site</a> ({{ calls }} answered, {{ texts }} texts read)</p>{% endblock %}

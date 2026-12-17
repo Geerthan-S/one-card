@@ -49,7 +49,6 @@ templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["sample_data"] = os.environ.get("SAMPLE_DATA") == "1"
 templates.env.globals["temporary_storage"] = db.temporary()
 templates.env.globals["missing_label"] = core.MISSING
-templates.env.globals["generated_label"] = india_data.GENERATED_LABEL
 templates.env.globals["not_grouped"] = india_data.NOT_GROUPED
 templates.env.globals["intake_sources"] = core.INTAKE_SOURCES
 page = templates.TemplateResponse
@@ -278,21 +277,19 @@ def city_map(request: Request, group: str = "", card: str = "", department: str 
         chosen = next((g for g in heat["groups"] if g["id"] == group), None)
     shown = chosen["wards"] if chosen else heat["wards"]
     everything = not (chosen or department or urgency)  # past complaints have no department or urgency to filter by
-    india = india_data.summary() if everything else None
     if everything:
         shown = india_data.on_map(shown)
     names = sorted({c["department"] for c in core.cards("closed IS NULL") if c["department"]})
-    return page(request, "map.html", {"heat": heat, "india": india if india and india["states"] else None, "chosen": chosen, "shown": shown, "rising": rising, "names": names,
+    return page(request, "map.html", {"heat": heat, "past": india_data.past_total(shown), "chosen": chosen, "shown": shown, "rising": rising, "names": names,
                                       "carto_key": os.environ.get("CARTO_API_KEY", "").strip(),
                                       "department": department, "urgency": urgency, "emergency_heat": core.EMERGENCY_HEAT,
                                       "asked": group if card is None else card, "asked_card": card is not None})
 
 
-@app.get("/console/india")
-def india_page(request: Request, state: Annotated[str, Query(max_length=100)] = "", place: Annotated[str, Query(max_length=150)] = ""):
-    """Officers only. Past complaints from across India, by state, with their sources. No model call."""
-    return page(request, "india.html", {"state": state, "place": place, "listed": india_data.LISTED, "india": india_data.summary(),
-                                        "reports": india_data.reports(state, place) if state or place else []})
+@app.get("/console/past")
+def past_page(request: Request, place: Annotated[str, Query(max_length=150)]):
+    """Officers only. Past public complaints of one Bengaluru area, with their sources. No model call."""
+    return page(request, "past.html", {"place": place, "listed": india_data.LISTED, "reports": india_data.reports(place)})
 
 
 @app.get("/console/photos/{report_id}")

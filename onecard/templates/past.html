@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Past complaints{% endblock %}
+{% block main %}<p><a href="/console/map">Back to the map</a> · <strong>{{ place }}</strong> (up to {{ listed }} shown). Real past complaints from public data, kept apart from the live queue.</p>
+{% for r in reports %}<div class="card"><p dir="auto">{{ r.text }}</p>
+<p><small>{{ r.category }} · {% if r.grp is none %}{{ not_grouped }}{% else %}Problem {{ r.grp }}{% endif %} · Source: <a href="{{ r.url }}" rel="noreferrer">{{ r.source }}</a>, {{ r.licence }}</small></p></div>
+{% else %}<p>No past complaints for this area.</p>{% endfor %}{% endblock %}

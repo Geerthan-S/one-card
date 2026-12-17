@@ -50,11 +50,10 @@ for (const w of shown) {
   if (w.reports || !w.past) line(`${w.emergencies} marked for admin check`);
   if (w.past) {
     if (w.past.real) line(`${w.past.real} past ${w.past.real === 1 ? "complaint" : "complaints"} from public data`);
-    if (w.past.generated) line(`${w.past.generated}: {{ generated_label }}`);
     line(w.past.kinds.join(", "));
     if (w.past.problems) line(`${w.past.problems} separate ${w.past.problems === 1 ? "problem" : "problems"} after grouping`);
     if (w.past.waiting) line(`${w.past.waiting} {{ not_grouped }}`);
-    if (listPlaces) box.append(Object.assign(document.createElement("a"), {href: `/console/india?place=${encodeURIComponent(w.name)}`, textContent: "Read them"}), " ");
+    if (listPlaces) box.append(Object.assign(document.createElement("a"), {href: `/console/past?place=${encodeURIComponent(w.name)}`, textContent: "Read them"}), " ");
   }
   if (rising.has(w.name)) line("Early warning in this area");
   for (const id of w.cards.slice(0, 5)) {
@@ -65,16 +64,5 @@ for (const w of shown) {
   L.circleMarker(w.at, {radius: 14, stroke: ring, color: "#c3261a", weight: 2, fill: true, fillOpacity: 0, opacity: ring ? .9 : 0})
     .bindPopup(box).addTo(map);
 }
-const show = (places) => map.fitBounds(places.map(w => w.at), {padding: [40, 40], maxZoom: 14});
-// The map opens on Bengaluru, where most complaints are; the buttons switch between the city and all of India.
-const city = shown.filter(w => map.distance(w.at, [12.97, 77.59]) < 40000), views = document.getElementById("map-views");
-if (views && city.length && city.length < shown.length) {
-  const count = (places) => places.reduce((n, w) => n + w.reports + (w.past ? w.past.real + w.past.generated : 0), 0).toLocaleString("en-IN");
-  for (const [name, places] of [["Bengaluru", city], ["All India", shown]]) {
-    const button = Object.assign(document.createElement("button"), {type: "button", textContent: `${name}: ${count(places)} complaints`});
-    button.addEventListener("click", () => show(places));
-    views.append(button, " ");
-  }
-}
-if (shown.length) show(city.length ? city : shown);
+if (shown.length) map.fitBounds(shown.map(w => w.at), {padding: [40, 40], maxZoom: 14});
 </script>

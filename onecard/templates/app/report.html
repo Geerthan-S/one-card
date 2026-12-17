@@ -12,7 +12,7 @@
 <div id="pin-map" hidden data-centres="{{ centres|tojson|forceescape }}" data-carto="{{ carto_key }}"></div>
 <input type="hidden" name="lat" id="lat" value="{{ lat or '' }}"><input type="hidden" name="lng" id="lng" value="{{ lng or '' }}">
 <input type="hidden" name="accuracy_m" id="accuracy"><input type="hidden" name="captured" id="captured">
-<label for="area">Area (Bengaluru ward, or city)</label>
+<label for="area">Area (Bengaluru ward)</label>
 <select id="area" name="area" required><option value="">Choose your area</option>{% for a in areas %}<option{% if a == area %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
 <p><small>The pin picks the nearest ward for you; change it if it is wrong.</small></p>
 

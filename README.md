@@ -108,9 +108,7 @@ During development, short sentences we wrote were also sent by hand to check the
 
 The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
-The all-India map (`/app/map` for counts, `/console/map` and `/console/india` for officers) shows past complaints loaded by `scripts/load_india.py`: real public data with its source and licence, and, only for a city and kind of problem no real complaint covers, rows marked "Generated test complaints, written from the perspective of how real citizen complaints read." The generated rows never count in any score. `/app/map` shows counts only.
-
-Both maps open on Bengaluru; a button shows all of India.
+The map (`/app/map` for counts, `/console/map` for officers) shows Bengaluru only: live reports plus real past complaints from public data, loaded by `scripts/load_india.py` with their source and licence. That script also stored complaints from other cities and labelled generated ones; no page shows them.
 
 Opening the map loads map pictures from CARTO (basemaps.cartocdn.com), drawn from OpenStreetMap data. No report text is sent there.
 
