@@ -51,7 +51,7 @@ async def bad_address(request: Request, error: RequestValidationError):
 
 
 # Pages anyone may open. Everything else is for logged-in officers only.
-PUBLIC_PATHS = {"/", "/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/healthz"}
+PUBLIC_PATHS = {"/", "/report", "/track", "/track/correct", "/track/flag", "/login", "/logout", "/results", "/ledger", "/model-calls", "/healthz"}
 PUBLIC_PREFIXES = ("/sent/", "/static/")
 
 
@@ -401,6 +401,12 @@ def search(request: Request, question: Annotated[str, Form(max_length=core.SEARC
     except ModelUnavailable as e:
         return search_page(request, question, department, area, error=str(e), status=503)
     return search_page(request, question, department, area, found)
+
+
+@app.get("/model-calls")
+def model_calls_alias():
+    """The menu says "Model calls"; the page lives at /ledger."""
+    return RedirectResponse("/ledger", status_code=301)
 
 
 @app.get("/ledger")

@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% block title %}Track my complaint{% endblock %}
 {% block main %}{% if temporary_storage %}<p class="note">Tracking numbers on this test site also reset whenever the server restarts, so an older number may not be found.</p>{% endif %}
 <form method="get" action="/track">
-<label for="number">Your tracking number<br>{% include "_track_langs.html" %}<br><small>It looks like OC-ABCD-2345 and was shown after you sent your report.</small></label>
-<input id="number" name="number" value="{{ number }}" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="OC-ABCD-2345">
+<label for="number">Your tracking number<br>{% include "_track_langs.html" %}<br><small>It was shown after you sent your report. Example of the format (not a real number): OC-ABCD-2345.</small></label>
+<input id="number" name="number" value="{{ number }}" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="Example: OC-ABCD-2345">
 <button>Check status</button></form>
 {% if report %}<section class="card" aria-labelledby="status">
 <h2 id="status">{{ report.number }} · {{ report.area }}</h2>
