@@ -97,7 +97,7 @@ During development, short sentences we wrote were also sent by hand to check the
 
 The meaning map on the Ask in any language page makes no model call: it is drawn from the saved vectors with numpy.
 
-Opening the map loads map pictures from OpenStreetMap. No report text is sent there.
+Opening the map loads map pictures from CARTO (basemaps.cartocdn.com), drawn from OpenStreetMap data. No report text is sent there.
 
 ## Data protection
 
