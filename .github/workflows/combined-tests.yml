@@ -1,10 +1,10 @@
-# Runs the test suite for the combined-night branch, on SQLite and on Postgres.
+# Runs the test suite for the combined-night and fixes-integration-pages branches, on SQLite and on Postgres.
 # Tests use fake vectors only: no model is called and no key is needed.
 name: combined tests
 
 on:
   push:
-    branches: [combined-night]
+    branches: [combined-night, fixes-integration-pages]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      fail-fast: false  # run both grouping rules even when one fails
       matrix:
         rule: [old, new]
     env:

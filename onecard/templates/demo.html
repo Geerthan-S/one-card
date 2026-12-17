@@ -12,7 +12,8 @@
   <span class="num">{{ '%02d'|format(n) }}</span><strong>{{ label }}</strong><small>{{ hint }}</small>
   <span class="visually-hidden state">waiting</span></li>{% endmacro %}
 {% block main %}<meta name="csrf" content="{{ csrf(request) }}">
-<p class="note demo-banner">{{ brand.both(16) }} <strong>Integration in X &amp; Threads (simulated): this page is not connected to the real X or Threads yet.</strong> Posts that pass the checks become real complaints in One Card.</p>
+<p class="note demo-banner">{{ brand.both(16) }} <strong>Integration in X &amp; Threads (simulated): this page is not connected to the real X or Threads yet.</strong> Posts that pass the checks become real complaints in One Card.
+<a href="/demo/architecture" target="_blank" rel="noopener">Future implementation: click here to view the exact technical implementation</a>.</p>
 <div class="demo">
 <section class="pipe panel" aria-labelledby="pipe-title">
   <h2 id="pipe-title">What happens to a post</h2>
@@ -20,7 +21,7 @@
   <ol class="tiles" aria-label="Steps">
     {{ tile("received", 1, "Post received", "Tags @civichelp") }}
     {{ tile("safety", 2, "Safety check", "Spam? Repeat?") }}
-    {{ tile("proof", 3, "Proof check", "Area + FIR, complaint no. or date") }}
+    {{ tile("proof", 3, "Proof check", "Area + complaint no. or date") }}
     {{ tile("understood", 4, "Understood", "Param 2 reads any language") }}
     {{ tile("sent", 5, "Sent & answered", "Right department, tracking no.") }}
   </ol>
@@ -46,7 +47,7 @@
     <div class="who"><span class="avatar" aria-hidden="true">A</span><span class="at">@</span>
       <input id="handle" name="handle" value="asha_blr" maxlength="15" pattern="[A-Za-z0-9_]{1,15}" aria-label="Your account name"></div>
     <textarea id="post-text" name="text" rows="4" maxlength="{{ max_post }}" dir="auto" required aria-label="Your post"
-      placeholder="{{ handle }} what is wrong, your area, and any FIR or complaint number"></textarea>
+      placeholder="{{ handle }} what is wrong, your area, and any complaint number"></textarea>
     <div class="send-row"><small id="count">0 / {{ max_post }}</small><button id="send" type="submit">Send</button></div>
     <p class="error" id="post-error" role="alert" hidden></p>
   </form>

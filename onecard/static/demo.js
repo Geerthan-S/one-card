@@ -82,9 +82,9 @@
     }
     if (v === "accepted_offline") return { cls: "held", head: "Passed the checks, but not filed yet", sub: "Param 2 is offline right now, so the post could not be read. Nothing was saved as a complaint." };
     if (v === "held") {
-      const missing = ["area", "reference", "station", "when"].filter((id) => !p.checks[id].passed)
-        .map((id) => ({ area: "the area", reference: "an FIR or complaint number", station: "the police station", when: "when it happened" })[id]);
-      return { cls: "held", head: "? Needs more proof: not filed yet", sub: `Missing: ${missing.join(", ")}. Not filed yet: post again with these details. Nothing is rejected.` };
+      const proof = ["reference", "station", "when"].some((id) => p.checks[id].passed);
+      const missing = [p.checks.area.passed ? "" : "the area (ward or city)", proof ? "" : "a complaint number or when it started"].filter(Boolean);
+      return { cls: "held", head: "? Needs more detail: not filed yet", sub: `Missing: ${missing.join(" and ")}. One Card asked them to post again with it. Nothing is rejected.` };
     }
     if (!p.checks.tagged.passed) return { cls: "blocked", head: "Not picked up: the post does not tag @civichelp", sub: "One Card only reads posts that tag it. Nothing was saved." };
     return { cls: "blocked", head: `✕ Blocked: ${BLOCK_WORDS[p.badHard] || "did not pass the safety check"}`, sub: `${p.checks[p.badHard] ? p.checks[p.badHard].detail : ""}. Not filed, and no model was used.` };

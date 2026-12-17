@@ -53,3 +53,29 @@ def test_no_water_waits_then_moves_to_water(city):
     assert department_of(card) is None
     assert core.add_department(*WATER_DEPARTMENT) == 1
     assert department_of(card) == "Water supply"
+
+
+
+# Stands in for the real Kannada report ("ಮೂರು ದಿನದಿಂದ ನಮ್ಮ ಬೀದಿಗೆ ನೀರು ಬಂದಿಲ್ಲ"): with Param 2 it scored above the limit
+# for Drains, so with no water department it went to Drains. Water supply is now one of the standard departments
+# (onecard/routes.py), so a "no water" report finds it from the start.
+KANNADA = "ಮೂರು ದಿನದಿಂದ ನಮ್ಮ ಬೀದಿಗೆ ನೀರು ಬಂದಿಲ್ಲ"
+
+
+@pytest.fixture
+def kannada(city, monkeypatch):
+    def leaning(texts, key):
+        return [[0.9, 1.0, 0, 0, 0, 0, 0, 0.05] if KANNADA in t else v for t, v in zip(texts, fake_vectors(texts, key))]
+    monkeypatch.setattr(embed, "request_vectors", leaning)
+
+
+def test_no_water_report_goes_to_water_supply_when_it_exists(kannada):
+    core.add_department(*WATER_DEPARTMENT)
+    drain = core.add_complaint("Storm drain blocked near the bus stop, rain water overflowing onto the road", "HSR Layout")
+    card = core.add_complaint(KANNADA, "Koramangala")
+    assert department_of(card) == "Water supply" and department_of(drain) == "Drains"
+
+
+def test_water_supply_is_a_standard_department():
+    from onecard.routes import DEPARTMENTS
+    assert "Water supply" in DEPARTMENTS and "Electricity" in DEPARTMENTS

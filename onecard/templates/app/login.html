@@ -7,6 +7,7 @@
 <label for="phone">Your mobile number</label>
 <input id="phone" name="phone" value="{{ phone }}" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="98765 43210" aria-describedby="phone-hint">
 <p id="phone-hint"><small>An Indian number: just the 10 digits. Another country: + and the country code, for example +44 7400 123456.</small></p>
+<p class="note" id="why-details">Why we ask: your name and number are saved with each complaint you report, so you can follow your complaints here and officers can see who reported each one. Officers see your name and only part of your number. We do not send messages to it or share it.</p>
 <p class="note">When you tap Continue, your phone asks whether to share your location. We save it with your details so complaints reach the right ward. You can say no and still continue.</p>
 <button id="continue" class="wide-button">Continue</button>
 <p id="location-status" role="status" aria-live="polite"></p>
@@ -14,4 +15,5 @@
 <p><small>Your complaints stay open on this phone until you log out. After that, use the tracking number to see their status.</small></p>
 <p><small>By continuing you agree that we keep your phone number and name to run your complaints. Read <a href="/app/privacy">what we collect and why</a>.
 Only want to check a status? <a href="/app/track">Track with a tracking number</a>, no details needed.</small></p>
+<p id="data-source"><small>About the sample complaints: they are real Bengaluru complaints from Janaagraha's I Change My City log, 2019 to 2022, published on OpenCity (data.opencity.in), licence reported as CC BY-SA 2.0. They came without the citizens' names or numbers, so officers see no reporter on those; reports filed here keep the name and number so officers can see who reported each one.</small></p>
 <script src="/static/login.js"></script>{% endblock %}

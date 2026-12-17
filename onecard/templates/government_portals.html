@@ -1,0 +1,104 @@
+{% extends "base.html" %}{% import "_icons.html" as ic %}{% block title %}Government portals: CPGRAMS and RailMadad (future scope){% endblock %}{% block wide %} wide{% endblock %}
+{#- Static page: no form, no script, no model call. Diagram is inline SVG in the site's own colours. -#}
+{% block main %}
+<style>
+  .gov p.lead { max-width: 70ch }
+  .gov figure { margin: 1rem 0; padding: .8rem; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow-x: auto }
+  .gov figcaption { font-size: .9rem; color: var(--muted); margin-top: .4rem }
+  .gov svg { display: block; max-width: 100%; height: auto; font-family: inherit }
+  .gov svg .box { fill: var(--soft); stroke: var(--line-strong); stroke-width: 1.2 }
+  .gov svg .core { fill: var(--sky); stroke: var(--main); stroke-width: 1.6 }
+  .gov svg .ext { fill: #fff; stroke: var(--line-strong); stroke-dasharray: 5 4; stroke-width: 1.2 }
+  .gov svg .model { fill: var(--gold-soft); stroke: var(--gold); stroke-width: 1.4 }
+  .gov svg text { fill: var(--ink); font-size: 13px }
+  .gov svg text.t { font-weight: 700; font-size: 14px }
+  .gov svg text.s { fill: var(--muted); font-size: 11.5px }
+  .gov svg .ln { stroke: var(--main); stroke-width: 1.6; fill: none }
+  .gov svg .ln.back { stroke: var(--gold); stroke-dasharray: 6 4 }
+  .gov table code, .gov li code, .gov p code { font-size: .86em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 .3rem }
+  .gov .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem }
+  .gov .two .panel h3 { margin-top: 0 }
+  .gov .states { margin-top: 1.4rem; border: 2px solid var(--gold); background: var(--gold-soft); border-radius: 14px; padding: .9rem 1.1rem; color: var(--ink) }
+  .gov .states strong { display: block; margin-bottom: .3rem }
+</style>
+<div class="gov">
+<p class="note">{{ ic.icon('building') }} <strong>Future scope, not built.</strong> One Card is not connected to CPGRAMS or RailMadad. There is no partnership, agreement or API access with DARPG, the Ministry of Railways or any state today, and we found no public API for either portal. This page shows how One Card could plug in if the government grants access. There is no demo here.</p>
+
+<p class="lead"><strong>CPGRAMS</strong> is the national grievance portal run by DARPG (the Department of Administrative Reforms and Public Grievances). <strong>RailMadad</strong> is the Ministry of Railways' complaint system for passengers, taking complaints by the 139 helpline, its website and app, and X. Both already route grievances to an office. One Card would sit beside them as a connector: it reads each new grievance once, makes one Param 2 Embedding call, and sends back the office it fits, whether it repeats an open problem in the same place, and how urgent it is. The portal stays the record, and officers there can change anything One Card suggests.</p>
+
+<h2>How the connector fits</h2>
+<figure>
+<svg viewBox="0 0 980 400" role="img" aria-labelledby="g-title g-desc">
+  <title id="g-title">One Card as a connector for CPGRAMS and RailMadad</title>
+  <desc id="g-desc">CPGRAMS and RailMadad send each new grievance to a One Card connector. The connector checks it was not taken in before and files it with one Param 2 Embedding call. One Card groups it with open issues, picks the office and rates urgency, and gives a tracking number. Status changes made by officers are sent back to the portal.</desc>
+  <defs><marker id="gh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b5c5e"/></marker>
+        <marker id="gb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a84a00"/></marker></defs>
+  <text class="s" x="22" y="26">Government portals (need their approval)</text>
+  <rect class="ext" x="20" y="40" width="200" height="90" rx="12"/><text class="t" x="40" y="70">CPGRAMS</text><text class="s" x="40" y="90">DARPG, national portal</text><text class="s" x="40" y="106">ministries and states</text>
+  <rect class="ext" x="20" y="170" width="200" height="90" rx="12"/><text class="t" x="40" y="200">RailMadad</text><text class="s" x="40" y="220">Ministry of Railways</text><text class="s" x="40" y="236">139, web, app, X</text>
+  <rect class="box" x="280" y="95" width="200" height="110" rx="12"/><text class="t" x="300" y="123">Portal connector</text><text class="s" x="300" y="143">connectors/cpgrams.py</text><text class="s" x="300" y="159">connectors/railmadad.py</text><text class="s" x="300" y="175">pull new or receive push</text><text class="s" x="300" y="191">signed, one grievance a time</text>
+  <path class="ln" d="M220 85 C250 85 250 130 278 130" marker-end="url(#gh)"/><path class="ln" d="M220 215 C250 215 250 170 278 170" marker-end="url(#gh)"/>
+  <rect class="core" x="540" y="30" width="200" height="100" rx="12"/><text class="t" x="560" y="58">Intake</text><text class="s" x="560" y="78">core.already_taken_in()</text><text class="s" x="560" y="94">core.file_complaint(source=</text><text class="s" x="576" y="110">"cpgrams", source_ref=id)</text>
+  <path class="ln" d="M480 130 C510 130 510 80 538 80" marker-end="url(#gh)"/>
+  <rect class="model" x="790" y="40" width="170" height="80" rx="12"/><text class="t" x="808" y="68">Param 2 Embedding</text><text class="s" x="808" y="88">1 call a grievance</text><text class="s" x="808" y="104">cache, ledger, daily cap</text>
+  <path class="ln" d="M740 80 L788 80" marker-end="url(#gh)"/>
+  <rect class="core" x="540" y="160" width="200" height="110" rx="12"/><text class="t" x="560" y="188">Decide</text><text class="s" x="560" y="208">core.closest(): repeat?</text><text class="s" x="560" y="224">core.best_department()</text><text class="s" x="560" y="240">urgency.judge()</text><text class="s" x="560" y="256">core.new_number()</text>
+  <path class="ln" d="M640 130 L640 158" marker-end="url(#gh)"/>
+  <rect class="box" x="790" y="170" width="170" height="90" rx="12"/><text class="t" x="808" y="198">Officers</text><text class="s" x="808" y="218">core.assign(), set_status()</text><text class="s" x="808" y="234">core.add_event(), set_fixed()</text><text class="s" x="808" y="250">all in case_events</text>
+  <path class="ln" d="M740 215 L788 215" marker-end="url(#gh)"/>
+  <rect class="box" x="540" y="300" width="200" height="80" rx="12"/><text class="t" x="560" y="328">Status sync back</text><text class="s" x="560" y="348">core.case_history()</text><text class="s" x="560" y="364">connector.push_status()</text>
+  <path class="ln" d="M875 260 C875 340 800 340 742 340" marker-end="url(#gh)"/>
+  <path class="ln back" d="M540 340 C120 340 110 300 115 262" marker-end="url(#gb)"/>
+  <text class="s" x="250" y="328">suggested office, repeat link, urgency, status</text>
+</svg>
+<figcaption>Teal boxes are code that runs in One Card today. Grey boxes are new connector code. Dashed boxes are the government portals. The gold dashed line is what goes back to the portal, which stays the record.</figcaption>
+</figure>
+
+<h2>The real functions each step calls</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Step</th><th>Function</th><th>Today</th></tr></thead>
+  <tbody>
+    <tr><td>Receive a new grievance</td><td><code>connectors/cpgrams.py</code>, <code>connectors/railmadad.py</code>: <code>fetch_new()</code> or a signed push</td><td>New. Its shape depends on what each body allows.</td></tr>
+    <tr><td>Skip one taken in before</td><td><code>core.already_taken_in(source, source_ref)</code></td><td>Exists. The console's New grievance page already takes CPGRAMS and RailMadad references by hand (<code>core.INTAKE_SOURCES</code>).</td></tr>
+    <tr><td>Mask and file it</td><td><code>core.mask()</code>, <code>core.file_complaint(text, area, source="cpgrams" or "railmadad", source_ref=portal id)</code></td><td>Exists.</td></tr>
+    <tr><td>Read its meaning (the one model call)</td><td><code>embed.embed()</code> → <code>embed.call_model()</code></td><td>Exists. Cached, logged in <code>model_calls</code>, under the daily cap.</td></tr>
+    <tr><td>Routing</td><td><code>core.best_department()</code> with one short description per ministry, office or RailMadad complaint type</td><td>Exists. New: the portal's office list as departments, added with <code>core.add_department()</code>.</td></tr>
+    <tr><td>Grouping repeats</td><td><code>core.closest()</code>, <code>core.card_vectors()</code></td><td>Exists.</td></tr>
+    <tr><td>Urgency</td><td><code>urgency.judge()</code></td><td>Exists.</td></tr>
+    <tr><td>Tracking</td><td><code>core.new_number()</code>, <code>core.track()</code>; the portal's own number is kept as <code>source_ref</code></td><td>Exists.</td></tr>
+    <tr><td>Officer actions</td><td><code>core.assign()</code>, <code>core.set_status()</code>, <code>core.escalate()</code>, <code>core.set_fixed()</code>, <code>core.add_event()</code></td><td>Exists.</td></tr>
+    <tr><td>Status sync back</td><td><code>core.case_history()</code> → <code>connector.push_status(source_ref, status, reply)</code></td><td>Reading history exists; sending it to the portal is new.</td></tr>
+  </tbody>
+</table></div>
+
+<div class="two">
+<section class="panel"><h3>CPGRAMS</h3>
+<ul>
+  <li>CPGRAMS already picks a ministry automatically and studies themes after the fact. One Card would add the step between: spotting that grievances in different languages are one problem in one place, and putting emergencies first.</li>
+  <li><strong>Path:</strong> show DARPG the routing scores on its own past grievances, with its permission; sign an agreement (MoU); then run routing as a service CPGRAMS calls on each new grievance.</li>
+</ul></section>
+<section class="panel"><h3>RailMadad</h3>
+<ul>
+  <li>One short description per RailMadad complaint type (cleanliness, catering, staff, security and so on) becomes a department, and grievances route to it the same way.</li>
+  <li><strong>Path:</strong> test routing on the 4,535 real Indian Railways complaint tweets already listed in the README's data; then an agreement with the Ministry of Railways for access.</li>
+</ul></section>
+<section class="panel"><h3>Access and safety</h3>
+<ul>
+  <li>No API fee to plan for, since access would come through an agreement. Our own cost is one Param 2 call per grievance.</li>
+  <li>Credentials for each portal live only in server settings. Each request is signed, and the connector reads only what the agreement allows.</li>
+  <li>Personal details are masked before embedding, as today.</li>
+</ul></section>
+<section class="panel"><h3>What One Card does not do</h3>
+<ul>
+  <li>It does not replace the portal or its officers. It suggests; they decide.</li>
+  <li>It does not close a grievance on the portal by itself. Only an officer's action is synced back.</li>
+  <li>It adds no model beyond Param 2 Embedding.</li>
+</ul></section>
+</div>
+
+<div class="states" role="note">
+  <strong>State and city apps</strong>
+  Many states and cities run their own complaint apps and portals, such as Namma Chennai (Greater Chennai Corporation), Sahaaya 2.0 (Greater Bengaluru Authority), MyCURE (Greater Hyderabad), MCD-311 (Delhi), MyBMC (Mumbai), Mudhalvarin Mugavari, the Tamil Nadu CM Helpline (1100), Rajasthan Sampark and Jansunwai (IGRS, Uttar Pradesh). In future, One Card could connect to these the same way, with each body's approval.
+</div>
+</div>
+{% endblock %}

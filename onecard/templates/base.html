@@ -147,7 +147,8 @@
   {% if request.state.officer %}<span class="group">Operations</span>{{ link('/console', 'Command centre', 'dashboard') }}{{ link('/console/map', 'Map', 'map') }}{{ link('/console/departments', 'Departments', 'building') }}{{ link('/console/groups', 'Same problem, several areas', 'layers') }}{{ link('/console/search', 'Ask in any language', 'languages') }}{{ link('/console/intake', 'New grievance', 'clipboard') }}
   {% else %}<span class="group">Citizens</span>{{ link('/', 'Home', 'home') }}{{ link('/app/report', 'Citizen app', 'phone') }}{% endif %}
   <span class="group">Channels</span>
-  <a href="/demo/"{% if here in ('/demo', '/demo/') %} aria-current="page"{% endif %}>{{ brand.both(15) }}<span>Integration in X &amp; Threads</span></a>
+  <a href="/demo/"{% if here in ('/demo', '/demo/') %} aria-current="page"{% endif %}>{{ brand.both(15) }}<span>Integration in X &amp; Threads (simulated)</span></a>
+  {{ link('/channels/government-portals', 'Government portals', 'building') }}
   <details{% if here in ('/evaluation', '/results', '/ledger') or not request.state.officer %} open{% endif %}><summary>Evaluation &amp; system</summary>
   {{ link('/evaluation', 'Evaluation', 'flask') }}{{ link('/results', 'All test results', 'listchecks') }}{{ link('/ledger', 'Model calls', 'activity') }}</details>
   <div class="bottom">{% if request.state.officer %}<form method="post" action="/console/logout"><input type="hidden" name="csrf_token" value="{{ csrf(request) }}"><button>{{ ic.icon('logout') }}Log out</button></form>{% else %}{{ link('/console/login', 'Admin console', 'login') }}{% endif %}</div>

@@ -79,7 +79,8 @@ while not server.started:
 
 from playwright.sync_api import sync_playwright
 
-PUBLIC = ["/", "/app/login", "/app/privacy", "/console/login", "/results", "/ledger"]
+PUBLIC = ["/", "/app/login", "/app/privacy", "/console/login", "/results", "/ledger", "/demo/", "/demo/architecture",
+          "/channels/government-portals"]
 OFFICER = ["/", "/console/map", "/console/departments", "/console/search", "/console/cards/1"]
 OUT.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:

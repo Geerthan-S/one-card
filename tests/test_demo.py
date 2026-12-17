@@ -79,6 +79,38 @@ def test_area_longest_name_wins_and_needs_whole_words():
     assert guardrail.find_area("Jayanagarx is not a ward") is None
 
 
+def test_a_city_counts_as_the_area_when_no_ward_is_named():
+    assert guardrail.find_area("No water in Chennai since yesterday") == "Chennai"
+    assert guardrail.find_area("Chennaila 3 naala thanni varala") == "Chennai"
+    assert guardrail.find_area("மதுரையில் தண்ணீர் இல்லை") == "Madurai"
+    assert guardrail.find_area("water cut in Jayanagar, Bangalore") == "Jayanagar"  # the ward wins
+    assert guardrail.find_area("aloo puri stall") is None and guardrail.find_area("wo gaya tha") is None
+    area = guardrail.check("@civichelp Velachery Chennai no water since 3 days").checks[4]
+    assert area.passed and area.detail == "City: Chennai"
+
+
+def test_a_civic_post_needs_no_police_report():
+    result = guardrail.check("@civichelp Garbage not collected in Chennai since 5 days, please clear it")
+    assert result.verdict == "accepted" and result.area == "Chennai"
+
+
+@pytest.mark.parametrize("text, asks, not_asked", [
+    ("@civichelp the road near my house is very bad, please do something", ["your area", "complaint number"], []),
+    ("@civichelp Chennai la road romba mosama irukku, please do something", ["complaint number"], ["your area"]),
+    ("@civichelp road very bad since 3 days near my house, please fix", ["your area"], ["complaint number"]),
+])
+def test_held_reply_asks_only_for_what_is_missing(text, asks, not_asked):
+    result = guardrail.check(text)
+    reply = demo.held_reply(result)
+    assert result.verdict == "held" and "FIR" not in reply
+    assert all(a in reply for a in asks) and not any(a in reply for a in not_asked)
+
+
+def test_no_sample_asks_for_an_fir():
+    assert not any("FIR" in s["text"] or "police" in s["text"].lower() for s in demo.SAMPLES if s["lane"] == "accepted")
+    assert guardrail.check(SAMPLE["tamil"]).checks[5].label == "Complaint or police reference"
+
+
 def test_tag_must_be_the_whole_handle():
     assert not guardrail.check("@civichelpdesk Jayanagar no water since 2 days, FIR 1/2026").checks[0].passed
     assert guardrail.check("@CivicHelp Jayanagar no water since 2 days, FIR 1/2026").verdict == "accepted"
@@ -119,7 +151,8 @@ def test_untagged_post_gets_no_reply(client):
 
 def test_held_post_asks_for_more_and_is_not_filed(client):
     data = post(client, SAMPLE["vague"]).json()
-    assert data["verdict"] == "held" and "FIR or complaint number" in data["reply"]["text"]
+    assert data["verdict"] == "held" and "your area" in data["reply"]["text"] and "complaint number" in data["reply"]["text"]
+    assert "FIR" not in data["reply"]["text"]
     assert calls() == 0 and complaints() == []
 
 
@@ -207,3 +240,39 @@ def test_no_other_model_or_ai_library():
 def test_precache_texts_match_what_filing_reads():
     texts = demo.precache_texts()
     assert len(texts) == 3 and all("@civichelp" not in t for t in texts)
+
+
+# The two future-scope pages: public, static, no model call
+
+@pytest.mark.parametrize("path, words", [
+    ("/demo/architecture", ["Future implementation, not built yet", "GET /2/users/{id}/mentions", "threads_manage_mentions",
+                            "core.file_complaint", "guardrail.check", "core.already_taken_in", "Privacy and moderation"]),
+    ("/channels/government-portals", ["CPGRAMS", "RailMadad", "no partnership, agreement or API access", "Namma Chennai",
+                                      "could connect to these the same way", "core.best_department", "Status sync back"]),
+])
+def test_future_scope_pages_are_public_and_make_no_call(client, path, words):
+    r = client.get(path)
+    assert r.status_code == 200
+    page = r.text
+    assert all(w in page for w in words), [w for w in words if w not in page]
+    assert "<script src" not in page.split("</nav>")[1] and "<form" not in page.split("</nav>")[1]
+    assert calls() == 0
+
+
+def test_demo_links_to_the_architecture_page_in_a_new_tab(client):
+    page = client.get("/demo/").text
+    assert 'href="/demo/architecture" target="_blank" rel="noopener"' in page
+    assert "Future implementation: click here to view the exact technical implementation" in page
+    assert "Posts that pass the checks become real complaints in One Card." in page
+
+
+def test_menu_names_the_channels(client):
+    page = client.get("/channels/government-portals").text
+    assert "Integration in X &amp; Threads (simulated)" in page
+    assert '<a href="/channels/government-portals" aria-current="page">' in page
+
+
+def test_login_page_says_why_it_asks_and_where_the_sample_data_comes_from(client):
+    page = client.get("/app/login").text
+    assert "Why we ask: your name and number are saved with each complaint you report" in page
+    assert "I Change My City log, 2019 to 2022" in page and "OpenCity" in page and "CC BY-SA 2.0" in page
