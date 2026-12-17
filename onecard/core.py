@@ -310,7 +310,7 @@ def mine(citizen):
 REOPEN_DAYS = 7
 # What citizens see of the case work. Internal notes never; an assignment without the officer's name.
 CITIZEN_EVENTS = {"department": "Sent to a department", "fixed": "Status", "reopen": "Reopened by the citizen",
-                  "assign": "An officer is working on it", "reply": "Reply from the office"}
+                  "assign": "An admin is working on it", "reply": "Reply from the office"}
 
 
 def citizen_view(typed, citizen=None):
@@ -461,7 +461,7 @@ def correct_area(typed, area):
     with connect(write=True) as con:
         row = _own(con, clean_number(typed))
         if row["closed"]:
-            raise CannotCorrect("An officer has already marked this problem fixed, so the area can no longer be changed.")
+            raise CannotCorrect("An admin has already marked this problem fixed, so the area can no longer be changed.")
         if area == row["area"]:
             return False
         used = con.execute("SELECT COUNT(*) FROM corrections WHERE complaint_id=?", (row["report"],)).fetchone()[0]
@@ -481,7 +481,7 @@ def flag(typed, reason, note=""):
         row = _own(con, clean_number(typed))
         used = con.execute("SELECT COUNT(*) FROM flags WHERE complaint_id=?", (row["report"],)).fetchone()[0]
         if used >= FLAG_LIMIT:
-            raise CannotCorrect(f"This report has already been flagged {FLAG_LIMIT} times, which is the most allowed. An officer will look at it.")
+            raise CannotCorrect(f"This report has already been flagged {FLAG_LIMIT} times, which is the most allowed. An admin will look at it.")
         con.execute("INSERT INTO flags(complaint_id, reason, note) VALUES(?,?,?)", (row["report"], reason, note))
     return True
 
